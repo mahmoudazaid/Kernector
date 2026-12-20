@@ -3484,6 +3484,333 @@ def test_pinned_engine_discriminator_subtype_change_is_not_non_breaking() -> Non
         ).encode("utf-8"),
     )
     assert control.classification is CompatibilityClassification.BREAKING
+    nested = json.loads(_pet_discriminator_openapi(mapping=True))
+    nested["components"]["schemas"]["Dog"]["discriminator"] = {"propertyName": "breed"}
+    nested_after = json.loads(
+        _pet_discriminator_openapi(mapping=True, bark_type="integer", extra=True)
+    )
+    nested_after["components"]["schemas"]["Dog"]["discriminator"] = {
+        "propertyName": "breed"
+    }
+    _not_non_breaking(
+        _compare(json.dumps(nested).encode("utf-8"), json.dumps(nested_after).encode("utf-8"))
+    )
+    parent_allof = json.loads(_pet_discriminator_openapi(mapping=False))
+    parent_allof["components"]["schemas"]["Pet"] = {
+        "allOf": [
+            {
+                "type": "object",
+                "properties": {
+                    "petType": {"type": "string"},
+                    "name": {"type": "string"},
+                },
+            },
+            {"discriminator": {"propertyName": "petType"}},
+        ]
+    }
+    parent_allof_after = json.loads(
+        _pet_discriminator_openapi(mapping=False, bark_type="integer", extra=True)
+    )
+    parent_allof_after["components"]["schemas"]["Pet"] = parent_allof["components"][
+        "schemas"
+    ]["Pet"]
+    _not_non_breaking(
+        _compare(
+            json.dumps(parent_allof).encode("utf-8"),
+            json.dumps(parent_allof_after).encode("utf-8"),
+        )
+    )
+    plain = json.loads(_pet_discriminator_openapi(mapping=True))
+    plain["components"]["schemas"]["Pet"]["discriminator"]["mapping"] = {"dog": "Dog"}
+    plain["components"]["schemas"]["Dog"] = {
+        "type": "object",
+        "properties": {"bark": {"type": "string"}},
+    }
+    plain_after = json.loads(json.dumps(plain))
+    plain_after["paths"]["/next"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    plain_after["components"]["schemas"]["Dog"]["properties"]["bark"]["type"] = "integer"
+    _not_non_breaking(
+        _compare(json.dumps(plain).encode("utf-8"), json.dumps(plain_after).encode("utf-8"))
+    )
+    inline = {
+        "openapi": "3.1.0",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/pets": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {"petType": {"type": "string"}},
+                                        "discriminator": {
+                                            "propertyName": "petType",
+                                            "mapping": {
+                                                "dog": "#/components/schemas/Dog"
+                                            },
+                                        },
+                                    }
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        },
+        "components": {
+            "schemas": {
+                "Dog": {
+                    "type": "object",
+                    "properties": {"bark": {"type": "string"}},
+                }
+            }
+        },
+    }
+    inline_after = json.loads(json.dumps(inline))
+    inline_after["paths"]["/next"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    inline_after["components"]["schemas"]["Dog"]["properties"]["bark"]["type"] = "integer"
+    _not_non_breaking(
+        _compare(json.dumps(inline).encode("utf-8"), json.dumps(inline_after).encode("utf-8"))
+    )
+    inline_property = json.loads(json.dumps(inline))
+    inline_property["paths"]["/pets"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"] = {
+        "type": "object",
+        "properties": {
+            "pet": inline["paths"]["/pets"]["get"]["responses"]["200"]["content"][
+                "application/json"
+            ]["schema"]
+        },
+    }
+    inline_property_after = json.loads(json.dumps(inline_property))
+    inline_property_after["paths"]["/next"] = {
+        "get": {"responses": {"200": {"description": "ok"}}}
+    }
+    inline_property_after["components"]["schemas"]["Dog"]["properties"]["bark"][
+        "type"
+    ] = "integer"
+    _not_non_breaking(
+        _compare(
+            json.dumps(inline_property).encode("utf-8"),
+            json.dumps(inline_property_after).encode("utf-8"),
+        )
+    )
+
+
+def _safe_discriminator_openapi(
+    *,
+    extra: bool = False,
+    optional_pet: bool = False,
+    optional_dog: bool = False,
+    request: bool = False,
+    oneof: bool = False,
+    add_cat: bool = False,
+    dog_extension: bool = False,
+    shared_collar: bool = False,
+    optional_collar: bool = False,
+    request_dog: bool = False,
+    bark_type: str = "string",
+    subtypes: int = 0,
+) -> bytes:
+    if oneof:
+        schemas: dict[str, object] = {
+            "Pet": {
+                "oneOf": [
+                    {"$ref": "#/components/schemas/Dog"},
+                    {"$ref": "#/components/schemas/Cat"},
+                ],
+                "discriminator": {
+                    "propertyName": "petType",
+                    "mapping": {
+                        "dog": "#/components/schemas/Dog",
+                        "cat": "#/components/schemas/Cat",
+                    },
+                },
+            },
+            "Dog": {
+                "type": "object",
+                "properties": {
+                    "petType": {"type": "string"},
+                    "bark": {"type": bark_type},
+                    **({"nick": {"type": "string"}} if optional_dog else {}),
+                },
+            },
+            "Cat": {
+                "type": "object",
+                "properties": {"petType": {"type": "string"}, "meow": {"type": "string"}},
+            },
+        }
+    else:
+        pet_properties = {"petType": {"type": "string"}, "name": {"type": "string"}}
+        if optional_pet:
+            pet_properties["nick"] = {"type": "string"}
+        dog: dict[str, object] = {
+            "allOf": [
+                {"$ref": "#/components/schemas/Pet"},
+                {
+                    "type": "object",
+                    "properties": {
+                        "bark": {"type": bark_type},
+                        **(
+                            {"collar": {"$ref": "#/components/schemas/Collar"}}
+                            if shared_collar
+                            else {}
+                        ),
+                    },
+                },
+            ]
+        }
+        if dog_extension:
+            dog["x-note"] = "n"
+        schemas = {
+            "Pet": {
+                "type": "object",
+                "properties": pet_properties,
+                "discriminator": {"propertyName": "petType"},
+            },
+            "Dog": dog,
+        }
+        if add_cat:
+            schemas["Cat"] = {
+                "allOf": [
+                    {"$ref": "#/components/schemas/Pet"},
+                    {"type": "object", "properties": {"meow": {"type": "string"}}},
+                ]
+            }
+        if shared_collar:
+            collar_properties = {"size": {"type": "string"}}
+            if optional_collar:
+                collar_properties["color"] = {"type": "string"}
+            schemas["Collar"] = {"type": "object", "properties": collar_properties}
+        for index in range(subtypes):
+            schemas[f"S{index}"] = {
+                "allOf": [
+                    {"$ref": "#/components/schemas/Pet"},
+                    {
+                        "type": "object",
+                        "properties": {f"p{index}": {"type": "string"}},
+                    },
+                ]
+            }
+    if request:
+        path_item: dict[str, object] = {
+            "post": {
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {"$ref": "#/components/schemas/Pet"}
+                        }
+                    }
+                },
+                "responses": {"200": {"description": "ok"}},
+            }
+        }
+    else:
+        path_item = {
+            "get": {
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {
+                            "application/json": {
+                                "schema": {"$ref": "#/components/schemas/Pet"}
+                            }
+                        },
+                    }
+                }
+            }
+        }
+    paths: dict[str, object] = {"/pets": path_item}
+    if shared_collar:
+        paths["/collars"] = {
+            "get": {
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {
+                            "application/json": {
+                                "schema": {"$ref": "#/components/schemas/Collar"}
+                            }
+                        },
+                    }
+                }
+            }
+        }
+    if request_dog:
+        paths["/orders"] = {
+            "post": {
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {"$ref": "#/components/schemas/Dog"}
+                        }
+                    }
+                },
+                "responses": {"200": {"description": "ok"}},
+            }
+        }
+    if extra:
+        paths["/next"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    return json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+            "components": {"schemas": schemas},
+        }
+    ).encode("utf-8")
+
+
+def test_pinned_engine_safe_discriminator_changes_stay_non_breaking() -> None:
+    optional_pet = _compare(
+        _safe_discriminator_openapi(),
+        _safe_discriminator_openapi(optional_pet=True, extra=True),
+    )
+    assert optional_pet.classification is CompatibilityClassification.NON_BREAKING
+    optional_dog = _compare(
+        _safe_discriminator_openapi(oneof=True),
+        _safe_discriminator_openapi(oneof=True, optional_dog=True, extra=True),
+    )
+    assert optional_dog.classification is CompatibilityClassification.NON_BREAKING
+    optional_request = _compare(
+        _safe_discriminator_openapi(request=True),
+        _safe_discriminator_openapi(request=True, optional_pet=True, extra=True),
+    )
+    assert optional_request.classification is CompatibilityClassification.NON_BREAKING
+    shared = _compare(
+        _safe_discriminator_openapi(shared_collar=True),
+        _safe_discriminator_openapi(
+            shared_collar=True, optional_collar=True, extra=True
+        ),
+    )
+    assert shared.classification is CompatibilityClassification.NON_BREAKING
+    added = _compare(
+        _safe_discriminator_openapi(),
+        _safe_discriminator_openapi(add_cat=True, extra=True),
+    )
+    assert added.classification is CompatibilityClassification.NON_BREAKING
+    extension = _compare(
+        _safe_discriminator_openapi(),
+        _safe_discriminator_openapi(dog_extension=True, extra=True),
+    )
+    assert extension.classification is CompatibilityClassification.NON_BREAKING
+    many = _compare(
+        _safe_discriminator_openapi(subtypes=800),
+        _safe_discriminator_openapi(subtypes=800, extra=True),
+    )
+    assert many.classification is CompatibilityClassification.NON_BREAKING
+    _not_non_breaking(
+        _compare(
+            _safe_discriminator_openapi(request_dog=True),
+            _safe_discriminator_openapi(
+                request_dog=True, bark_type="integer", extra=True
+            ),
+        )
+    )
 
 
 def _components_only_openapi(*, version: str, id_type: str = "string") -> bytes:
@@ -3518,6 +3845,48 @@ def test_pinned_engine_components_only_schema_change_is_not_non_breaking() -> No
         _components_only_openapi(version="1.1.0"),
     )
     assert version_only.classification is CompatibilityClassification.NON_BREAKING
+    parameter = {
+        "openapi": "3.1.0",
+        "info": {"title": "t", "version": "1.0.0"},
+        "components": {
+            "parameters": {
+                "Q": {"name": "q", "in": "query", "schema": {"type": "string"}}
+            }
+        },
+    }
+    changed_parameter = json.loads(json.dumps(parameter))
+    changed_parameter["info"]["version"] = "1.1.0"
+    changed_parameter["components"]["parameters"]["Q"]["schema"]["type"] = "integer"
+    _not_non_breaking(
+        _compare(json.dumps(parameter).encode("utf-8"), json.dumps(changed_parameter).encode("utf-8"))
+    )
+    response = {
+        "openapi": "3.1.0",
+        "info": {"title": "t", "version": "1.0.0"},
+        "components": {
+            "responses": {
+                "R": {
+                    "description": "ok",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {"id": {"type": "string"}},
+                            }
+                        }
+                    },
+                }
+            }
+        },
+    }
+    changed_response = json.loads(json.dumps(response))
+    changed_response["info"]["version"] = "1.1.0"
+    changed_response["components"]["responses"]["R"]["content"]["application/json"][
+        "schema"
+    ]["properties"]["id"]["type"] = "integer"
+    _not_non_breaking(
+        _compare(json.dumps(response).encode("utf-8"), json.dumps(changed_response).encode("utf-8"))
+    )
 
 
 def test_pinned_engine_stability_drop_keeps_new_deprecation() -> None:

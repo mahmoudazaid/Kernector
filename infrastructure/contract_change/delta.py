@@ -201,14 +201,20 @@ def _changed_pairs(baseline: dict, candidate: dict) -> Iterator[tuple[str, str]]
             left_path=f"webhook:{name}",
             right_path=f"webhook:{name}",
         )
-    if _discriminator_subtypes_changed(baseline, candidate, budget):
+    if _discriminator_coverage_miss(baseline, candidate, seen, budget):
         yield ("discriminator", "subtype")
     if (
         not _document_has_operations(baseline)
         and not _document_has_operations(candidate)
-        and _component_schemas_changed(baseline, candidate)
+        and _components_changed(baseline, candidate)
     ):
         yield ("components", "schema")
+
+
+_SKIP_COMPONENT_SECTIONS = frozenset({"examples", "securitySchemes"})
+_RESPONSE_SCHEMA_LOCATIONS = frozenset(
+    {"response_body_schema", "response_property", "response_header_schema"}
+)
 
 
 def _document_has_operations(document: dict) -> bool:
@@ -219,11 +225,13 @@ def _document_has_operations(document: dict) -> bool:
     return isinstance(webhooks, dict) and bool(webhooks)
 
 
-def _component_schemas(document: dict) -> dict:
+def _components(document: dict) -> dict:
     components = document.get("components")
-    if not isinstance(components, dict):
-        return {}
-    schemas = components.get("schemas")
+    return components if isinstance(components, dict) else {}
+
+
+def _component_schemas(document: dict) -> dict:
+    schemas = _components(document).get("schemas")
     return schemas if isinstance(schemas, dict) else {}
 
 
@@ -234,68 +242,129 @@ def _schema_component_name(ref: object) -> str | None:
     return name.replace("~1", "/").replace("~0", "~")
 
 
-def _component_schemas_changed(baseline: dict, candidate: dict) -> bool:
-    left = _component_schemas(baseline)
-    right = _component_schemas(candidate)
-    for name in set(left) | set(right):
-        if name not in right:
-            return True
-        if name not in left:
+def _mapping_schema_name(target: object) -> str | None:
+    named = _schema_component_name(target)
+    if named:
+        return named
+    if (
+        isinstance(target, str)
+        and target
+        and "/" not in target
+        and not target.startswith("#")
+    ):
+        return target
+    return None
+
+
+def _schema_structure(value: object) -> str:
+    return _canonical(_without_text_and_extensions(value))
+
+
+def _components_changed(baseline: dict, candidate: dict) -> bool:
+    left = _components(baseline)
+    right = _components(candidate)
+    for section in set(left) | set(right):
+        if section in _SKIP_COMPONENT_SECTIONS:
             continue
-        if _structural_canonical(left[name]) != _structural_canonical(right[name]):
+        left_section = left.get(section)
+        right_section = right.get(section)
+        if isinstance(left_section, dict) and isinstance(right_section, dict):
+            for name in set(left_section) | set(right_section):
+                if name not in right_section:
+                    return True
+                if name not in left_section:
+                    continue
+                if _schema_structure(left_section[name]) != _schema_structure(
+                    right_section[name]
+                ):
+                    return True
+            continue
+        if _schema_structure(left_section) != _schema_structure(right_section):
             return True
     return False
 
 
-def _discriminator_subtypes_changed(
-    baseline: dict, candidate: dict, budget: _Budget
+def _visit_side(location: str) -> str:
+    if location in _RESPONSE_SCHEMA_LOCATIONS or location.startswith("response"):
+        return "response"
+    return "request"
+
+
+def _reached_schema_names(seen: set[_SchemaRefVisit]) -> dict[str, set[str]]:
+    reached = {"request": set(), "response": set()}
+    for location, _property, left_ref, right_ref, _flag in seen:
+        side = _visit_side(location)
+        for ref in (left_ref, right_ref):
+            name = _schema_component_name(ref)
+            if name:
+                reached[side].add(name)
+    return reached
+
+
+def _discriminator_coverage_miss(
+    baseline: dict,
+    candidate: dict,
+    seen: set[_SchemaRefVisit],
+    budget: _Budget,
 ) -> bool:
-    names = _discriminator_related_names(
+    related = _discriminator_related_names(
         baseline, budget
     ) | _discriminator_related_names(candidate, budget)
+    if not related:
+        return False
     left = _component_schemas(baseline)
     right = _component_schemas(candidate)
-    parents = _discriminator_parent_names(baseline, budget) | _discriminator_parent_names(
-        candidate, budget
-    )
-    for name in names - parents:
+    usage = _discriminator_usage_sides(baseline, budget)
+    for name, sides in _discriminator_usage_sides(candidate, budget).items():
+        usage.setdefault(name, set()).update(sides)
+    reached = _reached_schema_names(seen)
+    dependents = _dependent_schema_names(related, baseline, candidate, budget)
+    closures = {
+        owner: _schema_ref_closure(owner, baseline, budget)
+        | _schema_ref_closure(owner, candidate, budget)
+        for owner in related
+    }
+    watched = related | dependents
+    for name in watched:
         budget.tick()
-        if name not in left or name not in right:
-            if name in left or name in right:
-                return True
+        if name not in left:
             continue
-        if _structural_canonical(left[name]) != _structural_canonical(right[name]):
-            return True
-        if _schema_refs_changed(left[name], right[name], baseline, candidate, budget):
+        if name not in right:
+            return _unreached_on_usage(name, usage, reached, related, closures)
+        if _schema_structure(left[name]) == _schema_structure(right[name]):
+            continue
+        if _unreached_on_usage(name, usage, reached, related, closures):
             return True
     return False
 
 
-def _discriminator_parent_names(document: dict, budget: _Budget) -> set[str]:
-    parents: set[str] = set()
-    for name, schema in _component_schemas(document).items():
-        budget.tick()
-        resolved = _resolve_ref(schema, document)
-        if isinstance(resolved, dict) and isinstance(resolved.get("discriminator"), dict):
-            parents.add(str(name))
-    return parents
+def _unreached_on_usage(
+    name: str,
+    usage: dict[str, set[str]],
+    reached: dict[str, set[str]],
+    related: set[str],
+    closures: dict[str, set[str]],
+) -> bool:
+    sides = set(usage.get(name, ()))
+    if name not in related:
+        for owner in related:
+            if name in closures.get(owner, ()):
+                sides.update(usage.get(owner, ()))
+    if not sides:
+        sides = {"request", "response"}
+    return any(name not in reached[side] for side in sides)
 
 
 def _discriminator_related_names(document: dict, budget: _Budget) -> set[str]:
     schemas = _component_schemas(document)
     parents = _discriminator_parent_names(document, budget)
-    related = set(parents)
-    for name in parents:
-        resolved = _resolve_ref(schemas.get(name), document)
-        if not isinstance(resolved, dict):
-            continue
-        discriminator = resolved.get("discriminator")
-        mapping = discriminator.get("mapping") if isinstance(discriminator, dict) else None
-        if isinstance(mapping, dict):
-            for target in mapping.values():
-                mapped = _schema_component_name(target)
-                if mapped:
-                    related.add(mapped)
+    related: set[str] = set()
+    for mapping in _discriminator_mappings(document, budget):
+        for target in mapping.values():
+            mapped = _mapping_schema_name(target)
+            if mapped:
+                related.add(mapped)
+    seeds = set(parents)
     changed = True
     while changed:
         changed = False
@@ -303,20 +372,57 @@ def _discriminator_related_names(document: dict, budget: _Budget) -> set[str]:
             budget.tick()
             if name in related:
                 continue
-            if _allof_parent_names(schema, document) & related:
+            if _allof_parent_names(schema, document) & (seeds | related):
                 related.add(str(name))
                 changed = True
-    related -= parents
-    pending = list(related)
-    seen = set(related)
-    while pending:
-        current = pending.pop()
-        for ref_name in _schema_ref_names(schemas.get(current), budget):
-            if ref_name in schemas and ref_name not in seen and ref_name not in parents:
-                seen.add(ref_name)
-                related.add(ref_name)
-                pending.append(ref_name)
     return related
+
+
+def _discriminator_parent_names(document: dict, budget: _Budget) -> set[str]:
+    parents: set[str] = set()
+    for name, schema in _component_schemas(document).items():
+        budget.tick()
+        if _schema_tree_has_discriminator(_resolve_ref(schema, document), budget):
+            parents.add(str(name))
+    return parents
+
+
+def _discriminator_mappings(document: dict, budget: _Budget) -> list[dict]:
+    mappings: list[dict] = []
+    for schema in _component_schemas(document).values():
+        mappings.extend(_schema_tree_mappings(_resolve_ref(schema, document), budget))
+    for item in _operation_schema_roots(document, budget):
+        mappings.extend(_schema_tree_mappings(_resolve_ref(item, document), budget))
+    return mappings
+
+
+def _schema_tree_has_discriminator(node: object, budget: _Budget) -> bool:
+    return bool(_schema_tree_discriminator_nodes(node, budget))
+
+
+def _schema_tree_mappings(node: object, budget: _Budget) -> list[dict]:
+    mappings: list[dict] = []
+    for discriminator in _schema_tree_discriminator_nodes(node, budget):
+        mapping = discriminator.get("mapping")
+        if isinstance(mapping, dict):
+            mappings.append(mapping)
+    return mappings
+
+
+def _schema_tree_discriminator_nodes(node: object, budget: _Budget) -> list[dict]:
+    found: list[dict] = []
+    stack = [node]
+    while stack:
+        budget.tick()
+        current = stack.pop()
+        if isinstance(current, dict):
+            discriminator = current.get("discriminator")
+            if isinstance(discriminator, dict):
+                found.append(discriminator)
+            stack.extend(value for key, value in current.items() if key != "$ref")
+        elif isinstance(current, list):
+            stack.extend(current)
+    return found
 
 
 def _allof_parent_names(schema: object, document: dict) -> set[str]:
@@ -328,10 +434,11 @@ def _allof_parent_names(schema: object, document: dict) -> set[str]:
     if not isinstance(members, list):
         return names
     for member in members:
-        if isinstance(member, dict):
-            parent = _schema_component_name(member.get("$ref"))
-            if parent:
-                names.add(parent)
+        if not isinstance(member, dict):
+            continue
+        parent = _schema_component_name(member.get("$ref"))
+        if parent:
+            names.add(parent)
     return names
 
 
@@ -351,36 +458,177 @@ def _schema_ref_names(node: object, budget: _Budget) -> set[str]:
     return names
 
 
-def _schema_refs_changed(
-    left: object,
-    right: object,
-    baseline: dict,
-    candidate: dict,
-    budget: _Budget,
-) -> bool:
-    left_schemas = _component_schemas(baseline)
-    right_schemas = _component_schemas(candidate)
-    names = _schema_ref_names(left, budget) | _schema_ref_names(right, budget)
-    pending = list(names)
-    seen = set(names)
+def _schema_ref_closure(name: str, document: dict, budget: _Budget) -> set[str]:
+    schemas = _component_schemas(document)
+    pending = [name]
+    seen = {name}
     while pending:
-        name = pending.pop()
-        budget.tick()
-        if name not in left_schemas or name not in right_schemas:
-            if name in left_schemas or name in right_schemas:
-                return True
-            continue
-        if _structural_canonical(left_schemas[name]) != _structural_canonical(
-            right_schemas[name]
-        ):
-            return True
-        for ref_name in _schema_ref_names(left_schemas[name], budget) | _schema_ref_names(
-            right_schemas[name], budget
-        ):
-            if ref_name not in seen:
+        current = pending.pop()
+        for ref_name in _schema_ref_names(schemas.get(current), budget):
+            if ref_name in schemas and ref_name not in seen:
                 seen.add(ref_name)
                 pending.append(ref_name)
-    return False
+    seen.discard(name)
+    return seen
+
+
+def _dependent_schema_names(
+    related: set[str], baseline: dict, candidate: dict, budget: _Budget
+) -> set[str]:
+    parents = _discriminator_parent_names(baseline, budget) | _discriminator_parent_names(
+        candidate, budget
+    )
+    dependents: set[str] = set()
+    for name in related:
+        dependents.update(_schema_ref_closure(name, baseline, budget))
+        dependents.update(_schema_ref_closure(name, candidate, budget))
+    return dependents - related - parents
+
+
+def _operation_schema_roots(document: dict, budget: _Budget) -> list[object]:
+    roots: list[object] = []
+    for collection_name in ("paths", "webhooks"):
+        collection = document.get(collection_name)
+        if not isinstance(collection, dict):
+            continue
+        for item in collection.values():
+            budget.tick()
+            resolved = _resolve_ref(item, document)
+            if not isinstance(resolved, dict):
+                continue
+            roots.extend(_path_item_schema_roots(resolved, document))
+    return roots
+
+
+def _path_item_schema_roots(item: dict, document: dict) -> list[object]:
+    roots: list[object] = []
+    parameters = item.get("parameters")
+    if isinstance(parameters, list):
+        for parameter in parameters:
+            resolved = _resolve_ref(parameter, document)
+            if isinstance(resolved, dict):
+                roots.append(resolved.get("schema"))
+    for method in _OPS:
+        operation = item.get(method)
+        if not isinstance(operation, dict):
+            continue
+        op_parameters = operation.get("parameters")
+        if isinstance(op_parameters, list):
+            for parameter in op_parameters:
+                resolved = _resolve_ref(parameter, document)
+                if isinstance(resolved, dict):
+                    roots.append(resolved.get("schema"))
+        body = _resolve_ref(operation.get("requestBody"), document)
+        if isinstance(body, dict) and isinstance(body.get("content"), dict):
+            for media in body["content"].values():
+                if isinstance(media, dict):
+                    roots.append(media.get("schema"))
+        responses = operation.get("responses")
+        if isinstance(responses, dict):
+            for response in responses.values():
+                resolved = _resolve_ref(response, document)
+                if not isinstance(resolved, dict):
+                    continue
+                content = resolved.get("content")
+                if isinstance(content, dict):
+                    for media in content.values():
+                        if isinstance(media, dict):
+                            roots.append(media.get("schema"))
+    return roots
+
+
+def _discriminator_usage_sides(document: dict, budget: _Budget) -> dict[str, set[str]]:
+    usage: dict[str, set[str]] = {}
+    parents = _discriminator_parent_names(document, budget)
+    related = _discriminator_related_names(document, budget)
+    graph = {name: set() for name in related}
+    for name in related:
+        for ref_name in _schema_ref_closure(name, document, budget):
+            graph.setdefault(name, set()).add(ref_name)
+    paths = document.get("paths") if isinstance(document.get("paths"), dict) else {}
+    webhooks = (
+        document.get("webhooks") if isinstance(document.get("webhooks"), dict) else {}
+    )
+    for collection in (paths, webhooks):
+        for item in collection.values():
+            budget.tick()
+            resolved = _resolve_ref(item, document)
+            if not isinstance(resolved, dict):
+                continue
+            for side, schema in _path_item_sided_schemas(resolved, document):
+                used = _schema_ref_names(schema, budget)
+                resolved_schema = _resolve_ref(schema, document)
+                used.update(_schema_ref_names(resolved_schema, budget))
+                inline_targets = set()
+                for mapping in _schema_tree_mappings(schema, budget):
+                    for target in mapping.values():
+                        mapped = _mapping_schema_name(target)
+                        if mapped:
+                            inline_targets.add(mapped)
+                seeds = (used & parents) | inline_targets
+                pending = list((used & related) | inline_targets)
+                seen_names = set(pending)
+                while pending:
+                    current = pending.pop()
+                    usage.setdefault(current, set()).add(side)
+                    for child in graph.get(current, ()):
+                        if child not in seen_names:
+                            seen_names.add(child)
+                            pending.append(child)
+                            usage.setdefault(child, set()).add(side)
+                for parent in seeds:
+                    for child in related:
+                        if parent in _allof_parent_names(
+                            _component_schemas(document).get(child), document
+                        ) or child in inline_targets:
+                            usage.setdefault(child, set()).add(side)
+                            for dep in graph.get(child, ()):
+                                usage.setdefault(dep, set()).add(side)
+    return usage
+
+
+def _path_item_sided_schemas(item: dict, document: dict) -> list[tuple[str, object]]:
+    sided: list[tuple[str, object]] = []
+    parameters = item.get("parameters")
+    if isinstance(parameters, list):
+        for parameter in parameters:
+            resolved = _resolve_ref(parameter, document)
+            if isinstance(resolved, dict):
+                sided.append(("request", resolved.get("schema")))
+    for method in _OPS:
+        operation = item.get(method)
+        if not isinstance(operation, dict):
+            continue
+        op_parameters = operation.get("parameters")
+        if isinstance(op_parameters, list):
+            for parameter in op_parameters:
+                resolved = _resolve_ref(parameter, document)
+                if isinstance(resolved, dict):
+                    sided.append(("request", resolved.get("schema")))
+        body = _resolve_ref(operation.get("requestBody"), document)
+        if isinstance(body, dict) and isinstance(body.get("content"), dict):
+            for media in body["content"].values():
+                if isinstance(media, dict):
+                    sided.append(("request", media.get("schema")))
+        responses = operation.get("responses")
+        if isinstance(responses, dict):
+            for response in responses.values():
+                resolved = _resolve_ref(response, document)
+                if not isinstance(resolved, dict):
+                    continue
+                content = resolved.get("content")
+                if isinstance(content, dict):
+                    for media in content.values():
+                        if isinstance(media, dict):
+                            sided.append(("response", media.get("schema")))
+                headers = resolved.get("headers")
+                if isinstance(headers, dict):
+                    for header in headers.values():
+                        resolved_header = _resolve_ref(header, document)
+                        if isinstance(resolved_header, dict):
+                            sided.append(("response", resolved_header.get("schema")))
+    return sided
+
 
 
 def _path_item_pairs(

@@ -1753,6 +1753,326 @@ def test_discriminator_subtype_changes_are_coverage_misses() -> None:
     )
 
 
+def _discriminator_variant_spec(kind: str, *, bark_type: str = "string", extra: bool = False) -> bytes:
+    dog: dict[str, object] = {
+        "allOf": [
+            {"$ref": "#/components/schemas/Pet"},
+            {"type": "object", "properties": {"bark": {"type": bark_type}}},
+        ]
+    }
+    pet: dict[str, object] = {
+        "type": "object",
+        "properties": {"petType": {"type": "string"}, "name": {"type": "string"}},
+        "discriminator": {"propertyName": "petType"},
+    }
+    schemas: dict[str, object] = {"Pet": pet, "Dog": dog}
+    response_schema: dict[str, object] = {"$ref": "#/components/schemas/Pet"}
+    if kind == "subtype_discriminator":
+        dog["discriminator"] = {"propertyName": "breed"}
+    elif kind == "parent_allof_discriminator":
+        schemas["Pet"] = {
+            "allOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "petType": {"type": "string"},
+                        "name": {"type": "string"},
+                    },
+                },
+                {"discriminator": {"propertyName": "petType"}},
+            ]
+        }
+    elif kind == "plain_mapping":
+        pet["discriminator"] = {
+            "propertyName": "petType",
+            "mapping": {"dog": "Dog"},
+        }
+        schemas["Dog"] = {"type": "object", "properties": {"bark": {"type": bark_type}}}
+    elif kind == "inline_response":
+        schemas = {
+            "Dog": {"type": "object", "properties": {"bark": {"type": bark_type}}}
+        }
+        response_schema = {
+            "type": "object",
+            "properties": {"petType": {"type": "string"}},
+            "discriminator": {
+                "propertyName": "petType",
+                "mapping": {"dog": "#/components/schemas/Dog"},
+            },
+        }
+    elif kind == "inline_property":
+        schemas = {
+            "Dog": {"type": "object", "properties": {"bark": {"type": bark_type}}}
+        }
+        response_schema = {
+            "type": "object",
+            "properties": {
+                "pet": {
+                    "type": "object",
+                    "properties": {"petType": {"type": "string"}},
+                    "discriminator": {
+                        "propertyName": "petType",
+                        "mapping": {"dog": "#/components/schemas/Dog"},
+                    },
+                }
+            },
+        }
+    paths: dict[str, object] = {
+        "/pets": {
+            "get": {
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {"application/json": {"schema": response_schema}},
+                    }
+                }
+            }
+        }
+    }
+    if extra:
+        paths["/next"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    return json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+            "components": {"schemas": schemas},
+        }
+    ).encode("utf-8")
+
+
+def test_nested_and_inline_discriminator_subtype_changes_are_coverage_misses() -> None:
+    for kind in (
+        "subtype_discriminator",
+        "parent_allof_discriminator",
+        "plain_mapping",
+        "inline_response",
+        "inline_property",
+    ):
+        assert coverage_miss_for_specs(
+            _discriminator_variant_spec(kind),
+            _discriminator_variant_spec(kind, bark_type="integer", extra=True),
+        )
+
+
+def _safe_discriminator_spec(
+    *,
+    extra: bool = False,
+    optional_pet: bool = False,
+    optional_dog: bool = False,
+    request: bool = False,
+    oneof: bool = False,
+    add_cat: bool = False,
+    dog_extension: bool = False,
+    shared_collar: bool = False,
+    optional_collar: bool = False,
+    request_dog: bool = False,
+    bark_type: str = "string",
+    subtypes: int = 0,
+) -> bytes:
+    pet: dict[str, object]
+    dog: dict[str, object]
+    schemas: dict[str, object]
+    if oneof:
+        pet = {
+            "oneOf": [
+                {"$ref": "#/components/schemas/Dog"},
+                {"$ref": "#/components/schemas/Cat"},
+            ],
+            "discriminator": {
+                "propertyName": "petType",
+                "mapping": {
+                    "dog": "#/components/schemas/Dog",
+                    "cat": "#/components/schemas/Cat",
+                },
+            },
+        }
+        dog = {
+            "type": "object",
+            "properties": {
+                "petType": {"type": "string"},
+                "bark": {"type": bark_type},
+            },
+        }
+        if optional_dog:
+            dog["properties"]["nick"] = {"type": "string"}  # type: ignore[index]
+        schemas = {
+            "Pet": pet,
+            "Dog": dog,
+            "Cat": {
+                "type": "object",
+                "properties": {"petType": {"type": "string"}, "meow": {"type": "string"}},
+            },
+        }
+    else:
+        pet = {
+            "type": "object",
+            "properties": {"petType": {"type": "string"}, "name": {"type": "string"}},
+            "discriminator": {"propertyName": "petType"},
+        }
+        if optional_pet:
+            pet["properties"]["nick"] = {"type": "string"}  # type: ignore[index]
+        dog_props: dict[str, object] = {"bark": {"type": bark_type}}
+        if shared_collar:
+            dog_props["collar"] = {"$ref": "#/components/schemas/Collar"}
+        dog = {
+            "allOf": [
+                {"$ref": "#/components/schemas/Pet"},
+                {"type": "object", "properties": dog_props},
+            ]
+        }
+        if dog_extension:
+            dog["x-note"] = "n"
+        schemas = {"Pet": pet, "Dog": dog}
+        if add_cat:
+            schemas["Cat"] = {
+                "allOf": [
+                    {"$ref": "#/components/schemas/Pet"},
+                    {"type": "object", "properties": {"meow": {"type": "string"}}},
+                ]
+            }
+        if shared_collar:
+            collar: dict[str, object] = {
+                "type": "object",
+                "properties": {"size": {"type": "string"}},
+            }
+            if optional_collar:
+                collar["properties"]["color"] = {"type": "string"}  # type: ignore[index]
+            schemas["Collar"] = collar
+        for index in range(subtypes):
+            schemas[f"S{index}"] = {
+                "allOf": [
+                    {"$ref": "#/components/schemas/Pet"},
+                    {
+                        "type": "object",
+                        "properties": {f"p{index}": {"type": "string"}},
+                    },
+                ]
+            }
+    operation: dict[str, object]
+    if request:
+        operation = {
+            "requestBody": {
+                "content": {
+                    "application/json": {"schema": {"$ref": "#/components/schemas/Pet"}}
+                }
+            },
+            "responses": {"200": {"description": "ok"}},
+        }
+        path_item = {"post": operation}
+    else:
+        operation = {
+            "responses": {
+                "200": {
+                    "description": "ok",
+                    "content": {
+                        "application/json": {
+                            "schema": {"$ref": "#/components/schemas/Pet"}
+                        }
+                    },
+                }
+            }
+        }
+        path_item = {"get": operation}
+    paths: dict[str, object] = {"/pets": path_item}
+    if request_dog:
+        paths["/orders"] = {
+            "post": {
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {"$ref": "#/components/schemas/Dog"}
+                        }
+                    }
+                },
+                "responses": {"200": {"description": "ok"}},
+            }
+        }
+    if shared_collar:
+        paths["/collars"] = {
+            "get": {
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {
+                            "application/json": {
+                                "schema": {"$ref": "#/components/schemas/Collar"}
+                            }
+                        },
+                    }
+                }
+            }
+        }
+    if extra:
+        paths["/next"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    return json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+            "components": {"schemas": schemas},
+        }
+    ).encode("utf-8")
+
+
+def test_safe_discriminator_changes_are_not_coverage_misses() -> None:
+    assert (
+        coverage_miss_for_specs(
+            _safe_discriminator_spec(),
+            _safe_discriminator_spec(optional_pet=True, extra=True),
+        )
+        is False
+    )
+    assert (
+        coverage_miss_for_specs(
+            _safe_discriminator_spec(oneof=True),
+            _safe_discriminator_spec(oneof=True, optional_dog=True, extra=True),
+        )
+        is False
+    )
+    assert (
+        coverage_miss_for_specs(
+            _safe_discriminator_spec(request=True),
+            _safe_discriminator_spec(request=True, optional_pet=True, extra=True),
+        )
+        is False
+    )
+    assert (
+        coverage_miss_for_specs(
+            _safe_discriminator_spec(shared_collar=True),
+            _safe_discriminator_spec(
+                shared_collar=True, optional_collar=True, extra=True
+            ),
+        )
+        is False
+    )
+    assert (
+        coverage_miss_for_specs(
+            _safe_discriminator_spec(),
+            _safe_discriminator_spec(add_cat=True, extra=True),
+        )
+        is False
+    )
+    assert (
+        coverage_miss_for_specs(
+            _safe_discriminator_spec(),
+            _safe_discriminator_spec(dog_extension=True, extra=True),
+        )
+        is False
+    )
+    assert (
+        coverage_miss_for_specs(
+            _safe_discriminator_spec(subtypes=800),
+            _safe_discriminator_spec(subtypes=800, extra=True),
+        )
+        is False
+    )
+    assert coverage_miss_for_specs(
+        _safe_discriminator_spec(request_dog=True),
+        _safe_discriminator_spec(request_dog=True, bark_type="integer", extra=True),
+    )
+
+
 def _components_only_spec(
     *,
     version: str,
@@ -1802,6 +2122,122 @@ def test_components_only_schema_changes_are_coverage_misses() -> None:
         coverage_miss_for_specs(
             _components_only_spec(version="1.0.0"),
             _components_only_spec(version="1.1.0"),
+        )
+        is False
+    )
+
+
+def _components_only_section_spec(
+    section: str, *, version: str, mutate: bool = False
+) -> bytes:
+    components: dict[str, object]
+    if section == "parameters":
+        parameter: dict[str, object] = {
+            "name": "q",
+            "in": "query",
+            "schema": {"type": "integer" if mutate else "string"},
+        }
+        components = {"parameters": {"Q": parameter}}
+    elif section == "parameter_required":
+        parameter = {"name": "q", "in": "query", "schema": {"type": "string"}}
+        if mutate:
+            parameter["required"] = True
+        components = {"parameters": {"Q": parameter}}
+    elif section == "parameter_removed":
+        components = (
+            {"parameters": {}}
+            if mutate
+            else {
+                "parameters": {
+                    "Q": {"name": "q", "in": "query", "schema": {"type": "string"}}
+                }
+            }
+        )
+    elif section == "responses":
+        components = {
+            "responses": {
+                "R": {
+                    "description": "ok",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "id": {"type": "integer" if mutate else "string"}
+                                },
+                            }
+                        }
+                    },
+                }
+            }
+        }
+    elif section == "requestBodies":
+        components = {
+            "requestBodies": {
+                "B": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "id": {"type": "integer" if mutate else "string"}
+                                },
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    elif section == "headers":
+        components = {
+            "headers": {"H": {"schema": {"type": "integer" if mutate else "string"}}}
+        }
+    elif section == "pathItems":
+        components = {
+            "pathItems": {
+                "P": {
+                    "get": {
+                        "parameters": [
+                            {
+                                "name": "q",
+                                "in": "query",
+                                "schema": {"type": "integer" if mutate else "string"},
+                            }
+                        ],
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            }
+        }
+    else:
+        raise AssertionError(section)
+    return json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": version},
+            "components": components,
+        }
+    ).encode("utf-8")
+
+
+def test_components_only_non_schema_changes_are_coverage_misses() -> None:
+    for section in (
+        "parameters",
+        "parameter_required",
+        "parameter_removed",
+        "responses",
+        "requestBodies",
+        "headers",
+        "pathItems",
+    ):
+        assert coverage_miss_for_specs(
+            _components_only_section_spec(section, version="1.0.0"),
+            _components_only_section_spec(section, version="1.1.0", mutate=True),
+        )
+    assert (
+        coverage_miss_for_specs(
+            _components_only_section_spec("parameters", version="1.0.0"),
+            _components_only_section_spec("parameters", version="1.1.0"),
         )
         is False
     )
