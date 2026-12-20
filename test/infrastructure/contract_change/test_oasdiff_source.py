@@ -75,3 +75,49 @@ def test_breaking_stdout_becomes_domain_evidence() -> None:
     )
     assert evidence.classification is CompatibilityClassification.BREAKING
     assert evidence.changes[0].location == "GET /a"
+
+
+def test_cyclic_schema_compare_does_not_recurse_without_bound() -> None:
+    schemas = {
+        f"S{index}": {
+            "type": "object",
+            "properties": {
+                "next": {"$ref": f"#/components/schemas/S{(index + 1) % 1200}"}
+            },
+        }
+        for index in range(1200)
+    }
+    paths = {
+        f"/p{index}": {
+            "get": {
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {
+                            "application/json": {
+                                "schema": {"$ref": f"#/components/schemas/S{index}"}
+                            }
+                        },
+                    }
+                }
+            }
+        }
+        for index in range(1200)
+    }
+    raw = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+            "components": {"schemas": schemas},
+        }
+    ).encode("utf-8")
+    spec = make_spec(make_document(raw))
+    runner = _Runner(EngineRun(0, "[]", "", False, False, False))
+    evidence = OasdiffContractChangeSource(runner).compare(
+        baseline=spec, candidate=spec
+    )
+    assert evidence.classification in {
+        CompatibilityClassification.NON_BREAKING,
+        CompatibilityClassification.UNKNOWN,
+    }

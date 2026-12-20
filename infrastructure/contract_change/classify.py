@@ -272,6 +272,69 @@ def _evidence(
     )
 
 
+def merge_lifecycle_stdout(primary: str, secondary: str) -> str | None:
+    """Union two changelog arrays, dropping second-run reactivation notes.
+
+    Args:
+        primary (str): Changelog JSON from the original documents.
+        secondary (str): Changelog JSON from lifecycle-stripped copies.
+
+    Returns:
+        str | None: Merged JSON array, or None when either output is not a
+        changelog array of objects.
+    """
+    first = _changelog_entries(primary)
+    second = _changelog_entries(secondary)
+    if first is None or second is None:
+        return None
+    merged: list[dict] = []
+    seen: set[tuple[object, ...]] = set()
+    for entry in first:
+        key = _entry_key(entry)
+        if key in seen:
+            continue
+        seen.add(key)
+        merged.append(entry)
+    for entry in second:
+        change_id = entry.get("id")
+        if isinstance(change_id, str) and "reactivated" in change_id:
+            continue
+        key = _entry_key(entry)
+        if key in seen:
+            continue
+        seen.add(key)
+        merged.append(entry)
+    return json.dumps(merged)
+
+
+def _changelog_entries(stdout: str) -> list[dict] | None:
+    text = stdout.strip()
+    if not text:
+        return []
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(parsed, list):
+        return None
+    entries: list[dict] = []
+    for entry in parsed:
+        if not isinstance(entry, dict):
+            return None
+        entries.append(entry)
+    return entries
+
+
+def _entry_key(entry: dict) -> tuple[object, ...]:
+    return (
+        entry.get("id"),
+        entry.get("operation"),
+        entry.get("path"),
+        entry.get("text"),
+        entry.get("level"),
+    )
+
+
 def classify_oasdiff_result(
     *,
     exit_code: int | None,

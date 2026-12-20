@@ -2423,6 +2423,371 @@ def test_pinned_engine_openapi_31_patch_bump_stays_non_breaking() -> None:
     assert evidence.classification is CompatibilityClassification.NON_BREAKING
 
 
+def _sunset_query() -> dict:
+    return {
+        "name": "q",
+        "in": "query",
+        "deprecated": True,
+        "x-sunset": "2020-01-01",
+        "schema": {"type": "string"},
+    }
+
+
+def test_pinned_engine_shared_sunset_parameter_removed_from_one_path_is_not_breaking() -> None:
+    shared = {"$ref": "#/components/parameters/Q"}
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "parameters": [shared],
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                },
+                "/b": {
+                    "get": {
+                        "parameters": [shared],
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                },
+            },
+            "components": {"parameters": {"Q": _sunset_query()}},
+        }
+    ).encode("utf-8")
+    candidate = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {"get": {"parameters": [], "responses": {"200": {"description": "ok"}}}},
+                "/b": {
+                    "get": {
+                        "parameters": [shared],
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                },
+                "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+            },
+            "components": {"parameters": {"Q": _sunset_query()}},
+        }
+    ).encode("utf-8")
+    evidence = _compare(baseline, candidate)
+    assert evidence.classification is not CompatibilityClassification.BREAKING
+    assert "request-parameter-sunset-date-too-small" not in {
+        item.change_id for item in evidence.changes
+    }
+
+
+def test_pinned_engine_sunset_parameter_moved_to_operation_stays_non_breaking() -> None:
+    param = _sunset_query()
+    baseline = _openapi(
+        {
+            "/a": {
+                "parameters": [param],
+                "get": {"responses": {"200": {"description": "ok"}}},
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/a": {
+                "get": {
+                    "parameters": [param],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+            "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+        }
+    )
+    evidence = _compare(baseline, candidate)
+    assert evidence.classification is CompatibilityClassification.NON_BREAKING
+
+
+def test_pinned_engine_shared_sunset_property_removed_from_one_path_is_not_breaking() -> None:
+    address = {
+        "type": "object",
+        "properties": {
+            "fax": {
+                "type": "string",
+                "deprecated": True,
+                "x-sunset": "2020-01-01",
+            },
+            "city": {"type": "string"},
+        },
+    }
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {"$ref": "#/components/schemas/Address"}
+                                    }
+                                },
+                            }
+                        }
+                    }
+                },
+                "/b": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {"$ref": "#/components/schemas/Address"}
+                                    }
+                                },
+                            }
+                        }
+                    }
+                },
+            },
+            "components": {"schemas": {"Address": address}},
+        }
+    ).encode("utf-8")
+    candidate = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {
+                                            "type": "object",
+                                            "properties": {"city": {"type": "string"}},
+                                        }
+                                    }
+                                },
+                            }
+                        }
+                    }
+                },
+                "/b": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {"$ref": "#/components/schemas/Address"}
+                                    }
+                                },
+                            }
+                        }
+                    }
+                },
+                "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+            },
+            "components": {"schemas": {"Address": address}},
+        }
+    ).encode("utf-8")
+    evidence = _compare(baseline, candidate)
+    assert evidence.classification is not CompatibilityClassification.BREAKING
+    assert "response-property-sunset-date-too-small" not in {
+        item.change_id for item in evidence.changes
+    }
+
+
+def test_pinned_engine_alpha_operation_invalid_stability_is_not_non_breaking() -> None:
+    baseline = _openapi(
+        {
+            "/items": {
+                "get": {
+                    "x-stability-level": "alpha",
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/items": {
+                "get": {
+                    "x-stability-level": "nope",
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+            "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+        }
+    )
+    _not_non_breaking(_compare(baseline, candidate))
+
+
+def test_pinned_engine_shared_schema_repoint_after_sunset_is_not_non_breaking() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/items": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {
+                                            "type": "object",
+                                            "properties": {
+                                                "billing": {
+                                                    "$ref": "#/components/schemas/Address"
+                                                },
+                                                "shipping": {
+                                                    "$ref": "#/components/schemas/Address"
+                                                },
+                                            },
+                                        }
+                                    }
+                                },
+                            }
+                        }
+                    }
+                }
+            },
+            "components": {
+                "schemas": {
+                    "Address": {
+                        "type": "object",
+                        "required": ["fax"],
+                        "properties": {
+                            "fax": {
+                                "type": "string",
+                                "deprecated": True,
+                                "x-sunset": "2020-01-01",
+                            }
+                        },
+                    },
+                    "NoFax": {"type": "object", "properties": {}},
+                }
+            },
+        }
+    ).encode("utf-8")
+    candidate = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/items": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {
+                                            "type": "object",
+                                            "properties": {
+                                                "billing": {
+                                                    "$ref": "#/components/schemas/Address"
+                                                },
+                                                "shipping": {
+                                                    "$ref": "#/components/schemas/NoFax"
+                                                },
+                                            },
+                                        }
+                                    }
+                                },
+                            }
+                        }
+                    }
+                },
+                "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+            },
+            "components": {
+                "schemas": {
+                    "Address": {
+                        "type": "object",
+                        "required": ["fax"],
+                        "properties": {
+                            "fax": {
+                                "type": "string",
+                                "deprecated": True,
+                                "x-sunset": "2020-01-01",
+                            }
+                        },
+                    },
+                    "NoFax": {"type": "object", "properties": {}},
+                }
+            },
+        }
+    ).encode("utf-8")
+    _not_non_breaking(_compare(baseline, candidate))
+
+
+def test_pinned_engine_additional_properties_removal_after_sunset_is_not_non_breaking() -> None:
+    baseline = _openapi(
+        {
+            "/items": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "object",
+                                            "required": ["fax"],
+                                            "properties": {
+                                                "fax": {
+                                                    "type": "string",
+                                                    "deprecated": True,
+                                                    "x-sunset": "2020-01-01",
+                                                }
+                                            },
+                                        },
+                                    }
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/items": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "object",
+                                            "properties": {},
+                                        },
+                                    }
+                                }
+                            },
+                        }
+                    }
+                }
+            },
+            "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+        }
+    )
+    _not_non_breaking(_compare(baseline, candidate))
+
+
 def test_pinned_engine_default_json_schema_dialect_stays_non_breaking() -> None:
     baseline = json.dumps(
         {
