@@ -14,6 +14,7 @@ from domain.contract_change.models import (
     ContractChangeItem,
     ContractDocumentProvenance,
     EvidenceAvailability,
+    ReferencedContractDocument,
 )
 from domain.contract_change.revisions import (
     ComparisonPairSelection,
@@ -62,6 +63,35 @@ def test_draft_normalizer_version_requires_normalized_bytes() -> None:
         normalized_fingerprint="fp-1",
     )
     assert draft.normalizer_version == "normalizer.v1"
+
+
+def test_draft_and_revision_reject_duplicate_referenced_paths() -> None:
+    provenance = ContractDocumentProvenance(source_kind="upload")
+    duplicates = (
+        ReferencedContractDocument(relative_path="x.json", raw_bytes=b"1"),
+        ReferencedContractDocument(relative_path="x.json", raw_bytes=b"2"),
+    )
+    with pytest.raises(DomainValidationError, match="duplicate referenced_documents path"):
+        ContractRevisionDraft(
+            project_id="proj",
+            contract_id="api",
+            original_bytes=b'{"openapi":"3.0.3"}',
+            provenance=provenance,
+            referenced_documents=duplicates,
+        )
+    document = make_document()
+    with pytest.raises(DomainValidationError, match="duplicate referenced_documents path"):
+        ContractRevision(
+            revision_id="rev_1",
+            workspace_id="ws",
+            project_id="proj",
+            contract_id="api",
+            content_fingerprint=document.content_fingerprint,
+            original_bytes=document.raw_bytes,
+            provenance=document.provenance,
+            created_at=datetime.now(UTC),
+            referenced_documents=duplicates,
+        )
 
 
 def test_revision_rejects_mismatched_fingerprint() -> None:

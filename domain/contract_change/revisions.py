@@ -26,6 +26,23 @@ def _require_aware(value: datetime, name: str) -> datetime:
     return value
 
 
+def _require_referenced_documents(
+    value: object,
+) -> tuple[ReferencedContractDocument, ...]:
+    if not isinstance(value, tuple):
+        raise DomainValidationError("referenced_documents must be a tuple")
+    seen_paths: set[str] = set()
+    for ref in value:
+        if not isinstance(ref, ReferencedContractDocument):
+            raise DomainValidationError(
+                "referenced_documents must contain ReferencedContractDocument"
+            )
+        if ref.relative_path in seen_paths:
+            raise DomainValidationError("duplicate referenced_documents path")
+        seen_paths.add(ref.relative_path)
+    return value
+
+
 @dataclass(frozen=True, slots=True)
 class ContractRevisionDraft:
     """Caller input for idempotent revision ingest. The store assigns identity."""
@@ -47,13 +64,11 @@ class ContractRevisionDraft:
         )
         if not isinstance(self.provenance, ContractDocumentProvenance):
             raise DomainValidationError("provenance must be a ContractDocumentProvenance")
-        if not isinstance(self.referenced_documents, tuple):
-            raise DomainValidationError("referenced_documents must be a tuple")
-        for ref in self.referenced_documents:
-            if not isinstance(ref, ReferencedContractDocument):
-                raise DomainValidationError(
-                    "referenced_documents must contain ReferencedContractDocument"
-                )
+        object.__setattr__(
+            self,
+            "referenced_documents",
+            _require_referenced_documents(self.referenced_documents),
+        )
         if (self.normalized_bytes is None) != (self.normalized_fingerprint is None):
             raise DomainValidationError(
                 "normalized_bytes and normalized_fingerprint must both be set or both be None"
@@ -107,6 +122,11 @@ class ContractRevision:
         )
         if not isinstance(self.provenance, ContractDocumentProvenance):
             raise DomainValidationError("provenance must be a ContractDocumentProvenance")
+        object.__setattr__(
+            self,
+            "referenced_documents",
+            _require_referenced_documents(self.referenced_documents),
+        )
         _require_aware(self.created_at, "created_at")
         expected = fingerprint_contract_document(
             self.original_bytes, self.referenced_documents

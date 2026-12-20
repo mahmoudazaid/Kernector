@@ -180,6 +180,27 @@ def _changed_pairs(baseline: dict, candidate: dict) -> Iterator[tuple[str, str]]
             left_path=left_path,
             right_path=right_path,
         )
+    left_webhooks = (
+        baseline.get("webhooks") if isinstance(baseline.get("webhooks"), dict) else {}
+    )
+    right_webhooks = (
+        candidate.get("webhooks") if isinstance(candidate.get("webhooks"), dict) else {}
+    )
+    for name in left_webhooks.keys() & right_webhooks.keys():
+        left_item = _resolve_ref(left_webhooks[name], baseline)
+        right_item = _resolve_ref(right_webhooks[name], candidate)
+        if not isinstance(left_item, dict) or not isinstance(right_item, dict):
+            continue
+        yield from _path_item_pairs(
+            left_item,
+            right_item,
+            baseline,
+            candidate,
+            seen=seen,
+            budget=budget,
+            left_path=f"webhook:{name}",
+            right_path=f"webhook:{name}",
+        )
 
 
 def _path_item_pairs(

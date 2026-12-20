@@ -1451,6 +1451,162 @@ def test_required_change_without_declared_property_is_a_coverage_miss() -> None:
     assert coverage_miss_for_specs(response_required, response_optional) is True
 
 
+def _webhook_spec(*, webhooks: dict, extra: bool = False, paths: dict | None = None) -> bytes:
+    document_paths = {
+        "/keep": {"get": {"responses": {"200": {"description": "ok"}}}},
+    }
+    if paths:
+        document_paths.update(paths)
+    if extra:
+        document_paths["/next"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    return json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "paths": document_paths,
+            "webhooks": webhooks,
+        }
+    ).encode("utf-8")
+
+
+def test_webhook_undeclared_required_and_parameter_changes_are_coverage_misses() -> None:
+    mapped = {"type": "object", "additionalProperties": {"type": "string"}}
+    mapped_required = {
+        "type": "object",
+        "additionalProperties": {"type": "string"},
+        "required": ["email"],
+    }
+    any_of = {
+        "anyOf": [
+            {"type": "object", "required": ["email"]},
+            {"type": "object", "required": ["name"]},
+        ]
+    }
+    any_of_changed = {
+        "anyOf": [
+            {"type": "object", "required": ["email"]},
+            {"type": "object", "required": ["name", "email"]},
+        ]
+    }
+
+    def body(schema: dict) -> dict:
+        return {
+            "item": {
+                "post": {
+                    "requestBody": {
+                        "content": {"application/json": {"schema": schema}}
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+
+    def response(schema: dict) -> dict:
+        return {
+            "item": {
+                "post": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {"application/json": {"schema": schema}},
+                        }
+                    }
+                }
+            }
+        }
+
+    def param(target: str) -> dict:
+        return {
+            "item": {
+                "post": {
+                    "parameters": [
+                        {
+                            "name": "X-Mode",
+                            "in": "header",
+                            "schema": {
+                                "oneOf": [{"$ref": f"#/components/schemas/{target}"}]
+                            },
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+
+    mapped_base = json.loads(_webhook_spec(webhooks=body(mapped_required)).decode())
+    mapped_cand = json.loads(_webhook_spec(webhooks=body(mapped), extra=True).decode())
+    any_base = json.loads(_webhook_spec(webhooks=body(any_of)).decode())
+    any_cand = json.loads(_webhook_spec(webhooks=body(any_of_changed), extra=True).decode())
+    response_base = json.loads(_webhook_spec(webhooks=response(mapped_required)).decode())
+    response_cand = json.loads(
+        _webhook_spec(webhooks=response(mapped), extra=True).decode()
+    )
+    param_base = json.loads(_webhook_spec(webhooks=param("V1")).decode())
+    param_cand = json.loads(_webhook_spec(webhooks=param("V2"), extra=True).decode())
+    for document in (param_base, param_cand):
+        document["components"] = {
+            "schemas": {
+                "V1": {"type": "string", "enum": ["a"]},
+                "V2": {"type": "string", "enum": ["a", "b"]},
+            }
+        }
+    ref_base = {
+        "openapi": "3.1.0",
+        "info": {"title": "t", "version": "1"},
+        "paths": {"/keep": {"get": {"responses": {"200": {"description": "ok"}}}}},
+        "webhooks": {"item": {"$ref": "#/components/pathItems/Hook"}},
+        "components": {
+            "pathItems": {
+                "Hook": {
+                    "post": {
+                        "requestBody": {
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "#/components/schemas/Body"}
+                                }
+                            }
+                        },
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+            "schemas": {"Body": mapped_required},
+        },
+    }
+    ref_cand = json.loads(json.dumps(ref_base))
+    ref_cand["paths"]["/next"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    ref_cand["components"]["schemas"]["Body"] = mapped
+    described = body({"type": "object", "properties": {"email": {"type": "string"}}})
+    described_after = json.loads(json.dumps(described))
+    described_after["item"]["post"]["requestBody"]["content"]["application/json"][
+        "schema"
+    ]["description"] = "note"
+
+    assert coverage_miss_for_specs(
+        json.dumps(mapped_base).encode("utf-8"), json.dumps(mapped_cand).encode("utf-8")
+    )
+    assert coverage_miss_for_specs(
+        json.dumps(any_base).encode("utf-8"), json.dumps(any_cand).encode("utf-8")
+    )
+    assert coverage_miss_for_specs(
+        json.dumps(response_base).encode("utf-8"),
+        json.dumps(response_cand).encode("utf-8"),
+    )
+    assert coverage_miss_for_specs(
+        json.dumps(param_base).encode("utf-8"), json.dumps(param_cand).encode("utf-8")
+    )
+    assert coverage_miss_for_specs(
+        json.dumps(ref_base).encode("utf-8"), json.dumps(ref_cand).encode("utf-8")
+    )
+    assert (
+        coverage_miss_for_specs(
+            _webhook_spec(webhooks=described),
+            _webhook_spec(webhooks=described_after),
+        )
+        is False
+    )
+
+
 def test_required_change_declared_on_schema_or_allof_is_not_a_coverage_miss() -> None:
     declared = {"type": "object", "properties": {"email": {"type": "string"}}}
     declared_required = {

@@ -3300,6 +3300,97 @@ def test_pinned_engine_shared_required_schema_undeclared_use_is_not_non_breaking
     )
 
 
+def _webhook_openapi(webhooks: dict, *, extra: bool = False, components: dict | None = None) -> bytes:
+    paths = {"/keep": {"get": {"responses": {"200": {"description": "ok"}}}}}
+    if extra:
+        paths["/next"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    document: dict[str, object] = {
+        "openapi": "3.1.0",
+        "info": {"title": "t", "version": "1"},
+        "paths": paths,
+        "webhooks": webhooks,
+    }
+    if components is not None:
+        document["components"] = components
+    return json.dumps(document).encode("utf-8")
+
+
+def test_pinned_engine_webhook_breaking_schema_gaps_are_not_non_breaking() -> None:
+    mapped = {"type": "object", "additionalProperties": {"type": "string"}}
+    mapped_required = {
+        "type": "object",
+        "additionalProperties": {"type": "string"},
+        "required": ["email"],
+    }
+    any_of = {
+        "anyOf": [
+            {"type": "object", "required": ["email"]},
+            {"type": "object", "required": ["name"]},
+        ]
+    }
+    any_of_changed = {
+        "anyOf": [
+            {"type": "object", "required": ["email"]},
+            {"type": "object", "required": ["name", "email"]},
+        ]
+    }
+
+    def body(schema: dict) -> dict:
+        return {
+            "item": {
+                "post": {
+                    "requestBody": {
+                        "content": {"application/json": {"schema": schema}}
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+
+    def param(target: str) -> dict:
+        return {
+            "item": {
+                "post": {
+                    "parameters": [
+                        {
+                            "name": "X-Mode",
+                            "in": "header",
+                            "schema": {
+                                "oneOf": [{"$ref": f"#/components/schemas/{target}"}]
+                            },
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+
+    components = {
+        "schemas": {
+            "V1": {"type": "string", "enum": ["a"]},
+            "V2": {"type": "string", "enum": ["a", "b"]},
+        }
+    }
+    _not_non_breaking(
+        _compare(
+            _webhook_openapi(body(mapped_required)),
+            _webhook_openapi(body(mapped), extra=True),
+        )
+    )
+    _not_non_breaking(
+        _compare(
+            _webhook_openapi(body(any_of)),
+            _webhook_openapi(body(any_of_changed), extra=True),
+        )
+    )
+    _not_non_breaking(
+        _compare(
+            _webhook_openapi(param("V1"), components=components),
+            _webhook_openapi(param("V2"), extra=True, components=components),
+        )
+    )
+
+
 def test_pinned_engine_stability_drop_keeps_new_deprecation() -> None:
     def _spec(*, alpha: bool, deprecated: bool, param_deprecated: bool) -> bytes:
         get: dict[str, object] = {
