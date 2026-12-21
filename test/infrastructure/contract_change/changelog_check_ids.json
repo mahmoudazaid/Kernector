@@ -1,0 +1,4880 @@
+[
+  {
+    "id": "api-deprecated-sunset-missing",
+    "area": "paths",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "api-deprecated-sunset-parse",
+    "area": "paths",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "api-global-security-added",
+    "area": "security",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "api-global-security-removed",
+    "area": "security",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "api-global-security-scope-added",
+    "area": "security",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "api-global-security-scope-removed",
+    "area": "security",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "api-invalid-stability-level",
+    "area": "paths",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "api-operation-id-added",
+    "area": "paths",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "api-operation-id-removed",
+    "area": "paths",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "api-path-removed-before-sunset",
+    "area": "paths",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "api-path-removed-with-deprecation",
+    "area": "paths",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "api-path-removed-without-deprecation",
+    "area": "paths",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "api-path-sunset-parse",
+    "area": "paths",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "api-removed-before-sunset",
+    "area": "paths",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "api-removed-with-deprecation",
+    "area": "paths",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "api-removed-without-deprecation",
+    "area": "paths",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "api-schema-removed",
+    "area": "components",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "api-security-added",
+    "area": "security",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "api-security-anonymous-access-added",
+    "area": "security",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "api-security-anonymous-access-removed",
+    "area": "security",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "api-security-component-added",
+    "area": "security",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "api-security-component-api-key-in-changed",
+    "area": "security",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "api-security-component-api-key-name-changed",
+    "area": "security",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "api-security-component-bearer-format-changed",
+    "area": "security",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "api-security-component-http-scheme-changed",
+    "area": "security",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "api-security-component-oauth-refresh-url-changed",
+    "area": "security",
+    "kind": "type",
+    "level": "warning"
+  },
+  {
+    "id": "api-security-component-oauth-scope-added",
+    "area": "security",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "api-security-component-oauth-scope-changed",
+    "area": "security",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "api-security-component-oauth-scope-removed",
+    "area": "security",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "api-security-component-oauth-token-url-changed",
+    "area": "security",
+    "kind": "type",
+    "level": "warning"
+  },
+  {
+    "id": "api-security-component-oauth-url-changed",
+    "area": "security",
+    "kind": "type",
+    "level": "warning"
+  },
+  {
+    "id": "api-security-component-openid-connect-url-changed",
+    "area": "security",
+    "kind": "type",
+    "level": "warning"
+  },
+  {
+    "id": "api-security-component-removed",
+    "area": "security",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "api-security-component-type-changed",
+    "area": "security",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "api-security-removed",
+    "area": "security",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "api-security-scope-added",
+    "area": "security",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "api-security-scope-removed",
+    "area": "security",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "api-stability-decreased",
+    "area": "paths",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "api-stability-increased",
+    "area": "paths",
+    "kind": "lifecycle",
+    "level": "info"
+  },
+  {
+    "id": "api-sunset-date-changed-earlier",
+    "area": "paths",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "api-sunset-date-changed-too-small",
+    "area": "paths",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "api-sunset-date-too-small",
+    "area": "paths",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "api-tag-added",
+    "area": "tags",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "api-tag-removed",
+    "area": "tags",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "api-version-changed",
+    "area": "info",
+    "kind": "lifecycle",
+    "level": "info"
+  },
+  {
+    "id": "endpoint-added",
+    "area": "paths",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "endpoint-deprecated",
+    "area": "paths",
+    "kind": "lifecycle",
+    "level": "info"
+  },
+  {
+    "id": "endpoint-deprecated-with-sunset",
+    "area": "paths",
+    "kind": "lifecycle",
+    "level": "info"
+  },
+  {
+    "id": "endpoint-reactivated",
+    "area": "paths",
+    "kind": "lifecycle",
+    "level": "info"
+  },
+  {
+    "id": "new-optional-request-default-parameter-to-existing-path",
+    "area": "parameters",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "new-optional-request-parameter",
+    "area": "parameters",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "new-optional-request-parameter-property",
+    "area": "parameters",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "new-optional-request-property",
+    "area": "schema",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "new-request-path-parameter",
+    "area": "parameters",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "new-required-request-default-parameter-to-existing-path",
+    "area": "parameters",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "new-required-request-header-property",
+    "area": "parameters",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "new-required-request-parameter",
+    "area": "parameters",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "new-required-request-parameter-property",
+    "area": "parameters",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "new-required-request-property",
+    "area": "schema",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "new-required-request-property-with-default",
+    "area": "schema",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "optional-response-header-removed",
+    "area": "headers",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "request-body-added-optional",
+    "area": "requestBody",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "request-body-added-required",
+    "area": "requestBody",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "request-body-additional-properties-narrowed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-body-additional-properties-widened",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-all-of-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-body-all-of-added-annotation-only",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-all-of-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-all-of-removed-annotation-only",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-any-of-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-any-of-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-body-became-enum",
+    "area": "schema",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "request-body-became-not-enum",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-body-became-not-nullable",
+    "area": "schema",
+    "kind": "requiredness",
+    "level": "error"
+  },
+  {
+    "id": "request-body-became-nullable",
+    "area": "schema",
+    "kind": "requiredness",
+    "level": "info"
+  },
+  {
+    "id": "request-body-became-optional",
+    "area": "requestBody",
+    "kind": "requiredness",
+    "level": "info"
+  },
+  {
+    "id": "request-body-became-required",
+    "area": "requestBody",
+    "kind": "requiredness",
+    "level": "error"
+  },
+  {
+    "id": "request-body-const-added",
+    "area": "schema",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "request-body-const-changed",
+    "area": "schema",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "request-body-const-removed",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-body-contains-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-body-contains-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-content-encoding-changed",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "request-body-content-media-type-changed",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "request-body-content-schema-added",
+    "area": "schema",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "request-body-content-schema-removed",
+    "area": "schema",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "request-body-default-value-added",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-body-default-value-changed",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-body-default-value-removed",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-body-dependent-required-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-body-dependent-required-changed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-body-dependent-required-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-dependent-schema-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-body-dependent-schema-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-discriminator-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-discriminator-mapping-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-discriminator-mapping-changed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-discriminator-mapping-deleted",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-discriminator-property-name-changed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-discriminator-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-else-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-body-else-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-enum-value-added",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-body-enum-value-removed",
+    "area": "schema",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "request-body-exclusive-max-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-exclusive-max-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-exclusive-max-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-exclusive-max-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-exclusive-min-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-exclusive-min-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-exclusive-min-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-exclusive-min-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-if-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-body-if-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-list-of-types-narrowed",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "request-body-list-of-types-widened",
+    "area": "schema",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "request-body-max-contains-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-max-contains-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-max-contains-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-max-contains-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-max-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-max-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-max-items-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-max-items-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-max-items-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-max-items-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-max-length-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-max-length-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-max-length-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-max-length-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-max-properties-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-max-properties-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-max-properties-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-max-properties-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-max-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-max-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-media-type-added",
+    "area": "requestBody",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "request-body-media-type-item-schema-added",
+    "area": "requestBody",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "request-body-media-type-item-schema-removed",
+    "area": "requestBody",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "request-body-media-type-removed",
+    "area": "requestBody",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "request-body-media-type-schema-added",
+    "area": "requestBody",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "request-body-media-type-schema-removed",
+    "area": "requestBody",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "request-body-min-contains-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-min-contains-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-min-contains-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-min-contains-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-min-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-min-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-min-items-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-min-items-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-min-items-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-min-items-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-min-length-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-min-length-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-min-length-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-min-length-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-min-properties-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-min-properties-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-min-properties-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-min-properties-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-min-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-min-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-multiple-of-changed",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-multiple-of-generalized",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-multiple-of-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-multiple-of-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-not-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-body-not-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-one-of-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-one-of-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-body-pattern-property-added",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-pattern-property-removed",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-prefix-items-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "warning"
+  },
+  {
+    "id": "request-body-prefix-items-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "warning"
+  },
+  {
+    "id": "request-body-property-names-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-body-property-names-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-removed",
+    "area": "requestBody",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "request-body-schema-became-false",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "request-body-schema-became-not-false",
+    "area": "schema",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "request-body-then-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-body-then-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-type-changed",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "request-body-type-compatible",
+    "area": "schema",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "request-body-type-generalized",
+    "area": "schema",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "request-body-unevaluated-items-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-body-unevaluated-items-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-unevaluated-properties-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-body-unevaluated-properties-narrowed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-body-unevaluated-properties-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-unevaluated-properties-widened",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-body-unique-items-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-body-unique-items-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-body-wrapped-in-one-of",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-body-wrapped-in-one-of-original-preserved",
+    "area": "schema",
+    "kind": "structure",
+    "level": "warning"
+  },
+  {
+    "id": "request-header-property-became-enum",
+    "area": "parameters",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "request-header-property-became-required",
+    "area": "parameters",
+    "kind": "requiredness",
+    "level": "error"
+  },
+  {
+    "id": "request-optional-property-became-not-read-only",
+    "area": "schema",
+    "kind": "mutability",
+    "level": "info"
+  },
+  {
+    "id": "request-optional-property-became-not-write-only",
+    "area": "schema",
+    "kind": "mutability",
+    "level": "info"
+  },
+  {
+    "id": "request-optional-property-became-read-only",
+    "area": "schema",
+    "kind": "mutability",
+    "level": "warning"
+  },
+  {
+    "id": "request-optional-property-became-write-only",
+    "area": "schema",
+    "kind": "mutability",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-became-enum",
+    "area": "parameters",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-became-not-enum",
+    "area": "parameters",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-became-not-nullable",
+    "area": "parameters",
+    "kind": "requiredness",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-became-nullable",
+    "area": "parameters",
+    "kind": "requiredness",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-became-optional",
+    "area": "parameters",
+    "kind": "requiredness",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-became-required",
+    "area": "parameters",
+    "kind": "requiredness",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-default-value-added",
+    "area": "parameters",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-default-value-changed",
+    "area": "parameters",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-default-value-removed",
+    "area": "parameters",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-deprecated",
+    "area": "parameters",
+    "kind": "lifecycle",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-deprecated-sunset-missing",
+    "area": "parameters",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-enum-value-added",
+    "area": "parameters",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-enum-value-removed",
+    "area": "parameters",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-exclusive-max-decreased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-exclusive-max-increased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-exclusive-max-set",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-exclusive-max-unset",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-exclusive-min-decreased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-exclusive-min-increased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-exclusive-min-set",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-exclusive-min-unset",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-list-of-types-narrowed",
+    "area": "parameters",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-list-of-types-widened",
+    "area": "parameters",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-max-contains-decreased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-max-contains-increased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-max-contains-set",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-max-contains-unset",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-max-decreased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-max-increased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-max-items-decreased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-max-items-increased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-max-items-set",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-max-items-unset",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-max-length-decreased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-max-length-increased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-max-length-set",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-max-length-unset",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-max-properties-decreased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-max-properties-increased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-max-properties-set",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-max-properties-unset",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-max-set",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-max-unset",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-min-contains-decreased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-min-contains-increased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-min-contains-set",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-min-contains-unset",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-min-decreased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-min-increased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-min-items-decreased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-min-items-increased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-min-items-set",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-min-items-unset",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-min-length-decreased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-min-length-increased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-min-length-set",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-min-length-unset",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-min-properties-decreased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-min-properties-increased",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-min-properties-set",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-min-properties-unset",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-min-set",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-min-unset",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-multiple-of-set",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-multiple-of-unset",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-pattern-added",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-pattern-changed",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "warning"
+  },
+  {
+    "id": "request-parameter-pattern-generalized",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-pattern-removed",
+    "area": "parameters",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-property-became-enum",
+    "area": "parameters",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-property-became-not-enum",
+    "area": "parameters",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-property-became-not-nullable",
+    "area": "parameters",
+    "kind": "requiredness",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-property-became-nullable",
+    "area": "parameters",
+    "kind": "requiredness",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-property-became-required",
+    "area": "parameters",
+    "kind": "requiredness",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-property-enum-value-added",
+    "area": "parameters",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-property-enum-value-removed",
+    "area": "parameters",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-property-list-of-types-narrowed",
+    "area": "parameters",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-property-list-of-types-widened",
+    "area": "parameters",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-property-removed",
+    "area": "parameters",
+    "kind": "existence",
+    "level": "warning"
+  },
+  {
+    "id": "request-parameter-property-schema-became-false",
+    "area": "parameters",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-property-schema-became-not-false",
+    "area": "parameters",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-property-type-changed",
+    "area": "parameters",
+    "kind": "type",
+    "level": "warning"
+  },
+  {
+    "id": "request-parameter-property-type-generalized",
+    "area": "parameters",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-property-type-specialized",
+    "area": "parameters",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-reactivated",
+    "area": "parameters",
+    "kind": "lifecycle",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-removed",
+    "area": "parameters",
+    "kind": "existence",
+    "level": "warning"
+  },
+  {
+    "id": "request-parameter-removed-before-sunset",
+    "area": "parameters",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-removed-with-deprecation",
+    "area": "parameters",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-schema-became-false",
+    "area": "parameters",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-schema-became-not-false",
+    "area": "parameters",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-sunset-date-changed-earlier",
+    "area": "parameters",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-sunset-date-changed-too-small",
+    "area": "parameters",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-sunset-date-too-small",
+    "area": "parameters",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-sunset-deleted",
+    "area": "parameters",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-sunset-parse",
+    "area": "parameters",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-type-changed",
+    "area": "parameters",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "request-parameter-type-generalized",
+    "area": "parameters",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "request-parameter-x-extensible-enum-value-removed",
+    "area": "parameters",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "request-property-additional-properties-narrowed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-property-additional-properties-widened",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-all-of-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-property-all-of-added-annotation-only",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-all-of-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-all-of-removed-annotation-only",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-any-of-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-any-of-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-property-became-enum",
+    "area": "schema",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "request-property-became-not-enum",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-property-became-not-nullable",
+    "area": "schema",
+    "kind": "requiredness",
+    "level": "error"
+  },
+  {
+    "id": "request-property-became-nullable",
+    "area": "schema",
+    "kind": "requiredness",
+    "level": "info"
+  },
+  {
+    "id": "request-property-became-optional",
+    "area": "schema",
+    "kind": "requiredness",
+    "level": "info"
+  },
+  {
+    "id": "request-property-became-required",
+    "area": "schema",
+    "kind": "requiredness",
+    "level": "error"
+  },
+  {
+    "id": "request-property-became-required-with-default",
+    "area": "schema",
+    "kind": "requiredness",
+    "level": "error"
+  },
+  {
+    "id": "request-property-const-added",
+    "area": "schema",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "request-property-const-changed",
+    "area": "schema",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "request-property-const-removed",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-property-contains-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-property-contains-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-content-encoding-changed",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "request-property-content-media-type-changed",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "request-property-content-schema-added",
+    "area": "schema",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "request-property-content-schema-removed",
+    "area": "schema",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "request-property-default-value-added",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-property-default-value-changed",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-property-default-value-removed",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-property-dependent-required-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-property-dependent-required-changed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-property-dependent-required-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-dependent-schema-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-property-dependent-schema-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-deprecated",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "info"
+  },
+  {
+    "id": "request-property-deprecated-sunset-invalid",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "request-property-deprecated-sunset-missing",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "request-property-deprecated-with-sunset",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "info"
+  },
+  {
+    "id": "request-property-discriminator-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-discriminator-mapping-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-discriminator-mapping-changed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-discriminator-mapping-deleted",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-discriminator-property-name-changed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-discriminator-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-else-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-property-else-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-enum-value-added",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-property-enum-value-removed",
+    "area": "schema",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "request-property-exclusive-max-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-exclusive-max-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-exclusive-max-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-exclusive-max-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-exclusive-min-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-exclusive-min-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-exclusive-min-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-exclusive-min-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-if-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-property-if-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-list-of-types-narrowed",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "request-property-list-of-types-widened",
+    "area": "schema",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "request-property-max-contains-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-max-contains-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-max-contains-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-max-contains-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-max-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-max-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-max-items-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-max-items-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-max-items-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-max-items-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-max-length-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-max-length-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-max-length-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-max-length-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-max-properties-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-max-properties-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-max-properties-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-max-properties-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-max-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-max-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-min-contains-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-min-contains-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-min-contains-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-min-contains-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-min-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-min-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-min-items-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-min-items-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-min-items-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-min-items-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-min-length-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-min-length-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-min-length-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-min-length-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-min-properties-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-min-properties-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-min-properties-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-min-properties-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-min-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-min-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-multiple-of-changed",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-multiple-of-generalized",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-multiple-of-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-multiple-of-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-not-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-property-not-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-one-of-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-one-of-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-property-pattern-added",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-pattern-changed",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "warning"
+  },
+  {
+    "id": "request-property-pattern-generalized",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-pattern-property-added",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-pattern-property-removed",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-pattern-removed",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-prefix-items-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "warning"
+  },
+  {
+    "id": "request-property-prefix-items-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "warning"
+  },
+  {
+    "id": "request-property-property-names-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-property-property-names-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-reactivated",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "info"
+  },
+  {
+    "id": "request-property-removed",
+    "area": "schema",
+    "kind": "existence",
+    "level": "warning"
+  },
+  {
+    "id": "request-property-removed-before-sunset",
+    "area": "schema",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "request-property-removed-with-deprecation",
+    "area": "schema",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "request-property-schema-became-false",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "request-property-schema-became-not-false",
+    "area": "schema",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "request-property-stability-decreased",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "request-property-stability-increased",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "info"
+  },
+  {
+    "id": "request-property-sunset-date-changed-earlier",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "request-property-sunset-date-changed-too-small",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "request-property-sunset-date-too-small",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "request-property-sunset-deleted",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "request-property-then-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-property-then-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-type-changed",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "request-property-type-compatible",
+    "area": "schema",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "request-property-type-generalized",
+    "area": "schema",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "request-property-unevaluated-items-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-property-unevaluated-items-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-unevaluated-properties-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-property-unevaluated-properties-narrowed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "request-property-unevaluated-properties-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-unevaluated-properties-widened",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "request-property-unique-items-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "request-property-unique-items-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-property-x-extensible-enum-value-removed",
+    "area": "schema",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "request-read-only-property-enum-value-removed",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "request-read-only-property-exclusive-max-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-read-only-property-exclusive-min-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-read-only-property-max-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-read-only-property-max-items-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-read-only-property-max-length-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-read-only-property-max-properties-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-read-only-property-min-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "request-required-property-became-not-read-only",
+    "area": "schema",
+    "kind": "mutability",
+    "level": "error"
+  },
+  {
+    "id": "request-required-property-became-not-read-only-in-openapi-31",
+    "area": "schema",
+    "kind": "mutability",
+    "level": "info"
+  },
+  {
+    "id": "request-required-property-became-not-write-only",
+    "area": "schema",
+    "kind": "mutability",
+    "level": "info"
+  },
+  {
+    "id": "request-required-property-became-read-only",
+    "area": "schema",
+    "kind": "mutability",
+    "level": "warning"
+  },
+  {
+    "id": "request-required-property-became-write-only",
+    "area": "schema",
+    "kind": "mutability",
+    "level": "info"
+  },
+  {
+    "id": "required-response-header-removed",
+    "area": "headers",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "response-body-additional-properties-narrowed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-additional-properties-widened",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-body-all-of-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-all-of-added-annotation-only",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-all-of-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-body-all-of-removed-annotation-only",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-any-of-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-body-any-of-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-became-not-nullable",
+    "area": "schema",
+    "kind": "requiredness",
+    "level": "info"
+  },
+  {
+    "id": "response-body-became-nullable",
+    "area": "schema",
+    "kind": "requiredness",
+    "level": "error"
+  },
+  {
+    "id": "response-body-const-added",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "response-body-const-changed",
+    "area": "schema",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "response-body-const-removed",
+    "area": "schema",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "response-body-contains-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-contains-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-body-content-encoding-changed",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "response-body-content-media-type-changed",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "response-body-content-schema-added",
+    "area": "schema",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "response-body-content-schema-removed",
+    "area": "schema",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "response-body-default-value-added",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "response-body-default-value-changed",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "response-body-default-value-removed",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "response-body-dependent-required-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-dependent-required-changed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-body-dependent-required-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-body-dependent-schema-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-dependent-schema-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-body-discriminator-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-discriminator-mapping-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-discriminator-mapping-changed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-discriminator-mapping-deleted",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-discriminator-property-name-changed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-discriminator-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-else-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-else-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-body-exclusive-max-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-exclusive-max-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-exclusive-max-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-exclusive-max-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-exclusive-min-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-exclusive-min-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-exclusive-min-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-exclusive-min-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-if-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-if-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-body-list-of-types-narrowed",
+    "area": "schema",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "response-body-list-of-types-widened",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "response-body-max-contains-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-max-contains-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-max-contains-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-max-contains-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-max-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-max-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-max-items-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-max-items-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-max-items-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-max-items-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-max-length-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-max-length-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-max-length-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-max-length-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-max-properties-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-max-properties-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-max-properties-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-max-properties-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-max-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-max-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-media-type-item-schema-added",
+    "area": "responses",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "response-body-media-type-item-schema-removed",
+    "area": "responses",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "response-body-media-type-item-schema-removed-untyped",
+    "area": "responses",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "response-body-media-type-schema-added",
+    "area": "responses",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "response-body-media-type-schema-removed",
+    "area": "responses",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "response-body-min-contains-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-min-contains-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-min-contains-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-min-contains-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-min-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-min-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-min-items-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-min-items-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-min-items-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-min-items-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-min-length-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-min-length-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-min-length-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-min-length-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-min-properties-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-min-properties-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-min-properties-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-min-properties-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-min-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-min-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-multiple-of-changed",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-multiple-of-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-multiple-of-specialized",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-multiple-of-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-not-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-not-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-body-one-of-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-body-one-of-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-pattern-property-added",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-body-pattern-property-removed",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-prefix-items-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "warning"
+  },
+  {
+    "id": "response-body-prefix-items-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "warning"
+  },
+  {
+    "id": "response-body-property-names-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-property-names-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-body-schema-became-false",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "response-body-schema-became-not-false",
+    "area": "schema",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "response-body-then-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-then-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-body-type-changed",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "response-body-type-compatible",
+    "area": "schema",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "response-body-type-generalized",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "response-body-type-specialized",
+    "area": "schema",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "response-body-unevaluated-items-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-unevaluated-items-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-body-unevaluated-properties-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-unevaluated-properties-narrowed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-body-unevaluated-properties-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-body-unevaluated-properties-widened",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-body-unique-items-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-body-wrapped-in-one-of",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-body-wrapped-in-one-of-original-preserved",
+    "area": "schema",
+    "kind": "structure",
+    "level": "warning"
+  },
+  {
+    "id": "response-header-added",
+    "area": "headers",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "response-header-became-not-nullable",
+    "area": "headers",
+    "kind": "requiredness",
+    "level": "info"
+  },
+  {
+    "id": "response-header-became-nullable",
+    "area": "headers",
+    "kind": "requiredness",
+    "level": "error"
+  },
+  {
+    "id": "response-header-became-optional",
+    "area": "headers",
+    "kind": "requiredness",
+    "level": "error"
+  },
+  {
+    "id": "response-header-exclusive-max-decreased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-exclusive-max-increased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-exclusive-max-set",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-exclusive-max-unset",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-exclusive-min-decreased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-exclusive-min-increased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-exclusive-min-set",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-exclusive-min-unset",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-max-contains-decreased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-max-contains-increased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-max-contains-set",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-max-contains-unset",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-max-decreased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-max-increased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-max-items-decreased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-max-items-increased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-max-items-set",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-max-items-unset",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-max-length-decreased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-max-length-increased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-max-length-set",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-max-length-unset",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-max-properties-decreased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-max-properties-increased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-max-properties-set",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-max-properties-unset",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-max-set",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-max-unset",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-min-contains-decreased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-min-contains-increased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-min-contains-set",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-min-contains-unset",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-min-decreased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-min-increased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-min-items-decreased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-min-items-increased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-min-items-set",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-min-items-unset",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-min-length-decreased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-min-length-increased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-min-length-set",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-min-length-unset",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-min-properties-decreased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-min-properties-increased",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-min-properties-set",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-min-properties-unset",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-min-set",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-min-unset",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-multiple-of-set",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-header-multiple-of-unset",
+    "area": "headers",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-header-schema-became-false",
+    "area": "headers",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "response-header-schema-became-not-false",
+    "area": "headers",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "response-header-type-changed",
+    "area": "headers",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "response-header-type-compatible",
+    "area": "headers",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "response-header-type-generalized",
+    "area": "headers",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "response-header-type-specialized",
+    "area": "headers",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "response-media-type-added",
+    "area": "responses",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "response-media-type-name-changed",
+    "area": "responses",
+    "kind": "type",
+    "level": "warning"
+  },
+  {
+    "id": "response-media-type-name-generalized",
+    "area": "responses",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "response-media-type-name-specialized",
+    "area": "responses",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "response-media-type-parameter-added",
+    "area": "responses",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "response-media-type-parameter-changed",
+    "area": "responses",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "response-media-type-parameter-removed",
+    "area": "responses",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "response-media-type-removed",
+    "area": "responses",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "response-mediatype-became-enum",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "response-mediatype-became-not-enum",
+    "area": "schema",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "response-mediatype-enum-value-added",
+    "area": "schema",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "response-mediatype-enum-value-removed",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "response-non-success-status-added",
+    "area": "responses",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "response-non-success-status-removed",
+    "area": "responses",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "response-optional-property-added",
+    "area": "schema",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "response-optional-property-became-not-read-only",
+    "area": "schema",
+    "kind": "mutability",
+    "level": "info"
+  },
+  {
+    "id": "response-optional-property-became-not-write-only",
+    "area": "schema",
+    "kind": "mutability",
+    "level": "info"
+  },
+  {
+    "id": "response-optional-property-became-read-only",
+    "area": "schema",
+    "kind": "mutability",
+    "level": "info"
+  },
+  {
+    "id": "response-optional-property-became-write-only",
+    "area": "schema",
+    "kind": "mutability",
+    "level": "info"
+  },
+  {
+    "id": "response-optional-property-removed",
+    "area": "schema",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "response-optional-write-only-property-added",
+    "area": "schema",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "response-optional-write-only-property-removed",
+    "area": "schema",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "response-property-additional-properties-narrowed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-additional-properties-widened",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-property-all-of-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-all-of-added-annotation-only",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-all-of-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-property-all-of-removed-annotation-only",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-any-of-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-property-any-of-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-became-enum",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "response-property-became-not-enum",
+    "area": "schema",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "response-property-became-not-nullable",
+    "area": "schema",
+    "kind": "requiredness",
+    "level": "info"
+  },
+  {
+    "id": "response-property-became-nullable",
+    "area": "schema",
+    "kind": "requiredness",
+    "level": "error"
+  },
+  {
+    "id": "response-property-became-optional",
+    "area": "schema",
+    "kind": "requiredness",
+    "level": "error"
+  },
+  {
+    "id": "response-property-became-required",
+    "area": "schema",
+    "kind": "requiredness",
+    "level": "info"
+  },
+  {
+    "id": "response-property-const-added",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "response-property-const-changed",
+    "area": "schema",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "response-property-const-removed",
+    "area": "schema",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "response-property-contains-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-contains-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-property-content-encoding-changed",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "response-property-content-media-type-changed",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "response-property-content-schema-added",
+    "area": "schema",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "response-property-content-schema-removed",
+    "area": "schema",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "response-property-default-value-added",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "response-property-default-value-changed",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "response-property-default-value-removed",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "response-property-dependent-required-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-dependent-required-changed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-property-dependent-required-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-property-dependent-schema-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-dependent-schema-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-property-deprecated",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "info"
+  },
+  {
+    "id": "response-property-deprecated-sunset-invalid",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "response-property-deprecated-sunset-missing",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "response-property-deprecated-with-sunset",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "info"
+  },
+  {
+    "id": "response-property-discriminator-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-discriminator-mapping-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-discriminator-mapping-changed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-discriminator-mapping-deleted",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-discriminator-property-name-changed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-discriminator-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-else-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-else-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-property-enum-value-added",
+    "area": "schema",
+    "kind": "values",
+    "level": "error"
+  },
+  {
+    "id": "response-property-enum-value-removed",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "response-property-exclusive-max-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-exclusive-max-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-exclusive-max-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-exclusive-max-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-exclusive-min-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-exclusive-min-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-exclusive-min-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-exclusive-min-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-if-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-if-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-property-list-of-types-narrowed",
+    "area": "schema",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "response-property-list-of-types-widened",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "response-property-max-contains-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-max-contains-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-max-contains-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-max-contains-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-max-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-max-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-max-items-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-max-items-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-max-items-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-max-items-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-max-length-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-max-length-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-max-length-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-max-length-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-max-properties-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-max-properties-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-max-properties-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-max-properties-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-max-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-max-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-min-contains-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-min-contains-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-min-contains-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-min-contains-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-min-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-min-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-min-items-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-min-items-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-min-items-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-min-items-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-min-length-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-min-length-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-min-length-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-min-length-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-min-properties-decreased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-min-properties-increased",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-min-properties-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-min-properties-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-min-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-min-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-multiple-of-changed",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-multiple-of-set",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-multiple-of-specialized",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-multiple-of-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-not-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-not-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-property-one-of-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-property-one-of-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-pattern-added",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-pattern-changed",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "warning"
+  },
+  {
+    "id": "response-property-pattern-property-added",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "info"
+  },
+  {
+    "id": "response-property-pattern-property-removed",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-pattern-removed",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-property-prefix-items-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "warning"
+  },
+  {
+    "id": "response-property-prefix-items-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "warning"
+  },
+  {
+    "id": "response-property-property-names-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-property-names-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-property-reactivated",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "info"
+  },
+  {
+    "id": "response-property-schema-became-false",
+    "area": "schema",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "response-property-schema-became-not-false",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "response-property-stability-decreased",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "response-property-stability-increased",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "info"
+  },
+  {
+    "id": "response-property-sunset-date-changed-earlier",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "response-property-sunset-date-changed-too-small",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "response-property-sunset-date-too-small",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "response-property-sunset-deleted",
+    "area": "schema",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "response-property-then-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-then-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-property-type-changed",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "response-property-type-compatible",
+    "area": "schema",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "response-property-type-generalized",
+    "area": "schema",
+    "kind": "type",
+    "level": "error"
+  },
+  {
+    "id": "response-property-type-specialized",
+    "area": "schema",
+    "kind": "type",
+    "level": "info"
+  },
+  {
+    "id": "response-property-unevaluated-items-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-unevaluated-items-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-property-unevaluated-properties-added",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-unevaluated-properties-narrowed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "info"
+  },
+  {
+    "id": "response-property-unevaluated-properties-removed",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-property-unevaluated-properties-widened",
+    "area": "schema",
+    "kind": "structure",
+    "level": "error"
+  },
+  {
+    "id": "response-property-unique-items-unset",
+    "area": "schema",
+    "kind": "constraints",
+    "level": "error"
+  },
+  {
+    "id": "response-required-property-added",
+    "area": "schema",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "response-required-property-became-not-read-only",
+    "area": "schema",
+    "kind": "mutability",
+    "level": "info"
+  },
+  {
+    "id": "response-required-property-became-not-write-only",
+    "area": "schema",
+    "kind": "mutability",
+    "level": "info"
+  },
+  {
+    "id": "response-required-property-became-read-only",
+    "area": "schema",
+    "kind": "mutability",
+    "level": "info"
+  },
+  {
+    "id": "response-required-property-became-write-only",
+    "area": "schema",
+    "kind": "mutability",
+    "level": "error"
+  },
+  {
+    "id": "response-required-property-removed",
+    "area": "schema",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "response-required-property-removed-before-sunset",
+    "area": "schema",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "response-required-property-removed-with-deprecation",
+    "area": "schema",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "response-required-write-only-property-added",
+    "area": "schema",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "response-required-write-only-property-removed",
+    "area": "schema",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "response-success-status-added",
+    "area": "responses",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "response-success-status-removed",
+    "area": "responses",
+    "kind": "existence",
+    "level": "error"
+  },
+  {
+    "id": "response-write-only-property-became-optional",
+    "area": "schema",
+    "kind": "requiredness",
+    "level": "info"
+  },
+  {
+    "id": "response-write-only-property-became-required",
+    "area": "schema",
+    "kind": "requiredness",
+    "level": "info"
+  },
+  {
+    "id": "response-write-only-property-enum-value-added",
+    "area": "schema",
+    "kind": "values",
+    "level": "info"
+  },
+  {
+    "id": "sunset-deleted",
+    "area": "paths",
+    "kind": "lifecycle",
+    "level": "error"
+  },
+  {
+    "id": "webhook-added",
+    "area": "components",
+    "kind": "existence",
+    "level": "info"
+  },
+  {
+    "id": "webhook-removed",
+    "area": "components",
+    "kind": "existence",
+    "level": "error"
+  }
+]

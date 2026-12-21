@@ -1,6 +1,9 @@
 """API contract change detection ports and types (ADR 0021)."""
 
+from domain.contract_change.errors import TransientComparisonError
 from domain.contract_change.models import (
+    MAX_CHANGE_VALUE_CHARS,
+    ChangeCategory,
     ChangeStatus,
     CompatibilityClassification,
     Completeness,
@@ -8,6 +11,7 @@ from domain.contract_change.models import (
     ContractChangeItem,
     ContractDocumentInput,
     ContractDocumentProvenance,
+    EvidenceAvailability,
     NormalizationFailure,
     NormalizationFailureCode,
     NormalizationFidelity,
@@ -19,17 +23,45 @@ from domain.contract_change.models import (
     fingerprint_contract_document,
     rollup_evidence,
 )
-from domain.contract_change.ports import ContractChangeSource, SpecificationNormalizer
+from domain.contract_change.ports import (
+    ChangeEvidenceReader,
+    ChangeEvidenceStore,
+    ContractChangeAuthorizer,
+    ContractChangeSource,
+    ContractRevisionStore,
+    SpecificationNormalizer,
+)
+from domain.contract_change.revisions import (
+    ComparisonPairSelection,
+    ComparisonProfileMetadata,
+    ContractRevision,
+    ContractRevisionDraft,
+    EvidenceReadResult,
+    StoredChangeEvidence,
+    availability_for_evidence,
+)
 
 __all__ = [
+    "MAX_CHANGE_VALUE_CHARS",
+    "ChangeCategory",
+    "ChangeEvidenceReader",
+    "ChangeEvidenceStore",
     "ChangeStatus",
+    "ComparisonPairSelection",
+    "ComparisonProfileMetadata",
     "CompatibilityClassification",
     "Completeness",
+    "ContractChangeAuthorizer",
     "ContractChangeEvidence",
     "ContractChangeItem",
     "ContractChangeSource",
     "ContractDocumentInput",
     "ContractDocumentProvenance",
+    "ContractRevision",
+    "ContractRevisionDraft",
+    "ContractRevisionStore",
+    "EvidenceAvailability",
+    "EvidenceReadResult",
     "NormalizationFailure",
     "NormalizationFailureCode",
     "NormalizationFidelity",
@@ -37,7 +69,10 @@ __all__ = [
     "NormalizedContractSpec",
     "ReferencedContractDocument",
     "SpecificationNormalizer",
+    "StoredChangeEvidence",
+    "TransientComparisonError",
     "UnknownReasonCode",
+    "availability_for_evidence",
     "evidence_from_normalization_failure",
     "fingerprint_contract_document",
     "rollup_evidence",
