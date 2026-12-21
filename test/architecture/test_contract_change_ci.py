@@ -53,3 +53,7 @@ def test_adr_0021_records_d12_revision_persistence_http() -> None:
     assert "comparison_pair_selections" in adr
     assert "contract_revision_normalized" in adr
     assert "change_evidence_items" in adr
+    assert "one shared" in adr
+    assert "`max_upload_bytes` budget" in adr
+    assert "at most 64" in adr
+    assert "no `Content-Length`" in adr

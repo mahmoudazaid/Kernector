@@ -232,6 +232,25 @@ def test_viewer_can_read_and_cannot_ingest() -> None:
     }
 
 
+def test_single_file_over_limit_keeps_per_file_413_detail(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("MAX_UPLOAD_BYTES", "100000")
+    get_settings.cache_clear()
+    client, project_id = _admin()
+    primary = RAW + (b" " * (100_001 - len(RAW)))
+    response = _ingest(client, project_id, primary)
+    assert response.status_code == 413, response.text
+    assert response.json()["detail"] == (
+        "Upload must be at most 100000 bytes; this file is 100001 bytes."
+    )
+    listed = client.get(
+        f"/api/v1/projects/{project_id}/contracts/billing/revisions"
+    )
+    assert listed.status_code == 200
+    assert listed.json()["revisions"] == []
+
+
 def test_shared_upload_budget_rejects_combined_oversize(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -255,6 +274,7 @@ def test_shared_upload_budget_rejects_combined_oversize(
         },
     )
     assert response.status_code == 413, response.text
+    assert response.json()["detail"] == "Upload must be at most 100000 bytes."
     listed = client.get(
         f"/api/v1/projects/{project_id}/contracts/billing/revisions"
     )

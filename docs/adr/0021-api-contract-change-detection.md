@@ -526,7 +526,11 @@ not reopen D13–D18.
    `GET .../revisions/{revision_id}`, `PUT/GET .../selection`. Ingest and
    select require `ProjectAccessPolicy.can_read` plus `project.write`. Get,
    list, and selection read require `can_read` plus `project.read`. Denial is
-   a sanitized 404 with the existing `project.deny` audit only. Dedicated
+   a sanitized 404 with the existing `project.deny` audit only. Ingest
+   counts the primary file and every companion against one shared
+   `max_upload_bytes` budget while the parts are read, including when the
+   request has no `Content-Length`. The request may contain at most 64
+   files, counting the primary and companions together. Dedicated
    SQLite path: `CONTRACT_CHANGE_SQL_PATH`, default
    `data/contract_change/revisions.sqlite` (Compose
    `/data/contract_change/revisions.sqlite`). MCP, CLI, and Next.js UI stay

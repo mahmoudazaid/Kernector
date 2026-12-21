@@ -76,6 +76,10 @@ def _read_bytes(
 ) -> bytes:
     """Read one upload against the per-file cap and the shared request budget.
 
+    A file that exceeds ``max_upload_bytes`` by itself is a per-file rejection.
+    A file that fits the per-file cap but exceeds the remaining shared budget
+    is a request-level rejection.
+
     Args:
         upload (UploadFile): Multipart part to read.
         max_upload_bytes (int): Per-file and request byte cap.
@@ -90,13 +94,16 @@ def _read_bytes(
         MissingUploadFileError: The part is empty.
     """
     advisory = upload.size
-    if advisory is not None and (
-        advisory > max_upload_bytes or advisory > remaining[0]
-    ):
-        raise UploadTooLargeError.for_file(
-            limit_bytes=max_upload_bytes,
-            actual_bytes=advisory,
-        )
+    if advisory is not None:
+        if advisory > max_upload_bytes:
+            raise UploadTooLargeError.for_file(
+                limit_bytes=max_upload_bytes,
+                actual_bytes=advisory,
+            )
+        if advisory > remaining[0]:
+            raise UploadTooLargeError.for_request(
+                limit_bytes=max_upload_bytes,
+            )
     chunks: list[bytes] = []
     total = 0
     while True:
@@ -104,10 +111,14 @@ def _read_bytes(
         if not chunk:
             break
         total += len(chunk)
-        if total > max_upload_bytes or total > remaining[0]:
+        if total > max_upload_bytes:
             raise UploadTooLargeError.for_file(
                 limit_bytes=max_upload_bytes,
                 actual_bytes=total,
+            )
+        if total > remaining[0]:
+            raise UploadTooLargeError.for_request(
+                limit_bytes=max_upload_bytes,
             )
         chunks.append(chunk)
     content = b"".join(chunks)
