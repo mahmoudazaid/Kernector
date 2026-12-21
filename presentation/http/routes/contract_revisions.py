@@ -146,7 +146,7 @@ def _companions(
         try:
             documents.append(
                 ReferencedContractDocument(
-                    relative_path=relative_path,
+                    relative_path=_strip_leading_dot_slash(relative_path),
                     raw_bytes=_read_bytes(
                         upload,
                         max_upload_bytes=max_upload_bytes,
@@ -157,6 +157,21 @@ def _companions(
         except DomainValidationError as error:
             raise InputRejectedError("companion path is invalid") from error
     return tuple(documents)
+
+
+def _strip_leading_dot_slash(path: str) -> str:
+    """Strip leading ``./`` segments before constructing a companion path.
+
+    Args:
+        path (str): Caller-supplied companion path.
+
+    Returns:
+        str: The path with every leading ``./`` removed. Other D2 path
+        rules are left to ``ReferencedContractDocument``.
+    """
+    while path.startswith("./"):
+        path = path[2:]
+    return path
 
 
 def _choice(

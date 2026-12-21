@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import json
 from pathlib import Path
 
 import pytest
@@ -106,6 +107,92 @@ def test_ingest_list_and_get_revision() -> None:
     )
     assert loaded.status_code == 200
     assert loaded.json()["revision_id"] == revision_id
+
+
+def _oas30_with_ref(ref: str) -> bytes:
+    return json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/x": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {"$ref": ref}
+                                    }
+                                },
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    ).encode()
+
+
+def _ingest_with_companion(
+    client: TestClient,
+    project_id: str,
+    *,
+    companion_path: str,
+    spec: bytes,
+    companion: bytes,
+):
+    return client.post(
+        f"/api/v1/projects/{project_id}/contracts/billing/revisions",
+        files=[
+            ("file", ("spec.json", spec, "application/json")),
+            ("companions", ("pet.json", companion, "application/json")),
+        ],
+        data={
+            "source_type": "upload",
+            "source_id": "spec.json",
+            "media_hint": "json",
+            "declared_format": "openapi_3_0",
+            "companion_paths": companion_path,
+        },
+    )
+
+
+def test_ingest_strips_leading_dot_slash_from_companion_path() -> None:
+    client, project_id = _admin()
+    spec = _oas30_with_ref("./pet.json#/Pet")
+    companion = b'{"Pet":{"type":"string"}}\n'
+    created = _ingest_with_companion(
+        client,
+        project_id,
+        companion_path="./pet.json",
+        spec=spec,
+        companion=companion,
+    )
+    assert created.status_code == 201, created.text
+    companions = created.json()["companions"]
+    assert [item["relative_path"] for item in companions] == ["pet.json"]
+    bare = _ingest_with_companion(
+        client,
+        project_id,
+        companion_path="pet.json",
+        spec=spec,
+        companion=companion,
+    )
+    assert bare.status_code == 200, bare.text
+    assert bare.json()["revision_id"] == created.json()["revision_id"]
+
+
+def test_ingest_rejects_unsafe_companion_path_after_dot_slash_strip() -> None:
+    client, project_id = _admin()
+    created = _ingest_with_companion(
+        client,
+        project_id,
+        companion_path="./../secret.json",
+        spec=_oas30_with_ref("pet.json"),
+        companion=b'{"type":"string"}\n',
+    )
+    assert created.status_code == 422, created.text
 
 
 def test_idempotent_ingest_returns_200_and_first_provenance() -> None:
