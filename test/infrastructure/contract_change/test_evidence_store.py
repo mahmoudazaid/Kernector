@@ -202,9 +202,15 @@ def test_cross_workspace_evidence_is_invisible(tmp_path: Path) -> None:
     )
 
 
-def test_legacy_workspace_slug_is_rejected(tmp_path: Path) -> None:
-    with pytest.raises(ContractChangeStoreError, match="workspace_uuid"):
-        SqlChangeEvidenceStore(tmp_path / "cc.sqlite", "ws-a")
+def test_legacy_workspace_slug_is_accepted(tmp_path: Path) -> None:
+    store = SqlChangeEvidenceStore(tmp_path / "cc.sqlite", "ws-a")
+    assert store.get_durable(
+        project_id="proj",
+        contract_id="api",
+        baseline_revision_id="rev_a",
+        candidate_revision_id="rev_b",
+        comparison_profile_id="profile",
+    ) is None
 
 
 def test_evidence_reads_wrap_sqlite_errors(tmp_path: Path) -> None:

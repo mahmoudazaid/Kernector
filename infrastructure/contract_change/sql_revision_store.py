@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
+from domain.contract_change.models import NormalizationFidelity
 from domain.contract_change.revisions import (
     ComparisonPairSelection,
     ContractRevision,
@@ -21,8 +22,10 @@ from infrastructure.contract_change.errors import ContractChangeStoreError
 from infrastructure.contract_change.sql_codec import (
     dumps_provenance,
     dumps_refs,
+    dumps_strings,
     loads_provenance,
     loads_refs,
+    loads_strings,
 )
 from infrastructure.contract_change.workspace_scope import require_workspace_uuid
 
@@ -118,8 +121,10 @@ class SqlContractRevisionStore:
                     "INSERT INTO contract_revisions ("
                     "revision_id, workspace_uuid, project_id, contract_id, "
                     "content_fingerprint, original_bytes, referenced_documents_json, "
-                    "provenance_json, normalized_bytes, normalized_fingerprint, created_at"
-                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "provenance_json, normalized_bytes, normalized_fingerprint, created_at, "
+                    "media_hint, declared_format, normalized_format, openapi_version, "
+                    "fidelity, warnings_json, normalizer_version"
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (
                         revision_id,
                         self._workspace_uuid,
@@ -132,6 +137,13 @@ class SqlContractRevisionStore:
                         column_bytes,
                         column_fingerprint,
                         created_at,
+                        draft.media_hint,
+                        draft.declared_format,
+                        draft.normalized_format,
+                        draft.openapi_version,
+                        None if draft.fidelity is None else draft.fidelity.value,
+                        dumps_strings(draft.warnings) if draft.warnings else None,
+                        draft.normalizer_version,
                     ),
                 )
                 if draft.normalized_bytes is not None:
@@ -217,6 +229,10 @@ class SqlContractRevisionStore:
         baseline_revision_id: str,
         candidate_revision_id: str,
     ) -> ComparisonPairSelection:
+        if baseline_revision_id == candidate_revision_id:
+            raise ContractChangeStoreError(
+                "baseline_revision_id and candidate_revision_id must differ"
+            )
         baseline = self.get(baseline_revision_id)
         candidate = self.get(candidate_revision_id)
         if (
@@ -443,9 +459,20 @@ class SqlContractRevisionStore:
             connection.close()
 
 
+def _optional_text(row: sqlite3.Row, name: str) -> str | None:
+    if name not in row.keys():
+        return None
+    value = row[name]
+    if value is None:
+        return None
+    return str(value)
+
+
 def _revision_from_row(row: sqlite3.Row) -> ContractRevision:
     normalized = row["normalized_bytes"]
     normalized_fingerprint = row["normalized_fingerprint"]
+    warnings_raw = _optional_text(row, "warnings_json")
+    fidelity_raw = _optional_text(row, "fidelity")
     return ContractRevision(
         revision_id=str(row["revision_id"]),
         workspace_id=str(row["workspace_uuid"]),
@@ -460,4 +487,11 @@ def _revision_from_row(row: sqlite3.Row) -> ContractRevision:
         normalized_fingerprint=(
             None if normalized_fingerprint is None else str(normalized_fingerprint)
         ),
+        media_hint=_optional_text(row, "media_hint"),  # type: ignore[arg-type]
+        declared_format=_optional_text(row, "declared_format"),  # type: ignore[arg-type]
+        normalized_format=_optional_text(row, "normalized_format"),  # type: ignore[arg-type]
+        openapi_version=_optional_text(row, "openapi_version"),
+        fidelity=None if fidelity_raw is None else NormalizationFidelity(fidelity_raw),
+        warnings=() if warnings_raw is None else loads_strings(warnings_raw),
+        normalizer_version=_optional_text(row, "normalizer_version"),
     )

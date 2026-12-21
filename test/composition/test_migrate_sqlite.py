@@ -41,6 +41,7 @@ def test_run_sqlite_migrations_creates_fresh_schemas(
     assert result.auth_path.exists()
     assert result.workspace_store_path.exists()
     assert result.feedback_path.exists()
+    assert result.contract_change_path.exists()
     assert current_schema_version(result.catalog_path) >= 1
     assert current_schema_version(result.auth_path) >= 1
     assert result.backups == ()

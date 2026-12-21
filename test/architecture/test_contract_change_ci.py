@@ -38,3 +38,13 @@ def test_adr_0021_records_engine_input_and_pairing_rules() -> None:
     assert "Engine pairing" in adr
     assert "Path templates ignore parameter names" in adr
     assert "ambiguous" in adr
+
+
+def test_adr_0021_records_d12_revision_persistence_http() -> None:
+    adr = (REPO_ROOT / "docs/adr/0021-api-contract-change-detection.md").read_text(
+        encoding="utf-8"
+    )
+    assert "### D12. Revision identity and idempotency (#737)" in adr
+    assert "CONTRACT_CHANGE_SQL_PATH" in adr
+    assert "/api/v1/projects/{project_id}/contracts/{contract_id}/revisions" in adr
+    assert "test/presentation/http/test_contract_revisions_http.py" in adr

@@ -24,6 +24,7 @@ _CATALOG_MIGRATIONS = _INFRA / "catalog" / "migrations"
 _AUTH_MIGRATIONS = _INFRA / "auth" / "migrations"
 _FEEDBACK_MIGRATIONS = _INFRA / "feedback" / "migrations"
 _WORKSPACE_STORE_MIGRATIONS = _INFRA / "workspace_store" / "migrations"
+_CONTRACT_CHANGE_MIGRATIONS = _INFRA / "contract_change" / "migrations"
 _MIGRATION_NAME = re.compile(r"^(\d+)_.+\.sql$")
 _DEFAULT_BACKUP_KEEP = 5
 
@@ -49,6 +50,7 @@ class MigrateSqliteResult:
     auth_path: Path
     workspace_store_path: Path
     feedback_path: Path
+    contract_change_path: Path
     backups: tuple[Path, ...]
 
 
@@ -187,6 +189,7 @@ def run_sqlite_migrations(
     auth_path = settings.auth.sql_path
     workspace_path = _workspace_store_path(settings)
     feedback_path = _feedback_path(settings)
+    contract_change_path = settings.contract_change_sql_path
 
     if backup_root is None:
         backup_root = catalog_path.parent / "backups"
@@ -197,6 +200,7 @@ def run_sqlite_migrations(
         ("auth", auth_path, _AUTH_MIGRATIONS),
         ("workspace_store", workspace_path, _WORKSPACE_STORE_MIGRATIONS),
         ("feedback", feedback_path, _FEEDBACK_MIGRATIONS),
+        ("contract_change", contract_change_path, _CONTRACT_CHANGE_MIGRATIONS),
     )
     for label, path, migrations_dir in targets:
         try:
@@ -214,6 +218,9 @@ def run_sqlite_migrations(
         apply_migrations(auth_path, migrations_dir=_AUTH_MIGRATIONS)
         apply_migrations(workspace_path, migrations_dir=_WORKSPACE_STORE_MIGRATIONS)
         apply_migrations(feedback_path, migrations_dir=_FEEDBACK_MIGRATIONS)
+        apply_migrations(
+            contract_change_path, migrations_dir=_CONTRACT_CHANGE_MIGRATIONS
+        )
     except (CatalogError, OSError, RuntimeError) as error:
         raise MigrateSqliteError(
             str(error),
@@ -228,5 +235,6 @@ def run_sqlite_migrations(
         auth_path=auth_path,
         workspace_store_path=workspace_path,
         feedback_path=feedback_path,
+        contract_change_path=contract_change_path,
         backups=tuple(backups),
     )

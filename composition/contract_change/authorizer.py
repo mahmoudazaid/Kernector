@@ -10,6 +10,7 @@ from domain.project.access import ProjectAccessCaller, ProjectAccessPolicy
 
 _ACTION_PERMISSION = {
     "read": "project.read",
+    "write": "project.write",
     "compare": "project.write",
 }
 

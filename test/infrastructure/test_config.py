@@ -20,6 +20,7 @@ def env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
     monkeypatch.delenv("CHROMA_COLLECTION", raising=False)
     monkeypatch.delenv("KNOWLEDGE_CORPUS_PATH", raising=False)
     monkeypatch.delenv("DOCUMENT_CATALOG_SQL_PATH", raising=False)
+    monkeypatch.delenv("CONTRACT_CHANGE_SQL_PATH", raising=False)
     # Workspace pin and retired-key clears live in test/conftest.py.
     monkeypatch.delenv("DOCUMENT_UPLOAD_BLOB_PATH", raising=False)
     monkeypatch.delenv("PROMPT_PACKS", raising=False)
@@ -139,6 +140,21 @@ def test_document_catalog_defaults(env: pytest.MonkeyPatch) -> None:
     assert catalog.workspace_id == "test-workspace"
     assert not hasattr(catalog, "path")
     assert not hasattr(catalog, "backend")
+
+
+def test_contract_change_sql_path_defaults(env: pytest.MonkeyPatch) -> None:
+    assert load_settings().contract_change_sql_path == (
+        PROJECT_ROOT / "data" / "contract_change" / "revisions.sqlite"
+    )
+
+
+@pytest.mark.parametrize("raw", ["", "   ", "\t\n"])
+def test_blank_contract_change_sql_path_is_rejected(
+    env: pytest.MonkeyPatch, raw: str
+) -> None:
+    env.setenv("CONTRACT_CHANGE_SQL_PATH", raw)
+    with pytest.raises(ValueError, match="CONTRACT_CHANGE_SQL_PATH"):
+        load_settings()
 
 
 def test_upload_blob_defaults(env: pytest.MonkeyPatch) -> None:

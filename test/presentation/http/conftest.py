@@ -7,6 +7,7 @@ import pytest
 from composition.auth import clear_auth_store_cache
 from presentation.http.deps import (
     _clear_response_feedback_cached,
+    _contract_revision_use_cases_cached,
     _get_response_feedback_cached,
     _list_artifact_relationships_cached,
     _project_access_policy_cached,
@@ -34,6 +35,7 @@ def _clear_caches() -> None:
     _get_response_feedback_cached.cache_clear()
     _project_use_cases_cached()
     _project_access_policy_cached()
+    _contract_revision_use_cases_cached()
     _list_artifact_relationships_cached.cache_clear()
     get_mcp_access_use_cases.cache_clear()
     clear_auth_store_cache()
