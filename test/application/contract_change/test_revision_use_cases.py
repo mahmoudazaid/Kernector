@@ -29,6 +29,7 @@ from domain.contract_change.models import (
     fingerprint_contract_document,
 )
 from domain.project.access import ProjectAccessCaller
+from infrastructure.contract_change.errors import ContractChangeStoreError
 from infrastructure.contract_change.sql_revision_store import SqlContractRevisionStore
 from test.domain.contract_change.conftest import make_document, make_spec
 
@@ -245,6 +246,122 @@ def test_select_and_get_pair(tmp_path: Path) -> None:
     )
     assert loaded.baseline_revision_id == selected.baseline_revision_id
     assert loaded.candidate_revision_id == candidate.revision.revision_id
+
+
+class _DenyAuthorizer:
+    def permit(self, **_kwargs: object) -> bool:
+        return False
+
+
+def _shared(store: SqlContractRevisionStore) -> dict[str, object]:
+    return {
+        "workspace_id": WS,
+        "revisions": store,
+        "projects": _Projects("proj"),
+        "authorizer": _DenyAuthorizer(),
+    }
+
+
+def test_select_pair_store_failure_is_not_input_rejected(tmp_path: Path) -> None:
+    ingest, store = _ingest(tmp_path)
+    baseline = ingest.execute(_request(RAW))
+    ingest_v2 = IngestContractRevision(
+        workspace_id=WS,
+        revisions=store,
+        normalizer=_Normalizer(_success(RAW_V2)),
+        projects=_Projects("proj"),
+        authorizer=TrustedWorkspaceAuthorizer(WS),
+    )
+    candidate = ingest_v2.execute(_request(RAW_V2, source_id="v2.json"))
+
+    def boom(**_kwargs: object) -> None:
+        raise ContractChangeStoreError("database is locked")
+
+    store.select_pair = boom  # type: ignore[method-assign]
+    with pytest.raises(ContractChangeStoreError, match="locked"):
+        SelectContractRevisionPair(
+            workspace_id=WS,
+            revisions=store,
+            projects=_Projects("proj"),
+            authorizer=TrustedWorkspaceAuthorizer(WS),
+        ).execute(
+            SelectContractRevisionPairRequest(
+                project_id="proj",
+                contract_id="api",
+                baseline_revision_id=baseline.revision.revision_id,
+                candidate_revision_id=candidate.revision.revision_id,
+                caller=CALLER,
+            )
+        )
+
+
+def test_denying_authorizer_rejects_all_five_use_cases(tmp_path: Path) -> None:
+    ingest, store = _ingest(tmp_path)
+    stored = ingest.execute(_request(RAW))
+    ingest_v2 = IngestContractRevision(
+        workspace_id=WS,
+        revisions=store,
+        normalizer=_Normalizer(_success(RAW_V2)),
+        projects=_Projects("proj"),
+        authorizer=TrustedWorkspaceAuthorizer(WS),
+    )
+    candidate = ingest_v2.execute(_request(RAW_V2, source_id="v2.json"))
+    SelectContractRevisionPair(
+        workspace_id=WS,
+        revisions=store,
+        projects=_Projects("proj"),
+        authorizer=TrustedWorkspaceAuthorizer(WS),
+    ).execute(
+        SelectContractRevisionPairRequest(
+            project_id="proj",
+            contract_id="api",
+            baseline_revision_id=stored.revision.revision_id,
+            candidate_revision_id=candidate.revision.revision_id,
+            caller=CALLER,
+        )
+    )
+    denied = _shared(store)
+    with pytest.raises(ContractRevisionNotFoundError, match="not found"):
+        IngestContractRevision(
+            normalizer=_Normalizer(_success(RAW_V2)),
+            **denied,  # type: ignore[arg-type]
+        ).execute(_request(RAW_V2, source_id="denied.json"))
+    with pytest.raises(ContractRevisionNotFoundError, match="not found"):
+        ListContractRevisions(**denied).execute(  # type: ignore[arg-type]
+            ListContractRevisionsRequest(
+                project_id="proj", contract_id="api", caller=CALLER
+            )
+        )
+    with pytest.raises(ContractRevisionNotFoundError, match="not found"):
+        GetContractRevision(**denied).execute(  # type: ignore[arg-type]
+            GetContractRevisionRequest(
+                project_id="proj",
+                contract_id="api",
+                revision_id=stored.revision.revision_id,
+                caller=CALLER,
+            )
+        )
+    with pytest.raises(ContractRevisionNotFoundError, match="not found"):
+        SelectContractRevisionPair(**denied).execute(  # type: ignore[arg-type]
+            SelectContractRevisionPairRequest(
+                project_id="proj",
+                contract_id="api",
+                baseline_revision_id=stored.revision.revision_id,
+                candidate_revision_id=candidate.revision.revision_id,
+                caller=CALLER,
+            )
+        )
+    with pytest.raises(ContractRevisionNotFoundError, match="not found"):
+        GetContractRevisionSelection(**denied).execute(  # type: ignore[arg-type]
+            GetContractRevisionSelectionRequest(
+                project_id="proj", contract_id="api", caller=CALLER
+            )
+        )
+    history = store.list_history(project_id="proj", contract_id="api")
+    assert len(history) == 2
+    selection = store.get_selection(project_id="proj", contract_id="api")
+    assert selection is not None
+    assert selection.baseline_revision_id == stored.revision.revision_id
 
 
 def test_unset_selection_fails_closed(tmp_path: Path) -> None:

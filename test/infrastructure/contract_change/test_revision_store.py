@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -331,5 +332,50 @@ def test_revision_reads_wrap_sqlite_errors(tmp_path: Path) -> None:
     with pytest.raises(ContractChangeStoreError, match="could not read"):
         store.list_history(project_id="proj", contract_id="api")
     with pytest.raises(ContractChangeStoreError, match="could not read"):
+        store.list_history_metadata(project_id="proj", contract_id="api")
+    with pytest.raises(ContractChangeStoreError, match="could not read"):
         store.get_selection(project_id="proj", contract_id="api")
+
+
+def test_ingest_reporting_created_flag_is_transactional(tmp_path: Path) -> None:
+    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
+    raw = b'{"openapi":"3.0.3","info":{"title":"t","version":"1"},"paths":{}}'
+    first, created = store.ingest_reporting(_draft(raw))
+    again, created_again = store.ingest_reporting(_draft(raw))
+    assert created is True
+    assert created_again is False
+    assert again.revision_id == first.revision_id
+
+
+def test_concurrent_identical_ingest_reports_one_create(tmp_path: Path) -> None:
+    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
+    raw = b'{"openapi":"3.0.3","info":{"title":"t","version":"1"},"paths":{}}'
+    barrier = threading.Barrier(2)
+    created_flags: list[bool] = []
+    lock = threading.Lock()
+
+    def worker() -> None:
+        barrier.wait()
+        _stored, created = store.ingest_reporting(_draft(raw))
+        with lock:
+            created_flags.append(created)
+
+    threads = [threading.Thread(target=worker) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert created_flags.count(True) == 1
+    assert created_flags.count(False) == 1
+    history = store.list_history(project_id="proj", contract_id="api")
+    assert len(history) == 1
+
+
+def test_list_history_metadata_omits_payload_bytes(tmp_path: Path) -> None:
+    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
+    stored = store.ingest(_draft(b'{"openapi":"3.0.3"}'))
+    listed = store.list_history_metadata(project_id="proj", contract_id="api")
+    assert [item.revision_id for item in listed] == [stored.revision_id]
+    assert listed[0].content_fingerprint == stored.content_fingerprint
+    assert not hasattr(listed[0], "original_bytes")
 

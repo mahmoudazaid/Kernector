@@ -202,3 +202,90 @@ def test_viewer_can_read_and_cannot_ingest() -> None:
     denied = _ingest(client, project_id, RAW_V2, source_id="v2.json")
     assert denied.status_code == 404
     assert denied.json()["detail"] == "The requested resource was not found."
+    baseline = stored.json()
+    candidate = _ingest(admin, project_id, RAW_V2, source_id="v2.json")
+    assert candidate.status_code == 201
+    selected = admin.put(
+        f"/api/v1/projects/{project_id}/contracts/billing/selection",
+        json={
+            "baseline_revision_id": baseline["revision_id"],
+            "candidate_revision_id": candidate.json()["revision_id"],
+        },
+    )
+    assert selected.status_code == 200, selected.text
+    viewer_select = client.put(
+        f"/api/v1/projects/{project_id}/contracts/billing/selection",
+        json={
+            "baseline_revision_id": candidate.json()["revision_id"],
+            "candidate_revision_id": baseline["revision_id"],
+        },
+    )
+    assert viewer_select.status_code == 404
+    assert viewer_select.json()["detail"] == "The requested resource was not found."
+    loaded = admin.get(
+        f"/api/v1/projects/{project_id}/contracts/billing/selection"
+    )
+    assert loaded.status_code == 200
+    assert loaded.json() == {
+        "baseline_revision_id": baseline["revision_id"],
+        "candidate_revision_id": candidate.json()["revision_id"],
+    }
+
+
+def test_shared_upload_budget_rejects_combined_oversize(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("MAX_UPLOAD_BYTES", "100000")
+    get_settings.cache_clear()
+    client, project_id = _admin()
+    companion = b"x" * 60_000
+    primary = RAW + (b" " * (50_000 - len(RAW)))
+    response = client.post(
+        f"/api/v1/projects/{project_id}/contracts/billing/revisions",
+        files=[
+            ("file", ("spec.json", primary, "application/json")),
+            ("companions", ("extra.json", companion, "application/json")),
+        ],
+        data={
+            "source_type": "upload",
+            "source_id": "spec.json",
+            "media_hint": "json",
+            "declared_format": "openapi_3_0",
+            "companion_paths": "extra.json",
+        },
+    )
+    assert response.status_code == 413, response.text
+    listed = client.get(
+        f"/api/v1/projects/{project_id}/contracts/billing/revisions"
+    )
+    assert listed.status_code == 200
+    assert listed.json()["revisions"] == []
+
+
+def test_too_many_companions_are_rejected() -> None:
+    client, project_id = _admin()
+    files: list[tuple[str, tuple[str, bytes, str]]] = [
+        ("file", ("spec.json", RAW, "application/json"))
+    ]
+    paths: list[str] = []
+    for index in range(64):
+        name = f"c{index}.json"
+        files.append(("companions", (name, b"{}", "application/json")))
+        paths.append(name)
+    response = client.post(
+        f"/api/v1/projects/{project_id}/contracts/billing/revisions",
+        files=files,
+        data={
+            "source_type": "upload",
+            "source_id": "spec.json",
+            "media_hint": "json",
+            "declared_format": "openapi_3_0",
+            "companion_paths": paths,
+        },
+    )
+    assert response.status_code == 422, response.text
+    listed = client.get(
+        f"/api/v1/projects/{project_id}/contracts/billing/revisions"
+    )
+    assert listed.status_code == 200
+    assert listed.json()["revisions"] == []

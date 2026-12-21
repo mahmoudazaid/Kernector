@@ -23,6 +23,7 @@ from domain.contract_change.revisions import (
     ComparisonPairSelection,
     ContractRevision,
     ContractRevisionDraft,
+    ContractRevisionMetadata,
 )
 from domain.errors import DomainValidationError
 from domain.knowledge import SourceReference
@@ -45,11 +46,19 @@ class ContractRevisionStorePort(Protocol):
 
     def ingest(self, draft: ContractRevisionDraft) -> ContractRevision: ...
 
+    def ingest_reporting(
+        self, draft: ContractRevisionDraft
+    ) -> tuple[ContractRevision, bool]: ...
+
     def get(self, revision_id: str) -> ContractRevision | None: ...
 
     def list_history(
         self, *, project_id: str, contract_id: str
     ) -> tuple[ContractRevision, ...]: ...
+
+    def list_history_metadata(
+        self, *, project_id: str, contract_id: str
+    ) -> tuple[ContractRevisionMetadata, ...]: ...
 
     def select_pair(
         self,
@@ -243,10 +252,7 @@ class IngestContractRevision:
         ):
             raise InputRejectedError("normalization failed")
         spec = outcome.spec
-        existing = self._revisions.list_history(
-            project_id=project_id, contract_id=contract_id
-        )
-        stored = self._revisions.ingest(
+        stored, created = self._revisions.ingest_reporting(
             ContractRevisionDraft(
                 project_id=project_id,
                 contract_id=contract_id,
@@ -264,7 +270,6 @@ class IngestContractRevision:
                 warnings=spec.warnings,
             )
         )
-        created = all(item.revision_id != stored.revision_id for item in existing)
         return IngestContractRevisionResult(revision=stored, created=created)
 
 
@@ -286,17 +291,17 @@ class ListContractRevisions:
 
     def execute(
         self, request: ListContractRevisionsRequest
-    ) -> tuple[ContractRevision, ...]:
+    ) -> tuple[ContractRevisionMetadata, ...]:
         """List stored revisions oldest first.
 
         Args:
             request (ListContractRevisionsRequest): Contract identity and caller.
 
         Returns:
-            tuple[ContractRevision, ...]: History, empty when none exist.
+            tuple[ContractRevisionMetadata, ...]: History without payload bytes.
 
         Raises:
-            InputRejectedError: Project missing or caller is denied.
+            ContractRevisionNotFoundError: Project missing or caller is denied.
         """
         project_id, contract_id = self._access.require(
             project_id=request.project_id,
@@ -304,7 +309,7 @@ class ListContractRevisions:
             caller=request.caller,
             action="read",
         )
-        return self._revisions.list_history(
+        return self._revisions.list_history_metadata(
             project_id=project_id, contract_id=contract_id
         )
 
@@ -396,6 +401,17 @@ class SelectContractRevisionPair:
         )
         if baseline_id == candidate_id:
             raise InputRejectedError("revision ids must differ")
+        baseline = self._revisions.get(baseline_id)
+        candidate = self._revisions.get(candidate_id)
+        if (
+            baseline is None
+            or candidate is None
+            or baseline.project_id != project_id
+            or candidate.project_id != project_id
+            or baseline.contract_id != contract_id
+            or candidate.contract_id != contract_id
+        ):
+            raise InputRejectedError("revision selection is invalid")
         try:
             return self._revisions.select_pair(
                 project_id=project_id,
@@ -404,8 +420,6 @@ class SelectContractRevisionPair:
                 candidate_revision_id=candidate_id,
             )
         except DomainValidationError as error:
-            raise InputRejectedError("revision selection is invalid") from error
-        except Exception as error:
             raise InputRejectedError("revision selection is invalid") from error
 
 

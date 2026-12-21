@@ -483,12 +483,23 @@ is a different comparison.
 The following rules complete #737 persistence and the HTTP surface. They do
 not reopen D13–D18.
 
-1. **Workspace bind.** `ContractRevisionStore` is constructed with one trusted
-   caller workspace key and never accepts a client-supplied workspace override.
-   The key is persisted in a column named `workspace_uuid`. Until the ADR 0006
-   cutover finishes, that trusted key may still be a legacy workspace id such
-   as `local`. New modules do not import retired `require_workspace_id`
-   validators and do not require UUID workspace keys in this story.
+1. **Workspace bind.** `ContractRevisionStore` and `ChangeEvidenceStore` are
+   constructed with one trusted caller workspace key and never accept a
+   client-supplied workspace override. The key is persisted in a column named
+   `workspace_uuid`. Until the ADR 0006 cutover finishes, that trusted key may
+   still be a legacy workspace id such as `local`. New modules do not import
+   retired `require_workspace_id` validators and do not require UUID workspace
+   keys in this story. Both stores share
+   `infrastructure/contract_change/workspace_scope.py`, which is not on the
+   shrink-only `require_workspace_id` allowlist. At the ADR 0006 Decision 10
+   cutover, [#594](https://github.com/mahmoudazaid/Kernector/issues/594) remaps
+   `data/contract_change/revisions.sqlite` using the same canonical manifest
+   as the other SQLite stores. The five workspace-keyed tables are
+   `contract_revisions`, `comparison_pair_selections`,
+   `contract_revision_normalized`, `change_evidence`, and
+   `change_evidence_items`. [#596](https://github.com/mahmoudazaid/Kernector/issues/596)
+   binds the trusted context to the remapped UUID after that remap. There is
+   no dual-read of legacy keys after cutover.
 2. **Identity.** Uniqueness is
    `(workspace_uuid, project_id, contract_id, content_fingerprint)`.
    Caller-supplied `contract_id` matches `[A-Za-z0-9_-]{1,64}`. The store

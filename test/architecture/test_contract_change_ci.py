@@ -48,3 +48,8 @@ def test_adr_0021_records_d12_revision_persistence_http() -> None:
     assert "CONTRACT_CHANGE_SQL_PATH" in adr
     assert "/api/v1/projects/{project_id}/contracts/{contract_id}/revisions" in adr
     assert "test/presentation/http/test_contract_revisions_http.py" in adr
+    assert "#594" in adr
+    assert "contract_revisions" in adr
+    assert "comparison_pair_selections" in adr
+    assert "contract_revision_normalized" in adr
+    assert "change_evidence_items" in adr

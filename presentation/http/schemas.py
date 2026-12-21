@@ -1653,7 +1653,8 @@ def contract_revision_metadata_response(
     """Project stored revision metadata onto the list wire schema.
 
     Args:
-        revision (object): Stored ``ContractRevision``.
+        revision (object): Stored ``ContractRevision`` or
+            ``ContractRevisionMetadata``.
 
     Returns:
         ContractRevisionMetadataResponse: History metadata without bytes.

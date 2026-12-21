@@ -46,6 +46,8 @@ _MEDIA_HINTS = frozenset({"json", "yaml", "unknown"})
 _DECLARED_FORMATS = frozenset(
     {"swagger_2", "openapi_3_0", "openapi_3_1", "unknown"}
 )
+# Primary plus companions. Matches the bundler's distinct-file cap.
+_MAX_REVISION_UPLOAD_FILES = 64
 
 
 def _as_list(value: list[str] | str | None) -> list[str]:
@@ -66,9 +68,31 @@ def _as_uploads(
     return [value]
 
 
-def _read_bytes(upload: UploadFile, *, max_upload_bytes: int) -> bytes:
+def _read_bytes(
+    upload: UploadFile,
+    *,
+    max_upload_bytes: int,
+    remaining: list[int],
+) -> bytes:
+    """Read one upload against the per-file cap and the shared request budget.
+
+    Args:
+        upload (UploadFile): Multipart part to read.
+        max_upload_bytes (int): Per-file and request byte cap.
+        remaining (list[int]): Mutable remaining request budget. Index 0 is
+            decremented by the bytes read.
+
+    Returns:
+        bytes: The file contents.
+
+    Raises:
+        UploadTooLargeError: The file or remaining budget is exceeded.
+        MissingUploadFileError: The part is empty.
+    """
     advisory = upload.size
-    if advisory is not None and advisory > max_upload_bytes:
+    if advisory is not None and (
+        advisory > max_upload_bytes or advisory > remaining[0]
+    ):
         raise UploadTooLargeError.for_file(
             limit_bytes=max_upload_bytes,
             actual_bytes=advisory,
@@ -80,7 +104,7 @@ def _read_bytes(upload: UploadFile, *, max_upload_bytes: int) -> bytes:
         if not chunk:
             break
         total += len(chunk)
-        if total > max_upload_bytes:
+        if total > max_upload_bytes or total > remaining[0]:
             raise UploadTooLargeError.for_file(
                 limit_bytes=max_upload_bytes,
                 actual_bytes=total,
@@ -89,6 +113,7 @@ def _read_bytes(upload: UploadFile, *, max_upload_bytes: int) -> bytes:
     content = b"".join(chunks)
     if not content:
         raise MissingUploadFileError()
+    remaining[0] -= len(content)
     return content
 
 
@@ -97,11 +122,14 @@ def _companions(
     paths: list[str],
     *,
     max_upload_bytes: int,
+    remaining: list[int],
 ) -> tuple[ReferencedContractDocument, ...]:
     if not uploads and not paths:
         return ()
     if len(uploads) != len(paths):
         raise InputRejectedError("companion files and paths must match")
+    if 1 + len(uploads) > _MAX_REVISION_UPLOAD_FILES:
+        raise InputRejectedError("too many companion files")
     documents: list[ReferencedContractDocument] = []
     for upload, relative_path in zip(uploads, paths, strict=True):
         try:
@@ -109,7 +137,9 @@ def _companions(
                 ReferencedContractDocument(
                     relative_path=relative_path,
                     raw_bytes=_read_bytes(
-                        upload, max_upload_bytes=max_upload_bytes
+                        upload,
+                        max_upload_bytes=max_upload_bytes,
+                        remaining=remaining,
                     ),
                 )
             )
@@ -174,11 +204,17 @@ def ingest_contract_revision(
     if file is None or not file.filename:
         raise MissingUploadFileError()
     settings = get_settings()
-    original = _read_bytes(file, max_upload_bytes=settings.max_upload_bytes)
+    remaining = [settings.max_upload_bytes]
+    original = _read_bytes(
+        file,
+        max_upload_bytes=settings.max_upload_bytes,
+        remaining=remaining,
+    )
     referenced = _companions(
         _as_uploads(companions),
         _as_list(companion_paths),
         max_upload_bytes=settings.max_upload_bytes,
+        remaining=remaining,
     )
     try:
         result = use_cases.ingest.execute(

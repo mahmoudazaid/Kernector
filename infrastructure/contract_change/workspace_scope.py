@@ -11,6 +11,7 @@ def require_workspace_uuid(workspace_uuid: str) -> str:
     Until the ADR 0006 cutover finishes, the trusted key may still be a
     legacy workspace id such as ``local``. Blank keys are rejected. This
     helper does not import retired ``require_workspace_id`` validators.
+    ADR 0021 D12 rule 1 assigns the SQLite remap of this key to #594.
 
     Args:
         workspace_uuid (str): Trusted caller workspace key.
