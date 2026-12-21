@@ -2613,6 +2613,82 @@ def test_four_hundred_discriminator_subtypes_endpoint_only_is_not_a_coverage_mis
     )
 
 
+def _linked_operations_spec(
+    *,
+    extra: bool = False,
+    discriminate: bool = False,
+    count: int = 300,
+) -> bytes:
+    schemas: dict[str, object] = {}
+    for index in range(count):
+        properties: dict[str, object] = {"value": {"type": "string"}}
+        if index + 1 < count:
+            properties["next"] = {"$ref": f"#/components/schemas/S{index + 1}"}
+        schemas[f"S{index}"] = {"type": "object", "properties": properties}
+    if discriminate:
+        schemas["Pet"] = {
+            "type": "object",
+            "properties": {"petType": {"type": "string"}},
+            "discriminator": {"propertyName": "petType"},
+        }
+        schemas["Dog"] = {
+            "allOf": [
+                {"$ref": "#/components/schemas/Pet"},
+                {
+                    "type": "object",
+                    "properties": {
+                        "bark": {"type": "string"},
+                        "link": {"$ref": "#/components/schemas/S0"},
+                    },
+                },
+            ]
+        }
+    paths: dict[str, object] = {}
+    for index in range(count):
+        ref = (
+            "#/components/schemas/Dog"
+            if discriminate
+            else "#/components/schemas/S0"
+        )
+        paths[f"/p{index}"] = {
+            "get": {
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {"application/json": {"schema": {"$ref": ref}}},
+                    }
+                }
+            }
+        }
+    if extra:
+        paths["/next"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    return json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+            "components": {"schemas": schemas},
+        }
+    ).encode("utf-8")
+
+
+def test_linked_operations_endpoint_only_is_not_a_coverage_miss() -> None:
+    assert (
+        coverage_miss_for_specs(
+            _linked_operations_spec(),
+            _linked_operations_spec(extra=True),
+        )
+        is False
+    )
+    assert (
+        coverage_miss_for_specs(
+            _linked_operations_spec(discriminate=True),
+            _linked_operations_spec(discriminate=True, extra=True),
+        )
+        is False
+    )
+
+
 def _removed_reached_subtype_spec(
     *, rename_cat: bool = False, bark_type: str = "string"
 ) -> bytes:

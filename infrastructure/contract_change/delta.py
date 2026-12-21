@@ -305,6 +305,11 @@ def _discriminator_coverage_miss(
     seen: set[_SchemaRefVisit],
     budget: _Budget,
 ) -> bool:
+    if not (
+        _document_has_discriminator(baseline, budget)
+        or _document_has_discriminator(candidate, budget)
+    ):
+        return False
     left_graph = _discriminator_graph(baseline, budget)
     right_graph = _discriminator_graph(candidate, budget)
     related = left_graph.related | right_graph.related
@@ -364,14 +369,14 @@ class _DiscriminatorGraph:
 
 def _discriminator_graph(document: dict, budget: _Budget) -> _DiscriminatorGraph:
     schemas = _component_schemas(document)
-    parents = _discriminator_parent_names(document, budget)
+    parents, mappings = _scan_discriminators(document, budget)
     children: dict[str, set[str]] = {}
     for name, schema in schemas.items():
         budget.tick()
         for parent in _allof_parent_names(schema, document):
             children.setdefault(parent, set()).add(str(name))
     related: set[str] = set()
-    for mapping in _discriminator_mappings(document, budget):
+    for mapping in mappings:
         for target in mapping.values():
             mapped = _mapping_schema_name(target)
             if mapped:
@@ -454,6 +459,7 @@ def _sided_operation_seeds(
         document.get("webhooks") if isinstance(document.get("webhooks"), dict) else {}
     )
     schemas = _component_schemas(document)
+    walked = {"request": set(), "response": set()}
     for collection in (paths, webhooks):
         for item in collection.values():
             budget.tick()
@@ -461,7 +467,9 @@ def _sided_operation_seeds(
             if not isinstance(resolved, dict):
                 continue
             for side, schema in _path_item_sided_schemas(resolved, document):
-                mapped, refs = _deep_schema_seeds(schema, schemas, budget)
+                mapped, refs = _deep_schema_seeds(
+                    schema, schemas, walked[side], budget
+                )
                 mapping_seeds[side].update(mapped)
                 ref_seeds[side].update(refs)
     return mapping_seeds, ref_seeds
@@ -470,21 +478,26 @@ def _sided_operation_seeds(
 def _deep_schema_seeds(
     node: object,
     schemas: dict,
+    walked: set[str],
     budget: _Budget,
 ) -> tuple[set[str], set[str]]:
     mapped: set[str] = set()
     refs: set[str] = set()
     pending = [node]
-    seen_components: set[str] = set()
+    seen_nodes: set[int] = set()
     while pending:
         budget.tick()
         current = pending.pop()
+        marker = id(current)
+        if marker in seen_nodes:
+            continue
+        seen_nodes.add(marker)
         if isinstance(current, dict):
             ref_name = _schema_component_name(current.get("$ref"))
             if ref_name:
                 refs.add(ref_name)
-                if ref_name not in seen_components:
-                    seen_components.add(ref_name)
+                if ref_name not in walked:
+                    walked.add(ref_name)
                     pending.append(schemas.get(ref_name))
             discriminator = current.get("discriminator")
             if isinstance(discriminator, dict):
@@ -500,26 +513,47 @@ def _deep_schema_seeds(
     return mapped, refs
 
 
-def _discriminator_parent_names(document: dict, budget: _Budget) -> set[str]:
+def _document_has_discriminator(node: object, budget: _Budget) -> bool:
+    stack = [node]
+    seen_nodes: set[int] = set()
+    while stack:
+        budget.tick()
+        current = stack.pop()
+        marker = id(current)
+        if marker in seen_nodes:
+            continue
+        seen_nodes.add(marker)
+        if isinstance(current, dict):
+            if isinstance(current.get("discriminator"), dict):
+                return True
+            stack.extend(current.values())
+        elif isinstance(current, list):
+            stack.extend(current)
+    return False
+
+
+def _scan_discriminators(
+    document: dict, budget: _Budget
+) -> tuple[set[str], list[dict]]:
     parents: set[str] = set()
+    mappings: list[dict] = []
     for name, schema in _component_schemas(document).items():
         budget.tick()
-        if _schema_tree_has_discriminator(_resolve_ref(schema, document), budget):
+        nodes = _schema_tree_discriminator_nodes(
+            _resolve_ref(schema, document), budget
+        )
+        if nodes:
             parents.add(str(name))
-    return parents
-
-
-def _discriminator_mappings(document: dict, budget: _Budget) -> list[dict]:
-    mappings: list[dict] = []
-    for schema in _component_schemas(document).values():
-        mappings.extend(_schema_tree_mappings(_resolve_ref(schema, document), budget))
+        for discriminator in nodes:
+            mapping = discriminator.get("mapping")
+            if isinstance(mapping, dict):
+                mappings.append(mapping)
     for item in _operation_schema_roots(document, budget):
-        mappings.extend(_schema_tree_mappings(_resolve_ref(item, document), budget))
-    return mappings
-
-
-def _schema_tree_has_discriminator(node: object, budget: _Budget) -> bool:
-    return bool(_schema_tree_discriminator_nodes(node, budget))
+        for discriminator in _schema_tree_discriminator_nodes(item, budget):
+            mapping = discriminator.get("mapping")
+            if isinstance(mapping, dict):
+                mappings.append(mapping)
+    return parents, mappings
 
 
 def _schema_tree_mappings(node: object, budget: _Budget) -> list[dict]:

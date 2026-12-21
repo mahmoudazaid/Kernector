@@ -4220,6 +4220,75 @@ def test_pinned_engine_array_mapping_and_removed_subtype_stay_closed() -> None:
     )
 
 
+def _linked_operations_openapi(
+    *, extra: bool = False, discriminate: bool = False, count: int = 300
+) -> bytes:
+    schemas: dict[str, object] = {}
+    for index in range(count):
+        properties: dict[str, object] = {"value": {"type": "string"}}
+        if index + 1 < count:
+            properties["next"] = {"$ref": f"#/components/schemas/S{index + 1}"}
+        schemas[f"S{index}"] = {"type": "object", "properties": properties}
+    if discriminate:
+        schemas["Pet"] = {
+            "type": "object",
+            "properties": {"petType": {"type": "string"}},
+            "discriminator": {"propertyName": "petType"},
+        }
+        schemas["Dog"] = {
+            "allOf": [
+                {"$ref": "#/components/schemas/Pet"},
+                {
+                    "type": "object",
+                    "properties": {
+                        "bark": {"type": "string"},
+                        "link": {"$ref": "#/components/schemas/S0"},
+                    },
+                },
+            ]
+        }
+    paths: dict[str, object] = {}
+    for index in range(count):
+        ref = (
+            "#/components/schemas/Dog"
+            if discriminate
+            else "#/components/schemas/S0"
+        )
+        paths[f"/p{index}"] = {
+            "get": {
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {"application/json": {"schema": {"$ref": ref}}},
+                    }
+                }
+            }
+        }
+    if extra:
+        paths["/next"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    return json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+            "components": {"schemas": schemas},
+        }
+    ).encode("utf-8")
+
+
+def test_pinned_engine_linked_operations_endpoint_only_stays_non_breaking() -> None:
+    plain = _compare(
+        _linked_operations_openapi(),
+        _linked_operations_openapi(extra=True),
+    )
+    assert plain.classification is CompatibilityClassification.NON_BREAKING
+    discriminated = _compare(
+        _linked_operations_openapi(discriminate=True),
+        _linked_operations_openapi(discriminate=True, extra=True),
+    )
+    assert discriminated.classification is CompatibilityClassification.NON_BREAKING
+
+
 def test_pinned_engine_stability_drop_keeps_new_deprecation() -> None:
     def _spec(*, alpha: bool, deprecated: bool, param_deprecated: bool) -> bytes:
         get: dict[str, object] = {
