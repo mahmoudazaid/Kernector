@@ -23,3 +23,18 @@ def test_change_source_timeout_is_documented_as_durable() -> None:
     doc = ContractChangeSource.compare.__doc__ or ""
     assert "timeout" in doc
     assert "durable" in doc
+
+
+def test_adr_0021_records_engine_input_and_pairing_rules() -> None:
+    adr = (REPO_ROOT / "docs/adr/0021-api-contract-change-detection.md").read_text(
+        encoding="utf-8"
+    )
+    assert "### D19. Engine inputs, schema contract, and pairing (#738)" in adr
+    assert "Lifecycle dual run" in adr
+    assert "x-stability-level" in adr
+    assert "x-sunset" in adr
+    assert "Schema contract" in adr
+    assert "jsonSchemaDialect" in adr
+    assert "Engine pairing" in adr
+    assert "Path templates ignore parameter names" in adr
+    assert "ambiguous" in adr

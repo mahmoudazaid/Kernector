@@ -559,6 +559,52 @@ the generated covered set and from the generated unreported set is an
 unknown path and is checked before `non_breaking` (D8 fail-closed).
 INFO-only never uses fingerprint equality as an additional gate.
 
+Engine-input preparation and element pairing that feed this order are D19.
+A D19 coverage miss or opaque mismatch is `unknown` + `unconfirmed_change`
+unless a higher-precedence rule already classified the result.
+
+### D19. Engine inputs, schema contract, and pairing (#738)
+
+These production rules change what the engine is given and when a silent
+engine result must stay `unknown`. Opaque, coverage, and stored revision
+bytes still use the original normalized documents.
+
+**Lifecycle dual run.** oasdiff hides findings on `draft` / `alpha`
+operations and on deprecated elements removed after `x-sunset`. When either
+document contains a string `x-stability-level` or an `x-sunset` field, or
+either document cannot be parsed, the adapter runs the engine on the
+originals and again on copies. The copies drop every string
+`x-stability-level`. An expired `x-sunset` also drops `x-sunset` and
+`deprecated` on that object. Findings from both runs are unioned. A stopped
+run still contributes complete salvaged changelog objects. Second-run
+`…-reactivated` notes are dropped. A second-run deprecation note is dropped
+when it is a lifecycle artifact of the stripped copy rather than a new
+finding the original run could not see. Downgrades of stability remain
+visible on the original run.
+
+**Schema contract.** Comparison uses OpenAPI major.minor only; a patch bump
+does not change keyword meaning. An omitted OpenAPI 3.1 `jsonSchemaDialect`
+is the default base dialect
+`https://spec.openapis.org/oas/3.1/dialect/base`. A change in major.minor
+OpenAPI version, Swagger version, or effective dialect, or a document that
+cannot be parsed, is a coverage miss. The result is `unknown` unless a
+higher-precedence D18 rule already classified it.
+
+**Engine pairing.** Shared maps pair the way the pinned engine pairs them:
+
+- Path templates ignore parameter names (`/users/{id}` pairs with
+  `/users/{userId}`).
+- Path parameters pair by template position.
+- Header names ignore case.
+- Media types pair identical keys first, then keys that match after
+  dropping parameters such as `charset`. One leftover media type on each
+  side may pair; more than one leftover pair is ambiguous.
+
+Two keys on one side that collapse to the same identity, or leftover media
+types that cannot be paired uniquely, are ambiguous. Coverage treats that
+as a miss. Opaque comparison treats it as a mismatch. Either path is
+`unknown` unless a higher-precedence D18 rule already applied.
+
 ## Consequences
 
 - Domain gains a stdlib-only `contract_change` concern with fakeable ports.
@@ -586,6 +632,7 @@ INFO-only never uses fingerprint equality as an additional gate.
 - Implementing PR: [#740](https://github.com/mahmoudazaid/Kernector/pull/740)
 - Tests: `test/domain/contract_change/`,
   `test/architecture/test_contract_change_boundaries.py`,
+  `test/architecture/test_contract_change_ci.py`,
   `test/spikes/735_api_contract_change/`
 - Issues: [#735](https://github.com/mahmoudazaid/Kernector/issues/735),
   parent [#726](https://github.com/mahmoudazaid/Kernector/issues/726)
