@@ -9,10 +9,12 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
+from domain.contract_change.models import NormalizationFidelity
 from domain.contract_change.revisions import (
     ComparisonPairSelection,
     ContractRevision,
     ContractRevisionDraft,
+    ContractRevisionMetadata,
 )
 from infrastructure.catalog import _connection
 from infrastructure.catalog.errors import CatalogError
@@ -21,8 +23,10 @@ from infrastructure.contract_change.errors import ContractChangeStoreError
 from infrastructure.contract_change.sql_codec import (
     dumps_provenance,
     dumps_refs,
+    dumps_strings,
     loads_provenance,
     loads_refs,
+    loads_strings,
 )
 from infrastructure.contract_change.workspace_scope import require_workspace_uuid
 
@@ -44,7 +48,27 @@ class SqlContractRevisionStore:
 
     def ingest(self, draft: ContractRevisionDraft) -> ContractRevision:
         """Return the existing revision for the same fingerprint, or insert one."""
+        stored, _created = self.ingest_reporting(draft)
+        return stored
+
+    def ingest_reporting(
+        self, draft: ContractRevisionDraft
+    ) -> tuple[ContractRevision, bool]:
+        """Insert or return the existing fingerprint match.
+
+        Args:
+            draft (ContractRevisionDraft): Revision bytes and provenance.
+
+        Returns:
+            tuple[ContractRevision, bool]: Stored revision and whether this
+            call inserted the row. The flag is decided in the same transaction.
+
+        Raises:
+            ContractChangeStoreError: Persistence failed.
+        """
         fingerprint = draft.content_fingerprint
+        created = False
+        revision_id: str | None = None
         with self._connect() as connection:
             try:
                 connection.execute("BEGIN IMMEDIATE")
@@ -57,7 +81,7 @@ class SqlContractRevisionStore:
                 if existing is not None:
                     if draft.normalized_bytes is None:
                         connection.rollback()
-                        return existing
+                        return existing, False
                     version = draft.normalizer_version or "normalizer.v1"
                     attached = self._normalized_on(
                         connection, existing.revision_id, version
@@ -92,7 +116,7 @@ class SqlContractRevisionStore:
                                 ),
                             )
                         connection.commit()
-                        return self._require(existing.revision_id)
+                        return self._require(existing.revision_id), False
                     if attached != (
                         draft.normalized_bytes,
                         draft.normalized_fingerprint,
@@ -102,7 +126,7 @@ class SqlContractRevisionStore:
                             "normalized bytes already attached and differ"
                         )
                     connection.rollback()
-                    return existing
+                    return existing, False
                 revision_id = f"rev_{uuid.uuid4().hex}"
                 created_at = datetime.now(UTC).isoformat()
                 version = draft.normalizer_version
@@ -118,8 +142,10 @@ class SqlContractRevisionStore:
                     "INSERT INTO contract_revisions ("
                     "revision_id, workspace_uuid, project_id, contract_id, "
                     "content_fingerprint, original_bytes, referenced_documents_json, "
-                    "provenance_json, normalized_bytes, normalized_fingerprint, created_at"
-                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "provenance_json, normalized_bytes, normalized_fingerprint, created_at, "
+                    "media_hint, declared_format, normalized_format, openapi_version, "
+                    "fidelity, warnings_json, normalizer_version"
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (
                         revision_id,
                         self._workspace_uuid,
@@ -132,6 +158,13 @@ class SqlContractRevisionStore:
                         column_bytes,
                         column_fingerprint,
                         created_at,
+                        draft.media_hint,
+                        draft.declared_format,
+                        draft.normalized_format,
+                        draft.openapi_version,
+                        None if draft.fidelity is None else draft.fidelity.value,
+                        dumps_strings(draft.warnings) if draft.warnings else None,
+                        draft.normalizer_version,
                     ),
                 )
                 if draft.normalized_bytes is not None:
@@ -149,6 +182,7 @@ class SqlContractRevisionStore:
                         ),
                     )
                 connection.commit()
+                created = True
             except ContractChangeStoreError:
                 connection.rollback()
                 raise
@@ -161,7 +195,7 @@ class SqlContractRevisionStore:
                     content_fingerprint=fingerprint,
                 )
                 if raced is not None:
-                    return raced
+                    return raced, False
                 raise ContractChangeStoreError("could not ingest contract revision")
             except sqlite3.Error as error:
                 connection.rollback()
@@ -171,10 +205,12 @@ class SqlContractRevisionStore:
             except Exception:
                 connection.rollback()
                 raise
+        if revision_id is None:
+            raise ContractChangeStoreError("revision missing after ingest")
         stored = self.get(revision_id)
         if stored is None:
             raise ContractChangeStoreError("revision missing after ingest")
-        return stored
+        return stored, created
 
     def get(self, revision_id: str) -> ContractRevision | None:
         try:
@@ -209,6 +245,40 @@ class SqlContractRevisionStore:
             ) from error
         return tuple(_revision_from_row(row) for row in rows)
 
+    def list_history_metadata(
+        self, *, project_id: str, contract_id: str
+    ) -> tuple[ContractRevisionMetadata, ...]:
+        """Return oldest-first history without original or normalized bytes.
+
+        Args:
+            project_id (str): Project identity.
+            contract_id (str): Contract identity.
+
+        Returns:
+            tuple[ContractRevisionMetadata, ...]: Metadata rows, empty when none.
+
+        Raises:
+            ContractChangeStoreError: The history query failed.
+        """
+        try:
+            with self._connect() as connection:
+                rows = connection.execute(
+                    "SELECT revision_id, workspace_uuid, project_id, contract_id, "
+                    "content_fingerprint, provenance_json, created_at, "
+                    "normalized_fingerprint, media_hint, declared_format, "
+                    "normalized_format, openapi_version, fidelity, warnings_json, "
+                    "normalizer_version "
+                    "FROM contract_revisions "
+                    "WHERE workspace_uuid = ? AND project_id = ? AND contract_id = ? "
+                    "ORDER BY created_at ASC, revision_id ASC",
+                    (self._workspace_uuid, project_id, contract_id),
+                ).fetchall()
+        except sqlite3.Error as error:
+            raise ContractChangeStoreError(
+                f"could not read revisions at {self._path}"
+            ) from error
+        return tuple(_metadata_from_row(row) for row in rows)
+
     def select_pair(
         self,
         *,
@@ -217,6 +287,10 @@ class SqlContractRevisionStore:
         baseline_revision_id: str,
         candidate_revision_id: str,
     ) -> ComparisonPairSelection:
+        if baseline_revision_id == candidate_revision_id:
+            raise ContractChangeStoreError(
+                "baseline_revision_id and candidate_revision_id must differ"
+            )
         baseline = self.get(baseline_revision_id)
         candidate = self.get(candidate_revision_id)
         if (
@@ -443,9 +517,20 @@ class SqlContractRevisionStore:
             connection.close()
 
 
+def _optional_text(row: sqlite3.Row, name: str) -> str | None:
+    if name not in row.keys():
+        return None
+    value = row[name]
+    if value is None:
+        return None
+    return str(value)
+
+
 def _revision_from_row(row: sqlite3.Row) -> ContractRevision:
     normalized = row["normalized_bytes"]
     normalized_fingerprint = row["normalized_fingerprint"]
+    warnings_raw = _optional_text(row, "warnings_json")
+    fidelity_raw = _optional_text(row, "fidelity")
     return ContractRevision(
         revision_id=str(row["revision_id"]),
         workspace_id=str(row["workspace_uuid"]),
@@ -460,4 +545,33 @@ def _revision_from_row(row: sqlite3.Row) -> ContractRevision:
         normalized_fingerprint=(
             None if normalized_fingerprint is None else str(normalized_fingerprint)
         ),
+        media_hint=_optional_text(row, "media_hint"),  # type: ignore[arg-type]
+        declared_format=_optional_text(row, "declared_format"),  # type: ignore[arg-type]
+        normalized_format=_optional_text(row, "normalized_format"),  # type: ignore[arg-type]
+        openapi_version=_optional_text(row, "openapi_version"),
+        fidelity=None if fidelity_raw is None else NormalizationFidelity(fidelity_raw),
+        warnings=() if warnings_raw is None else loads_strings(warnings_raw),
+        normalizer_version=_optional_text(row, "normalizer_version"),
+    )
+
+
+def _metadata_from_row(row: sqlite3.Row) -> ContractRevisionMetadata:
+    warnings_raw = _optional_text(row, "warnings_json")
+    fidelity_raw = _optional_text(row, "fidelity")
+    return ContractRevisionMetadata(
+        revision_id=str(row["revision_id"]),
+        workspace_id=str(row["workspace_uuid"]),
+        project_id=str(row["project_id"]),
+        contract_id=str(row["contract_id"]),
+        content_fingerprint=str(row["content_fingerprint"]),
+        provenance=loads_provenance(str(row["provenance_json"])),
+        created_at=datetime.fromisoformat(str(row["created_at"])),
+        normalized_fingerprint=_optional_text(row, "normalized_fingerprint"),
+        media_hint=_optional_text(row, "media_hint"),  # type: ignore[arg-type]
+        declared_format=_optional_text(row, "declared_format"),  # type: ignore[arg-type]
+        normalized_format=_optional_text(row, "normalized_format"),  # type: ignore[arg-type]
+        openapi_version=_optional_text(row, "openapi_version"),
+        fidelity=None if fidelity_raw is None else NormalizationFidelity(fidelity_raw),
+        warnings=() if warnings_raw is None else loads_strings(warnings_raw),
+        normalizer_version=_optional_text(row, "normalizer_version"),
     )

@@ -202,9 +202,12 @@ def test_cross_workspace_evidence_is_invisible(tmp_path: Path) -> None:
     )
 
 
-def test_legacy_workspace_slug_is_rejected(tmp_path: Path) -> None:
+@pytest.mark.parametrize("workspace_key", ["ws-a", "local"])
+def test_legacy_workspace_slug_is_rejected(
+    tmp_path: Path, workspace_key: str
+) -> None:
     with pytest.raises(ContractChangeStoreError, match="workspace_uuid"):
-        SqlChangeEvidenceStore(tmp_path / "cc.sqlite", "ws-a")
+        SqlChangeEvidenceStore(tmp_path / "cc.sqlite", workspace_key)
 
 
 def test_evidence_reads_wrap_sqlite_errors(tmp_path: Path) -> None:

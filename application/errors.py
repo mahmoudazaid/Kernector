@@ -20,6 +20,14 @@ class ObservationIntegrityError(ApplicationValidationError):
     """
 
 
+class ContractRevisionNotFoundError(ApplicationValidationError):
+    """A contract revision, project, or selection was missing or out of scope.
+
+    The message stays generic so callers cannot distinguish isolation
+    denials from missing rows.
+    """
+
+
 class InputRejectedError(ApplicationValidationError):
     """Caller-supplied input was refused at a use-case boundary.
 

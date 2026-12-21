@@ -7,13 +7,22 @@ from pathlib import Path
 
 from application.contract_change.compare import CompareAndPersistContractChange
 from application.contract_change.read import ReadContractChangeEvidence
+from application.contract_change.revisions import (
+    GetContractRevision,
+    GetContractRevisionSelection,
+    IngestContractRevision,
+    ListContractRevisions,
+    SelectContractRevisionPair,
+)
 from composition.auth.authorization import load_role_assignments
 from composition.contract_change.authorizer import (
     AssignmentsFor,
     ProjectPermissionAuthorizer,
 )
+from composition.project.container import build_project_store
 from domain.auth.authorization import AuthorizationPolicy, RoleAssignments
 from domain.project.access import ProjectAccessCaller, ProjectAccessPolicy
+from infrastructure.config import Settings
 from infrastructure.contract_change.oasdiff_change_source import OasdiffContractChangeSource
 from infrastructure.contract_change.profile import PRODUCTION_PROFILE
 from infrastructure.contract_change.runner import OfflineOasdiffRunner
@@ -21,6 +30,7 @@ from infrastructure.contract_change.spec_normalizer import OfflineSpecificationN
 from infrastructure.contract_change.sql_evidence_store import SqlChangeEvidenceStore
 from infrastructure.contract_change.sql_revision_store import SqlContractRevisionStore
 from infrastructure.contract_change.workspace_scope import require_workspace_uuid
+from infrastructure.project.sql_store import SqlProjectStore
 
 
 def build_specification_normalizer() -> OfflineSpecificationNormalizer:
@@ -91,4 +101,88 @@ def build_contract_change_services(
         evidence=evidence,
         compare=compare,
         reader=reader,
+    )
+
+
+class _SqlProjectPresence:
+    """Trusted-workspace project existence via the project store."""
+
+    def __init__(self, store: SqlProjectStore) -> None:
+        self._store = store
+
+    def exists(self, project_id: str) -> bool:
+        """Return whether *project_id* exists in the bound workspace.
+
+        Args:
+            project_id (str): Project identity.
+
+        Returns:
+            bool: ``True`` when the project row is present.
+        """
+        with self._store.read() as tx:
+            return tx.projects.get(project_id) is not None
+
+
+@dataclass(frozen=True, slots=True)
+class ContractRevisionUseCases:
+    """Wired ingest, history, and pair-selection use cases (#737)."""
+
+    ingest: IngestContractRevision
+    list_revisions: ListContractRevisions
+    get_revision: GetContractRevision
+    select_pair: SelectContractRevisionPair
+    get_selection: GetContractRevisionSelection
+
+
+def build_contract_revision_use_cases(
+    path: Path,
+    workspace_uuid: str,
+    *,
+    settings: Settings,
+    access_policy: ProjectAccessPolicy,
+    authz_policy: AuthorizationPolicy,
+    assignments_for: AssignmentsFor,
+) -> ContractRevisionUseCases:
+    """Bind revision use cases to one trusted workspace UUID and SQLite file.
+
+    Args:
+        path (Path): Caller-supplied contract-change SQLite path.
+        workspace_uuid (str): Trusted caller workspace UUID.
+        settings (Settings): Runtime settings used to open the project store.
+        access_policy (ProjectAccessPolicy): Project isolation policy.
+        authz_policy (AuthorizationPolicy): Catalog RBAC policy.
+        assignments_for (AssignmentsFor): Role assignments for a caller.
+
+    Returns:
+        ContractRevisionUseCases: Workspace-scoped revision use cases.
+
+    Raises:
+        ContractChangeStoreError: ``workspace_uuid`` is not a valid UUID.
+        ConfigurationError: Catalog SQL path is blank.
+    """
+    bound = require_workspace_uuid(workspace_uuid)
+    revisions = SqlContractRevisionStore(path, bound)
+    projects = _SqlProjectPresence(
+        build_project_store(settings, workspace_id=bound)
+    )
+    authorizer = ProjectPermissionAuthorizer(
+        workspace_id=bound,
+        access_policy=access_policy,
+        authz_policy=authz_policy,
+        assignments_for=assignments_for,
+    )
+    shared = {
+        "workspace_id": bound,
+        "revisions": revisions,
+        "projects": projects,
+        "authorizer": authorizer,
+    }
+    return ContractRevisionUseCases(
+        ingest=IngestContractRevision(
+            **shared, normalizer=OfflineSpecificationNormalizer()
+        ),
+        list_revisions=ListContractRevisions(**shared),
+        get_revision=GetContractRevision(**shared),
+        select_pair=SelectContractRevisionPair(**shared),
+        get_selection=GetContractRevisionSelection(**shared),
     )

@@ -16,6 +16,7 @@ from domain.contract_change.revisions import (
     ComparisonProfileMetadata,
     ContractRevision,
     ContractRevisionDraft,
+    ContractRevisionMetadata,
     EvidenceReadResult,
     StoredChangeEvidence,
 )
@@ -90,6 +91,16 @@ class ContractRevisionStore(Protocol):
         """Insert a revision or return the existing row for the same fingerprint."""
         ...
 
+    def ingest_reporting(
+        self, draft: ContractRevisionDraft
+    ) -> tuple[ContractRevision, bool]:
+        """Insert or return the existing fingerprint match.
+
+        The boolean is decided inside the store transaction: ``True`` only when
+        this call inserted the revision row.
+        """
+        ...
+
     def get(self, revision_id: str) -> ContractRevision | None:
         """Return the revision in this workspace, or ``None``."""
         ...
@@ -98,6 +109,12 @@ class ContractRevisionStore(Protocol):
         self, *, project_id: str, contract_id: str
     ) -> tuple[ContractRevision, ...]:
         """Return revisions for one contract, oldest first."""
+        ...
+
+    def list_history_metadata(
+        self, *, project_id: str, contract_id: str
+    ) -> tuple[ContractRevisionMetadata, ...]:
+        """Return oldest-first history without payload bytes."""
         ...
 
     def select_pair(

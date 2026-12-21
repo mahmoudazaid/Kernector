@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
 
-from domain.contract_change.models import ContractDocumentProvenance
+from domain.contract_change.models import (
+    ContractDocumentProvenance,
+    NormalizationFidelity,
+)
 from domain.contract_change.revisions import ContractRevisionDraft
+from domain.knowledge import SourceReference
 from infrastructure.contract_change.errors import ContractChangeStoreError
 from infrastructure.contract_change.sql_revision_store import SqlContractRevisionStore
 
@@ -75,9 +80,110 @@ def test_cross_contract_pair_is_rejected(tmp_path: Path) -> None:
         )
 
 
-def test_legacy_workspace_slug_is_rejected(tmp_path: Path) -> None:
+@pytest.mark.parametrize("workspace_key", ["ws-a", "local"])
+def test_legacy_workspace_slug_is_rejected(
+    tmp_path: Path, workspace_key: str
+) -> None:
     with pytest.raises(ContractChangeStoreError, match="workspace_uuid"):
-        SqlContractRevisionStore(tmp_path / "cc.sqlite", "ws-a")
+        SqlContractRevisionStore(tmp_path / "cc.sqlite", workspace_key)
+
+
+def test_blank_workspace_key_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(ContractChangeStoreError, match="workspace"):
+        SqlContractRevisionStore(tmp_path / "cc.sqlite", "  ")
+
+
+def test_persist_original_and_normalized_success_metadata(tmp_path: Path) -> None:
+    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
+    raw = b'{"openapi":"3.0.3","info":{"title":"t","version":"1"},"paths":{}}'
+    stored = store.ingest(
+        ContractRevisionDraft(
+            project_id="proj",
+            contract_id="api",
+            original_bytes=raw,
+            provenance=ContractDocumentProvenance(
+                source_kind="upload",
+                locator="spec.json",
+                source_reference=SourceReference(
+                    source_id="spec.json", source_type="upload"
+                ),
+            ),
+            normalized_bytes=raw + b"\n",
+            normalized_fingerprint="fp-norm",
+            normalizer_version="normalizer.v1",
+            media_hint="json",
+            declared_format="openapi_3_0",
+            normalized_format="openapi_3_0",
+            openapi_version="3.0.3",
+            fidelity=NormalizationFidelity.EXACT,
+            warnings=(),
+        )
+    )
+    loaded = store.get(stored.revision_id)
+    assert loaded is not None
+    assert loaded.original_bytes == raw
+    assert loaded.normalized_bytes == raw + b"\n"
+    assert loaded.normalized_format == "openapi_3_0"
+    assert loaded.openapi_version == "3.0.3"
+    assert loaded.fidelity is NormalizationFidelity.EXACT
+    assert loaded.warnings == ()
+    assert loaded.normalizer_version == "normalizer.v1"
+    assert loaded.media_hint == "json"
+    assert loaded.declared_format == "openapi_3_0"
+
+
+def test_idempotent_ingest_keeps_first_provenance(tmp_path: Path) -> None:
+    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
+    raw = b'{"openapi":"3.0.3","info":{"title":"t","version":"1"},"paths":{}}'
+    first = store.ingest(
+        ContractRevisionDraft(
+            project_id="proj",
+            contract_id="api",
+            original_bytes=raw,
+            provenance=ContractDocumentProvenance(
+                source_kind="upload",
+                locator="first.json",
+                source_reference=SourceReference(
+                    source_id="first.json", source_type="upload"
+                ),
+            ),
+        )
+    )
+    again = store.ingest(
+        ContractRevisionDraft(
+            project_id="proj",
+            contract_id="api",
+            original_bytes=raw,
+            provenance=ContractDocumentProvenance(
+                source_kind="upload",
+                locator="second.json",
+                source_reference=SourceReference(
+                    source_id="second.json", source_type="upload"
+                ),
+            ),
+        )
+    )
+    assert again.revision_id == first.revision_id
+    assert again.provenance.locator == "first.json"
+    assert again.provenance.source_reference is not None
+    assert again.provenance.source_reference.source_id == "first.json"
+
+
+def test_unset_selection_is_none(tmp_path: Path) -> None:
+    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
+    assert store.get_selection(project_id="proj", contract_id="api") is None
+
+
+def test_identical_revision_ids_are_rejected(tmp_path: Path) -> None:
+    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
+    stored = store.ingest(_draft(b"one"))
+    with pytest.raises(ContractChangeStoreError, match="differ"):
+        store.select_pair(
+            project_id="proj",
+            contract_id="api",
+            baseline_revision_id=stored.revision_id,
+            candidate_revision_id=stored.revision_id,
+        )
 
 
 def test_attach_normalized_is_write_once(tmp_path: Path) -> None:
@@ -227,5 +333,50 @@ def test_revision_reads_wrap_sqlite_errors(tmp_path: Path) -> None:
     with pytest.raises(ContractChangeStoreError, match="could not read"):
         store.list_history(project_id="proj", contract_id="api")
     with pytest.raises(ContractChangeStoreError, match="could not read"):
+        store.list_history_metadata(project_id="proj", contract_id="api")
+    with pytest.raises(ContractChangeStoreError, match="could not read"):
         store.get_selection(project_id="proj", contract_id="api")
+
+
+def test_ingest_reporting_created_flag_is_transactional(tmp_path: Path) -> None:
+    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
+    raw = b'{"openapi":"3.0.3","info":{"title":"t","version":"1"},"paths":{}}'
+    first, created = store.ingest_reporting(_draft(raw))
+    again, created_again = store.ingest_reporting(_draft(raw))
+    assert created is True
+    assert created_again is False
+    assert again.revision_id == first.revision_id
+
+
+def test_concurrent_identical_ingest_reports_one_create(tmp_path: Path) -> None:
+    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
+    raw = b'{"openapi":"3.0.3","info":{"title":"t","version":"1"},"paths":{}}'
+    barrier = threading.Barrier(2)
+    created_flags: list[bool] = []
+    lock = threading.Lock()
+
+    def worker() -> None:
+        barrier.wait()
+        _stored, created = store.ingest_reporting(_draft(raw))
+        with lock:
+            created_flags.append(created)
+
+    threads = [threading.Thread(target=worker) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert created_flags.count(True) == 1
+    assert created_flags.count(False) == 1
+    history = store.list_history(project_id="proj", contract_id="api")
+    assert len(history) == 1
+
+
+def test_list_history_metadata_omits_payload_bytes(tmp_path: Path) -> None:
+    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
+    stored = store.ingest(_draft(b'{"openapi":"3.0.3"}'))
+    listed = store.list_history_metadata(project_id="proj", contract_id="api")
+    assert [item.revision_id for item in listed] == [stored.revision_id]
+    assert listed[0].content_fingerprint == stored.content_fingerprint
+    assert not hasattr(listed[0], "original_bytes")
 
