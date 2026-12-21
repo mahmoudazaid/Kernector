@@ -26,12 +26,6 @@ matrix `opaque_unreported.v1`).
 and normalizer version so a later normalizer profile can compare existing
 revisions without overwriting an earlier version.
 
-**D12 amendment (#737)** — 2026-12-21. Completes revision persistence for
-[#737](https://github.com/mahmoudazaid/Kernector/issues/737): trusted-workspace
-bind, provenance, lossless success payload, append-only history, explicit pair
-selection, HTTP paths, RBAC, and the dedicated SQLite path. D13–D18 are
-unchanged.
-
 **Gate B** — explicit owner approval on **2026-12-17**, after verification that
 all non-waivable PoC acceptance gates passed on the recorded evidence from
 [#735](https://github.com/mahmoudazaid/Kernector/issues/735) /
@@ -480,64 +474,6 @@ row. A different fingerprint appends history.
 (proposed) revision id. Direction is baseline → candidate. Swapping the ids
 is a different comparison.
 
-The following rules complete #737 persistence and the HTTP surface. They do
-not reopen D13–D18.
-
-1. **Workspace bind.** `ContractRevisionStore` and `ChangeEvidenceStore` are
-   constructed with one trusted caller workspace key and never accept a
-   client-supplied workspace override. The key is persisted in a column named
-   `workspace_uuid`. Until the ADR 0006 cutover finishes, that trusted key may
-   still be a legacy workspace id such as `local`. New modules do not import
-   retired `require_workspace_id` validators and do not require UUID workspace
-   keys in this story. Both stores share
-   `infrastructure/contract_change/workspace_scope.py`, which is not on the
-   shrink-only `require_workspace_id` allowlist. At the ADR 0006 Decision 10
-   cutover, [#594](https://github.com/mahmoudazaid/Kernector/issues/594) remaps
-   `data/contract_change/revisions.sqlite` using the same canonical manifest
-   as the other SQLite stores. The five workspace-keyed tables are
-   `contract_revisions`, `comparison_pair_selections`,
-   `contract_revision_normalized`, `change_evidence`, and
-   `change_evidence_items`. [#596](https://github.com/mahmoudazaid/Kernector/issues/596)
-   binds the trusted context to the remapped UUID after that remap. There is
-   no dual-read of legacy keys after cutover.
-2. **Identity.** Uniqueness is
-   `(workspace_uuid, project_id, contract_id, content_fingerprint)`.
-   Caller-supplied `contract_id` matches `[A-Za-z0-9_-]{1,64}`. The store
-   assigns an opaque `revision_id`. Source is required provenance
-   (`source_type` + `source_id`, `source_kind=upload`, server `captured_at`,
-   optional locator) and is not part of the unique key. The first provenance
-   wins. Fingerprints reuse `fingerprint_contract_document`.
-3. **Payload.** Persist the original bytes, companions, and one lossless
-   `NormalizationSuccess` payload: normalized bytes, format, `openapi_version`,
-   fidelity, warnings, and `normalizer_version=normalizer.v1`. Normalization
-   failure persists nothing. Ingest requires an existing project in the trusted
-   workspace.
-4. **Idempotency and history.** History is append-only. There is no silent
-   overwrite and no delete in this story. The same uniqueness identity returns
-   the existing revision. A new fingerprint appends history. List order is
-   oldest first.
-5. **Pair selection.** One stored baseline (current) → candidate (proposed)
-   pair exists per workspace/project/contract. Callers name two distinct
-   existing revision ids of that contract. Identical or mismatched ids are
-   rejected. There is no newest-revision fallback. Selection is the handoff
-   for #738; this story does not compare.
-6. **Isolation and surfaces.** Cross-workspace reads are not found. HTTP:
-   `POST/GET /api/v1/projects/{project_id}/contracts/{contract_id}/revisions`,
-   `GET .../revisions/{revision_id}`, `PUT/GET .../selection`. Ingest and
-   select require `ProjectAccessPolicy.can_read` plus `project.write`. Get,
-   list, and selection read require `can_read` plus `project.read`. Denial is
-   a sanitized 404 with the existing `project.deny` audit only. Ingest
-   counts the primary file and every companion against one shared
-   `max_upload_bytes` budget while the parts are read, including when the
-   request has no `Content-Length`. The request may contain at most 64
-   files, counting the primary and companions together. Dedicated
-   SQLite path: `CONTRACT_CHANGE_SQL_PATH`, default
-   `data/contract_change/revisions.sqlite` (Compose
-   `/data/contract_change/revisions.sqlite`). MCP, CLI, and Next.js UI stay
-   deferred. No external transmission.
-7. **Enforcement.** Store tests on real SQLite, application use-case tests,
-   HTTP/RBAC tests, architecture boundary tests, and `npm run api:check`.
-
 ### D13. Comparison profile, retry, and explicit selection (#738)
 
 Idempotency key:
@@ -697,10 +633,6 @@ as a miss. Opaque comparison treats it as a mismatch. Either path is
 - Tests: `test/domain/contract_change/`,
   `test/architecture/test_contract_change_boundaries.py`,
   `test/architecture/test_contract_change_ci.py`,
-  `test/spikes/735_api_contract_change/`,
-  `test/infrastructure/contract_change/test_revision_store.py`,
-  `test/application/contract_change/test_revision_use_cases.py`,
-  `test/presentation/http/test_contract_revisions_http.py`
+  `test/spikes/735_api_contract_change/`
 - Issues: [#735](https://github.com/mahmoudazaid/Kernector/issues/735),
-  [#737](https://github.com/mahmoudazaid/Kernector/issues/737),
   parent [#726](https://github.com/mahmoudazaid/Kernector/issues/726)

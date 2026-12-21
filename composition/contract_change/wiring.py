@@ -14,7 +14,6 @@ from application.contract_change.revisions import (
     ListContractRevisions,
     SelectContractRevisionPair,
 )
-from application.errors import ConfigurationError
 from composition.auth.authorization import load_role_assignments
 from composition.contract_change.authorizer import (
     AssignmentsFor,
@@ -136,18 +135,20 @@ class ContractRevisionUseCases:
 
 
 def build_contract_revision_use_cases(
-    settings: Settings,
+    path: Path,
+    workspace_uuid: str,
     *,
-    workspace_id: str,
+    settings: Settings,
     access_policy: ProjectAccessPolicy,
     authz_policy: AuthorizationPolicy,
     assignments_for: AssignmentsFor,
 ) -> ContractRevisionUseCases:
-    """Bind revision use cases to one trusted workspace.
+    """Bind revision use cases to one trusted workspace UUID and SQLite file.
 
     Args:
-        settings (Settings): Runtime settings with the contract-change SQL path.
-        workspace_id (str): Trusted caller workspace key.
+        path (Path): Caller-supplied contract-change SQLite path.
+        workspace_uuid (str): Trusted caller workspace UUID.
+        settings (Settings): Runtime settings used to open the project store.
         access_policy (ProjectAccessPolicy): Project isolation policy.
         authz_policy (AuthorizationPolicy): Catalog RBAC policy.
         assignments_for (AssignmentsFor): Role assignments for a caller.
@@ -156,16 +157,13 @@ def build_contract_revision_use_cases(
         ContractRevisionUseCases: Workspace-scoped revision use cases.
 
     Raises:
+        ContractChangeStoreError: ``workspace_uuid`` is not a valid UUID.
         ConfigurationError: Catalog SQL path is blank.
-        ValueError: Workspace key is empty.
     """
-    bound = require_workspace_uuid(workspace_id)
-    path = settings.contract_change_sql_path
-    if path is None:
-        raise ConfigurationError("CONTRACT_CHANGE_SQL_PATH is blank")
+    bound = require_workspace_uuid(workspace_uuid)
     revisions = SqlContractRevisionStore(path, bound)
     projects = _SqlProjectPresence(
-        build_project_store(settings, workspace_id=workspace_id)
+        build_project_store(settings, workspace_id=bound)
     )
     authorizer = ProjectPermissionAuthorizer(
         workspace_id=bound,

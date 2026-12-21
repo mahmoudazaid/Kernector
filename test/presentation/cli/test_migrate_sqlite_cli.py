@@ -14,7 +14,6 @@ def test_cli_prints_ok_and_returns_zero(tmp_path: Path) -> None:
         auth_path=tmp_path / "auth.sqlite",
         workspace_store_path=tmp_path / "workspace.sqlite",
         feedback_path=tmp_path / "feedback.sqlite",
-        contract_change_path=tmp_path / "revisions.sqlite",
         backups=(),
     )
 

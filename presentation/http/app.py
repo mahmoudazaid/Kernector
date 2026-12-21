@@ -37,7 +37,6 @@ from presentation.http.routes import system_jira as system_jira_routes
 from presentation.http.routes import rbac as rbac_routes
 from presentation.http.routes import auth as auth_routes
 from presentation.http.routes import chat as chat_routes
-from presentation.http.routes import contract_revisions as contract_revisions_routes
 from presentation.http.routes import documents as documents_routes
 from presentation.http.routes import feedback as feedback_routes
 from presentation.http.routes import github as github_routes
@@ -127,14 +126,13 @@ def create_app(*, cors_origins: Sequence[str] | None = None) -> FastAPI:
     ) -> Response:
         """Reject oversized document uploads before multipart buffering."""
         path = request.url.path
-        is_document_upload = request.method in _DOCUMENT_UPLOAD_METHODS and (
-            path == _DOCUMENT_UPLOAD_PREFIX
-            or path.startswith(f"{_DOCUMENT_UPLOAD_PREFIX}/")
-        )
-        is_revision_upload = request.method == "POST" and path.endswith(
-            "/revisions"
-        ) and path.startswith("/api/v1/projects/")
-        if is_document_upload or is_revision_upload:
+        if (
+            request.method in _DOCUMENT_UPLOAD_METHODS
+            and (
+                path == _DOCUMENT_UPLOAD_PREFIX
+                or path.startswith(f"{_DOCUMENT_UPLOAD_PREFIX}/")
+            )
+        ):
             raw = request.headers.get("content-length")
             if raw is not None:
                 try:
@@ -331,7 +329,6 @@ def create_app(*, cors_origins: Sequence[str] | None = None) -> FastAPI:
     app.include_router(jira_routes.router)
     app.include_router(test_design_routes.router)
     app.include_router(projects_routes.router)
-    app.include_router(contract_revisions_routes.router)
     app.include_router(system_ai_routes.router)
     app.include_router(system_jira_routes.router)
     app.include_router(rbac_routes.system_router)

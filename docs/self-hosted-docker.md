@@ -112,7 +112,6 @@ Named volume `kernector-data` → `/data`:
 | `/data/catalog/workspace_store.sqlite` | Versioned workspace records |
 | `/data/catalog/response_feedback.sqlite` | Response feedback |
 | `/data/auth/auth.sqlite` | Users, sessions, preferences, memberships |
-| `/data/contract_change/revisions.sqlite` | Workspace-scoped API contract revisions |
 | `/data/chroma` | Vector store |
 | `/data/uploads` | Uploaded document blobs |
 | `/data/knowledge` | Optional corpus file |

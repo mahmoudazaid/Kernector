@@ -1699,51 +1699,6 @@ AuthorizationPolicyDep = Annotated[object, Depends(get_authorization_policy)]
 RoleAssignmentsDep = Annotated[object, Depends(get_role_assignments)]
 
 
-_contract_revision_use_cases: dict[str, object] = {}
-
-
-def _contract_revision_use_cases_cached(workspace_id: str | None = None):
-    """Clear or return cached revision use cases (tests pass None to clear)."""
-    if workspace_id is None:
-        _contract_revision_use_cases.clear()
-        return None
-    cached = _contract_revision_use_cases.get(workspace_id)
-    if cached is None:
-        from composition.auth.authorization import (
-            build_authorization_policy,
-            load_role_assignments,
-        )
-        from composition.contract_change.wiring import (
-            build_contract_revision_use_cases,
-        )
-
-        settings = get_settings()
-        auth_store = build_auth_store(settings)
-
-        def _assignments_for(caller):
-            return load_role_assignments(auth_store, caller.principal.user_id)
-
-        cached = build_contract_revision_use_cases(
-            settings,
-            workspace_id=workspace_id,
-            access_policy=_project_access_policy_cached(workspace_id),
-            authz_policy=build_authorization_policy(),
-            assignments_for=_assignments_for,
-        )
-        _contract_revision_use_cases[workspace_id] = cached
-    return cached
-
-
-def get_contract_revision_use_cases(caller: TrustedCallerDep):
-    """Revision use cases bound to the trusted caller workspace (#737)."""
-    return _contract_revision_use_cases_cached(caller.workspace_id)
-
-
-ContractRevisionUseCasesDep = Annotated[
-    object, Depends(get_contract_revision_use_cases)
-]
-
-
 _list_artifact_relationships: dict[str, object] = {}
 
 

@@ -9,7 +9,6 @@ from pydantic import BaseModel
 from application.errors import (
     ApplicationValidationError,
     ConfigurationError,
-    ContractRevisionNotFoundError,
     GitHubNotConnectedError,
     GitHubReauthorizationRequiredError,
     GitHubSelectionRequiredError,
@@ -481,15 +480,6 @@ def problem_from_exception(
                 )
                 for candidate in exc.candidates
             ],
-        )
-    if isinstance(exc, ContractRevisionNotFoundError):
-        return _problem(
-            code="not_found",
-            title="Not found",
-            status=404,
-            detail="The requested resource was not found.",
-            instance=instance,
-            request_id=request_id,
         )
     if isinstance(exc, InputRejectedError):
         return _problem(

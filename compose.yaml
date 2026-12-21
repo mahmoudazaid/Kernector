@@ -21,7 +21,6 @@ x-data-env: &data-env
   DOCUMENT_CATALOG_SQL_PATH: /data/catalog/catalog.sqlite
   DOCUMENT_CATALOG_WORKSPACE_ID: ${DOCUMENT_CATALOG_WORKSPACE_ID:-local}
   AUTH_SQL_PATH: /data/auth/auth.sqlite
-  CONTRACT_CHANGE_SQL_PATH: /data/contract_change/revisions.sqlite
   CHROMA_PERSIST_PATH: /data/chroma
   DOCUMENT_UPLOAD_BLOB_PATH: /data/uploads
   KNOWLEDGE_CORPUS_PATH: /data/knowledge/documents.json

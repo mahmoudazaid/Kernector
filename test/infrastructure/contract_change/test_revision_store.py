@@ -80,11 +80,12 @@ def test_cross_contract_pair_is_rejected(tmp_path: Path) -> None:
         )
 
 
-def test_legacy_workspace_slug_is_accepted(tmp_path: Path) -> None:
-    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", "ws-a")
-    stored = store.ingest(_draft(b"legacy-key"))
-    assert stored.workspace_id == "ws-a"
-    assert store.get(stored.revision_id) is not None
+@pytest.mark.parametrize("workspace_key", ["ws-a", "local"])
+def test_legacy_workspace_slug_is_rejected(
+    tmp_path: Path, workspace_key: str
+) -> None:
+    with pytest.raises(ContractChangeStoreError, match="workspace_uuid"):
+        SqlContractRevisionStore(tmp_path / "cc.sqlite", workspace_key)
 
 
 def test_blank_workspace_key_is_rejected(tmp_path: Path) -> None:

@@ -40,20 +40,33 @@ def test_adr_0021_records_engine_input_and_pairing_rules() -> None:
     assert "ambiguous" in adr
 
 
-def test_adr_0021_records_d12_revision_persistence_http() -> None:
+def test_adr_0021_records_accepted_d12_identity() -> None:
     adr = (REPO_ROOT / "docs/adr/0021-api-contract-change-detection.md").read_text(
         encoding="utf-8"
     )
     assert "### D12. Revision identity and idempotency (#737)" in adr
-    assert "CONTRACT_CHANGE_SQL_PATH" in adr
-    assert "/api/v1/projects/{project_id}/contracts/{contract_id}/revisions" in adr
-    assert "test/presentation/http/test_contract_revisions_http.py" in adr
-    assert "#594" in adr
-    assert "contract_revisions" in adr
-    assert "comparison_pair_selections" in adr
-    assert "contract_revision_normalized" in adr
-    assert "change_evidence_items" in adr
-    assert "one shared" in adr
-    assert "`max_upload_bytes` budget" in adr
-    assert "at most 64" in adr
-    assert "no `Content-Length`" in adr
+    assert "D12 amendment" not in adr
+    assert "CONTRACT_CHANGE_SQL_PATH" not in adr
+    assert "/api/v1/projects/{project_id}/contracts/{contract_id}/revisions" not in adr
+    assert "test/presentation/http/test_contract_revisions_http.py" not in adr
+    d12 = adr.split("### D12. Revision identity and idempotency (#737)", 1)[1]
+    d12 = d12.split("### D13.", 1)[0]
+    assert "ComparisonPairSelection" in d12
+    assert "idempotent" in d12
+
+
+def test_revision_http_and_settings_path_are_deferred() -> None:
+    routes = REPO_ROOT / "presentation/http/routes/contract_revisions.py"
+    http_tests = REPO_ROOT / "test/presentation/http/test_contract_revisions_http.py"
+    assert not routes.exists()
+    assert not http_tests.exists()
+    config = (REPO_ROOT / "infrastructure/config.py").read_text(encoding="utf-8")
+    assert "contract_change_sql_path" not in config
+    assert "CONTRACT_CHANGE_SQL_PATH" not in config
+    env_example = (REPO_ROOT / ".env.example").read_text(encoding="utf-8")
+    assert "CONTRACT_CHANGE_SQL_PATH" not in env_example
+    compose = (REPO_ROOT / "compose.yaml").read_text(encoding="utf-8")
+    assert "CONTRACT_CHANGE_SQL_PATH" not in compose
+    spec = (REPO_ROOT / "web/openapi/openapi.json").read_text(encoding="utf-8")
+    assert "/contracts/{contract_id}/revisions" not in spec
+    assert "/contracts/{contract_id}/selection" not in spec

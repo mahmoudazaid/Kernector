@@ -85,10 +85,6 @@ def _isolate_settings_from_dotenv(
     monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(catalog_path))
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "test-workspace")
     monkeypatch.setenv("DOCUMENT_UPLOAD_BLOB_PATH", str(tmp_path / "upload-blobs"))
-    monkeypatch.setenv(
-        "CONTRACT_CHANGE_SQL_PATH",
-        str(tmp_path / "contract_change" / "revisions.sqlite"),
-    )
     # Stale leftover until S3 ignores these; runtime no longer consults them (#531).
     monkeypatch.setenv("WORKSPACE_AI_ENV_FALLBACK", "1")
     monkeypatch.setenv(

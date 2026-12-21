@@ -23,8 +23,8 @@ class ObservationIntegrityError(ApplicationValidationError):
 class ContractRevisionNotFoundError(ApplicationValidationError):
     """A contract revision, project, or selection was missing or out of scope.
 
-    Presentation maps this type to a sanitized 404. The message stays generic
-    so callers cannot distinguish isolation denials from missing rows.
+    The message stays generic so callers cannot distinguish isolation
+    denials from missing rows.
     """
 
 

@@ -215,7 +215,8 @@ class IngestContractRevision:
             IngestContractRevisionResult: Stored revision and created flag.
 
         Raises:
-            InputRejectedError: Project missing, input invalid, or normalization failed.
+            ContractRevisionNotFoundError: Project missing or caller is denied.
+            InputRejectedError: Input invalid or normalization failed.
         """
         project_id, contract_id = self._access.require(
             project_id=request.project_id,
@@ -340,7 +341,7 @@ class GetContractRevision:
             ContractRevision: The stored revision.
 
         Raises:
-            InputRejectedError: The revision is missing or out of scope.
+            ContractRevisionNotFoundError: The revision is missing or out of scope.
         """
         project_id, contract_id = self._access.require(
             project_id=request.project_id,
@@ -451,7 +452,8 @@ class GetContractRevisionSelection:
             ComparisonPairSelection: The stored pair.
 
         Raises:
-            InputRejectedError: Selection is unset.
+            ContractRevisionNotFoundError: Selection is unset, the project is
+            missing, or the caller is denied.
         """
         project_id, contract_id = self._access.require(
             project_id=request.project_id,

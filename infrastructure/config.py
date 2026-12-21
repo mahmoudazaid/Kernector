@@ -624,12 +624,6 @@ class Settings:
     operation_progress_max_records: int = 1000
     operation_progress_retention_seconds: int = 900
     operation_progress_stale_running_seconds: int = 7200
-    contract_change_sql_path: Path = field(
-        default_factory=lambda: _PROJECT_ROOT
-        / "data"
-        / "contract_change"
-        / "revisions.sqlite"
-    )
 
 def load_settings() -> Settings:
     """Read the environment once. The composition root is the only caller."""
@@ -736,7 +730,6 @@ def load_settings() -> Settings:
         operation_progress_max_records=progress_max_records,
         operation_progress_retention_seconds=progress_retention,
         operation_progress_stale_running_seconds=progress_stale_running,
-        contract_change_sql_path=_load_contract_change_sql_path(),
     )
 
 
@@ -936,18 +929,6 @@ def _optional_env(name: str, default: str | None = None) -> str | None:
         return None
     value = raw.strip()
     return value or None
-
-
-def _load_contract_change_sql_path() -> Path:
-    """Resolve the dedicated contract-revision SQLite path."""
-    raw = os.getenv(
-        "CONTRACT_CHANGE_SQL_PATH", "data/contract_change/revisions.sqlite"
-    )
-    if raw is None or not str(raw).strip():
-        raise ValueError(
-            f"CONTRACT_CHANGE_SQL_PATH must be non-empty, got {raw!r}"
-        )
-    return _resolve_under_project_root(str(raw).strip())
 
 
 def _load_document_catalog_settings() -> DocumentCatalogSettings:

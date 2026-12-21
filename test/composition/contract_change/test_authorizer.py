@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from composition.contract_change.authorizer import ProjectPermissionAuthorizer
 from composition.contract_change.wiring import build_contract_change_services
 from domain.auth.authorization import AuthScope, RoleAssignments
 from domain.auth.principal import Principal
 from domain.project.access import ProjectAccessCaller
+from infrastructure.contract_change.errors import ContractChangeStoreError
 
 WS = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 CALLER = ProjectAccessCaller(
@@ -88,15 +91,22 @@ def test_authorizer_rejects_untrusted_caller_object() -> None:
     )
 
 
-def test_wiring_accepts_legacy_workspace_slug(tmp_path: Path) -> None:
-    services = build_contract_change_services(
-        tmp_path / "cc.sqlite",
-        "ws-a",
-        access_policy=_Access(True),
-        authz_policy=_Authz(frozenset({"project.read", "project.write"})),
-        assignments_for=lambda _caller: RoleAssignments(),
-    )
-    assert services.revisions.get("missing") is None
+@pytest.mark.parametrize("workspace_key", ["ws-a", "local"])
+def test_wiring_rejects_legacy_workspace_slug(
+    tmp_path: Path, workspace_key: str
+) -> None:
+    try:
+        build_contract_change_services(
+            tmp_path / "cc.sqlite",
+            workspace_key,
+            access_policy=_Access(True),
+            authz_policy=_Authz(frozenset({"project.read", "project.write"})),
+            assignments_for=lambda _caller: RoleAssignments(),
+        )
+    except ContractChangeStoreError as error:
+        assert "workspace_uuid" in str(error)
+    else:
+        raise AssertionError("legacy workspace slug must be refused")
 
 
 def test_one_service_uses_the_request_caller_assignments() -> None:
@@ -125,6 +135,12 @@ def test_one_service_uses_the_request_caller_assignments() -> None:
     )
     assert not authorizer.permit(
         workspace_id=WS, project_id="proj", action="compare", caller=BOB
+    )
+    assert authorizer.permit(
+        workspace_id=WS, project_id="proj", action="write", caller=CALLER
+    )
+    assert not authorizer.permit(
+        workspace_id=WS, project_id="proj", action="write", caller=BOB
     )
 
 

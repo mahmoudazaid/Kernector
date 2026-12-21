@@ -33,7 +33,8 @@ from infrastructure.contract_change.errors import ContractChangeStoreError
 from infrastructure.contract_change.sql_revision_store import SqlContractRevisionStore
 from test.domain.contract_change.conftest import make_document, make_spec
 
-WS = "ws-a"
+WS = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+WS_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 CALLER = ProjectAccessCaller(
     principal=Principal(user_id="usr_alice", username="alice"),
     workspace_id=WS,
@@ -377,3 +378,61 @@ def test_unset_selection_fails_closed(tmp_path: Path) -> None:
                 project_id="proj", contract_id="api", caller=CALLER
             )
         )
+
+
+def test_ingest_records_fingerprints_and_provenance(tmp_path: Path) -> None:
+    use_case, _store = _ingest(tmp_path)
+    result = use_case.execute(_request())
+    revision = result.revision
+    assert revision.workspace_id == WS
+    assert revision.project_id == "proj"
+    assert revision.contract_id == "api"
+    assert revision.content_fingerprint == fingerprint_contract_document(RAW)
+    assert revision.normalized_fingerprint is not None
+    assert revision.created_at is not None
+    assert revision.provenance.source_kind == "upload"
+    assert revision.provenance.source_reference is not None
+    assert revision.provenance.source_reference.source_type == "upload"
+    assert revision.provenance.source_reference.source_id == "spec.json"
+
+
+def test_cross_workspace_use_case_reads_fail_closed(tmp_path: Path) -> None:
+    ingest, store_a = _ingest(tmp_path)
+    stored = ingest.execute(_request())
+    store_b = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_B)
+    caller_b = ProjectAccessCaller(
+        principal=Principal(user_id="usr_bob", username="bob"),
+        workspace_id=WS_B,
+    )
+    listed = ListContractRevisions(
+        workspace_id=WS_B,
+        revisions=store_b,
+        projects=_Projects("proj"),
+        authorizer=TrustedWorkspaceAuthorizer(WS_B),
+    ).execute(
+        ListContractRevisionsRequest(
+            project_id="proj", contract_id="api", caller=caller_b
+        )
+    )
+    assert listed == ()
+    with pytest.raises(ContractRevisionNotFoundError, match="not found"):
+        GetContractRevision(
+            workspace_id=WS_B,
+            revisions=store_b,
+            projects=_Projects("proj"),
+            authorizer=TrustedWorkspaceAuthorizer(WS_B),
+        ).execute(
+            GetContractRevisionRequest(
+                project_id="proj",
+                contract_id="api",
+                revision_id=stored.revision.revision_id,
+                caller=caller_b,
+            )
+        )
+    assert store_a.get(stored.revision.revision_id) is not None
+
+
+def test_revision_ingest_does_not_require_oasdiff(tmp_path: Path) -> None:
+    use_case, store = _ingest(tmp_path)
+    result = use_case.execute(_request())
+    assert store.get(result.revision.revision_id) is not None
