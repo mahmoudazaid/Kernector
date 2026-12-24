@@ -1,0 +1,20 @@
+{
+  "schema_version": "kernector.datasets.rag.v1",
+  "dataset_id": "kernector.datasets.rag.v1",
+  "source_issue": 102,
+  "migrated_for_issue": 758,
+  "corpus_sha256": "68339bc7ba109eacc589e1b4164d9363ce0df303997666bfb5142a5df21ce117",
+  "legacy_corpus_sha256": "68339bc7ba109eacc589e1b4164d9363ce0df303997666bfb5142a5df21ce117",
+  "legacy_cases_sha256": "dfac3a3342dcc9f77c0bceea464ae71d4b3f28aa118428e2f756b3cc7c0fb6c1",
+  "includes": [
+    "corpus.json"
+  ],
+  "excludes": [
+    "benchmarks/rag/cases.json",
+    "benchmarks/rag/ground_truth.json"
+  ],
+  "notes": [
+    "Corpus bytes are identical to the former data/eval/corpus.json.",
+    "Prediction inputs and ground truth live under data/eval/benchmarks/rag/."
+  ]
+}

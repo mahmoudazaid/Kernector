@@ -24,6 +24,7 @@ FORBIDDEN_PREFIXES = {
     "openapi_spec_validator",
     "docs.spikes",
     "data.eval.spikes",
+    "data.eval.shared",
     "infrastructure.contract_change",
 }
 

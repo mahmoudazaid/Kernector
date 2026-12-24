@@ -69,6 +69,8 @@ docs/spikes/**/poc/**/graphify-out/
 # Private evaluation corpora / results (raw tickets, OpenAPI, PII) — never commit
 data/eval/private/**
 !data/eval/private/README.md
+data/eval/datasets/private/**
+!data/eval/datasets/private/README.md
 .kernector-private-datasets/
 
 # Spike/eval runtime workspaces (auth/catalog DBs, chroma, encrypted credentials)
