@@ -16,16 +16,25 @@ data/eval/
 │   ├── openapi/v1/      # Public OpenAPI revision pairs
 │   └── private/         # Local confidential datasets (gitignored)
 ├── benchmarks/
-│   ├── rag/             # Prediction inputs, ground truth, unaccepted baseline
-│   ├── test_design/     # Reserved; #599 labels stay on the spike branch
-│   ├── change_impact/   # Reserved; #734 labels stay spike-owned
-│   └── api_contract/    # OpenAPI expected labels (not acceptance-grade)
+│   ├── rag/             # #102/#106 suite plus draft #599 ShopNova RAG
+│   ├── test_design/     # Draft #599 review candidates
+│   ├── judge_calibration/  # Draft #599 review candidates
+│   ├── code_dependencies/  # Draft Graphify review candidates
+│   ├── change_impact/   # Ineligible #734 candidates pending snapshots
+│   ├── api_contract/    # OpenAPI expected labels (not acceptance-grade)
+│   └── api_downstream_impact/  # NOT_APPLICABLE until consumer evidence exists
 ├── shared/              # Loaders, schemas, scoring, validation, reporting
 ├── spikes/              # Spike-owned harnesses and historical evidence
+├── REVIEW.md            # Dual-review, adjudication, and freeze workflow
+├── HUMAN_REVIEW.md      # Readiness matrix and owner actions
 └── private/             # Compatibility private root used by #734 docs
 ```
 
-See [`INVENTORY.md`](INVENTORY.md) and [`MIGRATION.md`](MIGRATION.md).
+See [`INVENTORY.md`](INVENTORY.md), [`MIGRATION.md`](MIGRATION.md),
+[`REVIEW.md`](REVIEW.md), and [`HUMAN_REVIEW.md`](HUMAN_REVIEW.md).
+
+Draft packages are review candidates. JSON files and unit tests do not
+approve ground truth.
 
 ## Architecture
 
@@ -42,16 +51,18 @@ Approval requirements that this change preserves:
 - ShopNova `integrity_status` remains `corpus_hash_drift_awaiting_reapproval`
 - `require_approved_corpus` still fail-closes until owner reapproval
 - OpenAPI labels remain single-author (`dual_reviewed: false`, `acceptance_grade: false`)
-- #599 protocol remains Draft; gold labels are not copied here
+- #599 protocol remains Draft; copied labels stay review candidates
+- #734 eligibility requires verifiable historical snapshots
 
 Production `domain/`, `application/`, and `composition/` must not import
 `data.eval.shared` or spike `contracts`. The RAG CLI loads JSON by path.
+Prediction adapters load `cases.json` through `shared.loaders.prediction`.
 
 ## Datasets
 
 | Dataset | Path | Hash / status |
 | --- | --- | --- |
-| ShopNova v1 | `datasets/shopnova/v1/` | Observed `216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195`; approved pin `5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58`; drift awaiting reapproval |
+| ShopNova v1 | `datasets/shopnova/v1/` | Observed `216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195`; approved pin `5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58`; drift awaiting reapproval; 589 tickets |
 | RAG v1 | `datasets/rag/v1/` | Corpus `68339bc7ba109eacc589e1b4164d9363ce0df303997666bfb5142a5df21ce117` |
 | OpenAPI v1 | `datasets/openapi/v1/` | Spec hashes in `dataset_meta.json`; not acceptance-grade |
 
@@ -98,6 +109,7 @@ Judge scores are model opinions, not ground truth.
 | `shared/schemas/` | Strict JSON Schemas for Judge reports, baselines, and ask-case extensions. |
 | `benchmarks/rag/baselines/rag-judge-baseline.json` | Unaccepted placeholder until a live human review. `allowed_drop` here is advisory; gate tolerance is caller/policy-owned and recorded on the Judge report. |
 | `benchmarks/rag/human_review.md` | DoD live-review record (not filled by pytest). |
+| `benchmarks/rag/shopnova_599/` | Independent draft #599 RAG review candidates. Not the #102/#106 suite. |
 
 `schema_version` for the offline suite is `kernector.eval.v1`. Judge reports use `kernector.rag-judge.v1`.
 
@@ -126,3 +138,4 @@ Missing live credentials never skip a #102 case and never change `mode`. `--judg
 2. Put spike-only cases, labels, runners, and results under `spikes/<id>/`.
 3. Import reusable contracts from `shared.*` after adding `data/eval` to `sys.path`.
 4. Keep historical evidence in place. Do not rewrite accepted hashes or approval status.
+5. Load prediction inputs without opening ground-truth files.

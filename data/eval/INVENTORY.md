@@ -2,20 +2,28 @@
 
 Inventory of reusable assets after the shared-infrastructure migration.
 Experimental results are listed only to record that they were **not** moved.
+Draft packages are review candidates, not approved ground truth.
 
 ## Migrated or already canonical
 
 | Asset | Current path | Notes |
 | --- | --- | --- |
-| ShopNova v1 corpus, attachments, provenance | `datasets/shopnova/v1/` | Already SSOT on `main`. Bytes unchanged. 72 attachments. |
+| ShopNova v1 corpus, attachments, provenance | `datasets/shopnova/v1/` | Already SSOT on `main`. Bytes unchanged. 589 tickets. 72 attachments. |
 | RAG corpus | `datasets/rag/v1/corpus.json` | Copied from `data/eval/corpus.json`. SHA-256 `68339bc7ba109eacc589e1b4164d9363ce0df303997666bfb5142a5df21ce117`. |
-| RAG prediction inputs | `benchmarks/rag/cases.json` | Split from legacy combined `cases.json`. |
-| RAG ground truth | `benchmarks/rag/ground_truth.json` | Existing #102/#106 labels only. No generated labels. |
+| RAG prediction inputs | `benchmarks/rag/cases.json` | Split from legacy combined `cases.json`. 9 cases. |
+| RAG ground truth | `benchmarks/rag/ground_truth.json` | Existing #102/#106 labels only. 8 rows. No generated labels. |
 | RAG JSON schemas | `shared/schemas/rag-judge-*.json` | Moved from `data/eval/schema/`. |
 | RAG baseline placeholder | `benchmarks/rag/baselines/rag-judge-baseline.json` | Still `accepted: false`. |
 | RAG human review record | `benchmarks/rag/human_review.md` | Unfilled DoD record. |
+| #599 RAG draft package | `benchmarks/rag/shopnova_599/` | 135 cases and gold labels copied for review. Answers not regenerated. Protocol Draft. Independent of #102/#106. |
+| #599 test-design draft package | `benchmarks/test_design/` | 30 cases and gold labels copied for review. |
+| #599 judge-calibration draft package | `benchmarks/judge_calibration/` | 30 local cases. Protocol target remains 800. |
 | OpenAPI public specs | `datasets/openapi/v1/` | Copied from `feat/733-comparative-benchmark` without modifying that branch. |
 | OpenAPI expected labels | `benchmarks/api_contract/v1/ground_truth.json` | Copied from #733 `expected_results.json`. Review flags unchanged. |
+| API contract draft package | `benchmarks/api_contract/` | Historical 5 pairs, 9 identity no-change pairs, 38 controlled mutations. |
+| Graphify diagnostic draft labels | `benchmarks/code_dependencies/` | 30 #733 review candidates. Retrieval scores excluded. |
+| Change-impact draft candidates | `benchmarks/change_impact/` | 30 ShopNova IDs. Eligible core count 0. Snapshots not reconstructed. |
+| API downstream draft rows | `benchmarks/api_downstream_impact/` | 52 rows. All `NOT_APPLICABLE` pending consumer evidence. |
 | Reusable #734 contracts | `shared/{loaders,schemas,scoring,validation,reporting}/` | Canonical modules. |
 | #734 contract shims | `spikes/734/contracts/*.py` | Backward-compatible re-exports. |
 
@@ -26,15 +34,15 @@ Experimental results are listed only to record that they were **not** moved.
 | #734 cases, GT, runs, dashboards, competitor matrices | `spikes/734/` | Spike-specific labels, results, and reports. |
 | #734 `source_identity`, `competitor_matrix`, `manual_baseline` | `spikes/734/contracts/` | Depend on spike or connector identity rules. |
 | #608 harness, draft manifest, runs | `spikes/608/` | Manifest `status=draft`. Not a completed shared benchmark. |
-| #599 gold labels, rubrics, judge prompts | `spike/599-evaluation-platform` only | Protocol Draft. Not on `main`. |
+| #599 rubrics source copies and judge prompts | `spike/599-evaluation-platform` | Protocol Draft. Draft copies here are for review only. |
 | #733 comparative dashboard and run outputs | `feat/733-comparative-benchmark` only | Experimental results. Not migrated. |
 
 ## Not migrated
 
-- #599 experimental results and gold
+- #599 experimental results
 - #733 dashboard, overlays, and run history
 - Private corpora and credentials
-- Placeholder cases presented as completed `test_design` or `change_impact` benchmarks
+- Approved or frozen ground truth for the new draft packages
 
 ## Duplicate check
 
@@ -45,3 +53,19 @@ After migration, committed corpus bytes exist once per dataset:
 - OpenAPI: `datasets/openapi/v1/specs/`
 
 Legacy `data/eval/corpus.json`, `data/eval/cases.json`, `data/eval/schema/`, and `data/eval/baselines/` were removed after hash verification.
+
+## Ground Truth readiness matrix
+
+Passing JSON layout or unit tests does not mark a benchmark ready.
+See [`HUMAN_REVIEW.md`](HUMAN_REVIEW.md) for the full matrix and owner actions.
+
+| Benchmark | Available | Draft | Reviewed | Approved | Eligible | Blocked | Missing Evidence | Next Action |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| RAG #102/#106 | 9 / 8 | 0 | committed_suite | unaccepted baseline | 8 labeled | live baseline | live human review | Keep independent |
+| RAG ShopNova #599 | 135 | 135 | 0 | 0 | 0 | protocol Draft | dual review | Two independent reviewers |
+| Test Design | 30 | 30 | 0 | 0 | 0 | protocol Draft | dual review | Two independent reviewers |
+| Judge calibration | 30 | 30 | 0 | 0 | 0 | target 800 | 770 cases | Review 30; request remaining |
+| Code dependencies | 30 | 30 | 0 | 0 | 0 | inventories unconfirmed | deps, tests, review | Confirm labels independently |
+| Change impact | 30 | 30 | 0 | 0 | 0 | 30 | snapshots, cutoff, outcomes | Request historical evidence |
+| API contract | 5+9+38 | 52 | single-author historical | 0 | 0 | dual review | second reviewer | Dual-review pairs |
+| API downstream impact | 52 | 52 | 0 | 0 | 0 | 52 | consumer evidence | Keep NOT_APPLICABLE |

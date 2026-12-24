@@ -1,0 +1,319 @@
+{
+  "schema_version": "kernector.benchmarks.code_dependencies.v1",
+  "approval_status": "draft",
+  "dual_reviewed": false,
+  "frozen": false,
+  "acceptance_grade": false,
+  "dataset_id": "kernector.datasets.shopnova.v1",
+  "dataset_version": "v1",
+  "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "source_branch": "feat/733-comparative-benchmark",
+  "source_commit": "140a0d60621b969c24dc0f31837f3ee35b8be65d",
+  "source_labels_path": "data/eval/spikes/734/deliverables/733/rca/graphify/graphify_standalone_after_score.json",
+  "source_labels_sha256": "618095aaecc02cbc613188e1cde02c90ce988600d5093aaef8ce8370f7a26a84",
+  "retrieval_scores_excluded": true,
+  "note": "Draft review candidates only. Graphify retrieval scoring stays separate from end-to-end impact scoring. Shared retrieval comparisons must match equivalent file-path evidence entities and the same source access.",
+  "case_count": 30,
+  "cases": [
+    {
+      "case_id": "SHN-187",
+      "source_id": "SHN-187",
+      "source_type": "user_story",
+      "split": "tuning",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-187"
+    },
+    {
+      "case_id": "SHN-533",
+      "source_id": "SHN-533",
+      "source_type": "bug",
+      "split": "tuning",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-533"
+    },
+    {
+      "case_id": "SHN-337",
+      "source_id": "SHN-337",
+      "source_type": "technical_story",
+      "split": "tuning",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-337"
+    },
+    {
+      "case_id": "SHN-738",
+      "source_id": "SHN-738",
+      "source_type": "task",
+      "split": "tuning",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-738"
+    },
+    {
+      "case_id": "SHN-508",
+      "source_id": "SHN-508",
+      "source_type": "test",
+      "split": "tuning",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-508"
+    },
+    {
+      "case_id": "SHN-1012",
+      "source_id": "SHN-1012",
+      "source_type": "bug",
+      "split": "tuning",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1012"
+    },
+    {
+      "case_id": "SHN-1013",
+      "source_id": "SHN-1013",
+      "source_type": "bug",
+      "split": "tuning",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1013"
+    },
+    {
+      "case_id": "SHN-1014",
+      "source_id": "SHN-1014",
+      "source_type": "bug",
+      "split": "tuning",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1014"
+    },
+    {
+      "case_id": "SHN-1023",
+      "source_id": "SHN-1023",
+      "source_type": "task",
+      "split": "tuning",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1023"
+    },
+    {
+      "case_id": "SHN-1024",
+      "source_id": "SHN-1024",
+      "source_type": "task",
+      "split": "tuning",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1024"
+    },
+    {
+      "case_id": "SHN-1025",
+      "source_id": "SHN-1025",
+      "source_type": "user_story",
+      "split": "tuning",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1025"
+    },
+    {
+      "case_id": "SHN-1026",
+      "source_id": "SHN-1026",
+      "source_type": "user_story",
+      "split": "tuning",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1026"
+    },
+    {
+      "case_id": "SHN-1027",
+      "source_id": "SHN-1027",
+      "source_type": "user_story",
+      "split": "tuning",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1027"
+    },
+    {
+      "case_id": "SHN-1028",
+      "source_id": "SHN-1028",
+      "source_type": "user_story",
+      "split": "tuning",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1028"
+    },
+    {
+      "case_id": "SHN-1030",
+      "source_id": "SHN-1030",
+      "source_type": "task",
+      "split": "tuning",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1030"
+    },
+    {
+      "case_id": "SHN-1031",
+      "source_id": "SHN-1031",
+      "source_type": "task",
+      "split": "held_out",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1031"
+    },
+    {
+      "case_id": "SHN-1032",
+      "source_id": "SHN-1032",
+      "source_type": "task",
+      "split": "held_out",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1032"
+    },
+    {
+      "case_id": "SHN-1033",
+      "source_id": "SHN-1033",
+      "source_type": "task",
+      "split": "held_out",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1033"
+    },
+    {
+      "case_id": "SHN-1034",
+      "source_id": "SHN-1034",
+      "source_type": "task",
+      "split": "held_out",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1034"
+    },
+    {
+      "case_id": "SHN-1036",
+      "source_id": "SHN-1036",
+      "source_type": "user_story",
+      "split": "held_out",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1036"
+    },
+    {
+      "case_id": "SHN-1037",
+      "source_id": "SHN-1037",
+      "source_type": "user_story",
+      "split": "held_out",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1037"
+    },
+    {
+      "case_id": "SHN-1038",
+      "source_id": "SHN-1038",
+      "source_type": "user_story",
+      "split": "held_out",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1038"
+    },
+    {
+      "case_id": "SHN-1039",
+      "source_id": "SHN-1039",
+      "source_type": "user_story",
+      "split": "held_out",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1039"
+    },
+    {
+      "case_id": "SHN-1040",
+      "source_id": "SHN-1040",
+      "source_type": "user_story",
+      "split": "held_out",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1040"
+    },
+    {
+      "case_id": "SHN-1041",
+      "source_id": "SHN-1041",
+      "source_type": "user_story",
+      "split": "held_out",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1041"
+    },
+    {
+      "case_id": "SHN-1042",
+      "source_id": "SHN-1042",
+      "source_type": "technical_story",
+      "split": "held_out",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1042"
+    },
+    {
+      "case_id": "SHN-1043",
+      "source_id": "SHN-1043",
+      "source_type": "technical_story",
+      "split": "held_out",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1043"
+    },
+    {
+      "case_id": "SHN-1044",
+      "source_id": "SHN-1044",
+      "source_type": "technical_story",
+      "split": "held_out",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1044"
+    },
+    {
+      "case_id": "SHN-1052",
+      "source_id": "SHN-1052",
+      "source_type": "bug",
+      "split": "held_out",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1052"
+    },
+    {
+      "case_id": "SHN-1056",
+      "source_id": "SHN-1056",
+      "source_type": "technical_story",
+      "split": "held_out",
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_version": "v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "query_ref": "datasets/shopnova/v1/corpus.json#SHN-1056"
+    }
+  ]
+}

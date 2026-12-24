@@ -1,0 +1,29 @@
+{
+  "source_branch": "spike/599-evaluation-platform",
+  "source_commit": "f3d4128c91601d6ee7c5605342f01d6c37c92c3c",
+  "protocol_status": "Draft, not frozen",
+  "approval_status": "draft",
+  "dual_reviewed": false,
+  "frozen": false,
+  "answers_regenerated": false,
+  "dataset_id": "kernector.datasets.shopnova.v1",
+  "dataset_version": "v1",
+  "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "dataset_integrity_status": "corpus_hash_drift_awaiting_reapproval",
+  "note": "Copied Draft #599 labels for independent human review. Answers and gold were not regenerated. Labels are not approved.",
+  "benchmark_id": "kernector.benchmarks.judge_calibration.draft.v1",
+  "protocol_required_case_count": 800,
+  "available_case_count": 30,
+  "split": {
+    "tuning": [],
+    "held_out": [],
+    "status": "not_assigned_pending_review"
+  },
+  "files": {
+    "README.md": "7a6f5ceb245b794a371e95cfdebf1c213f374d0218671405e9243e38c01e9f64",
+    "cases.json": "b2300d3fd9897319de600ac98d0900ce5b339f744c710d114807cf9276945072",
+    "ground_truth.json": "a2e5461c54ad6c498ba145f1bbfdd0f2dedd9a51da74eeaa32d346b72c486ef7",
+    "review_worksheet.csv": "a140442bd9f6b0067e67033db38700481ed915ac4db53eb8fc20668c25e8e22d",
+    "rubric.json": "64dfc9efcdf7347bf8445865dac42225f6bad1e8e640397b1a0afcbb5cd9428d"
+  }
+}

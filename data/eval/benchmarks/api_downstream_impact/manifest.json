@@ -1,0 +1,16 @@
+{
+  "schema_version": "kernector.benchmarks.api_downstream_impact.v1",
+  "approval_status": "draft",
+  "dual_reviewed": false,
+  "frozen": false,
+  "note": "Downstream impact is not claimed when cross-source evidence is missing.",
+  "benchmark_id": "kernector.benchmarks.api_downstream_impact.draft.v1",
+  "linked_api_benchmark": "benchmarks/api_contract/",
+  "files": {
+    "README.md": "022d8f7f6cd3c5e11cfaedca775991e8ca136a8609c217081cfdf70e453e7154",
+    "cases.json": "89eb2ce56d25ae3997929b751ffea85206abfe24ae045c605ded29d7b0d30f68",
+    "ground_truth.json": "3f5eb9a5255356d93a25daa1bf533e9bdde4ce891d3fa3e3e197a81dbbe13ec3",
+    "review_worksheet.csv": "e7d76a4e11d0b1792b30190b14bea8700e2c1be065a256c8d027458f5fe5d063",
+    "rubric.json": "200ba112c9cbbb1f2821de968bcbbf1219f696b9ce15d03116217b8ab0804f54"
+  }
+}

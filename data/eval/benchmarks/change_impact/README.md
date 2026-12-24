@@ -1,9 +1,22 @@
 # Change-impact benchmark
 
-Reserved for reusable, dual-reviewed change-impact cases and ground truth.
+Thirty ShopNova candidate cases prepared against the #734 PROTOCOL.
+Eligible core count is **0**. Historical planning-time snapshots are
+unavailable. Current ticket content was not used to reconstruct snapshots.
 
-#734 cases, labels, runs, and dashboards remain spike-owned under
-[`../../spikes/734/`](../../spikes/734/). Those assets are not copied here
-until they are verified, authorized, and no longer spike-specific.
+Eligibility and acceptance gates were not relaxed. Dual-review capacity
+is unavailable. Expected impacts stay unset until independent evidence
+and two reviewers exist.
 
+| File | Role |
+| --- | --- |
+| `cases.json` | Candidate IDs. Snapshot and cutoff fields are null. |
+| `ground_truth.json` | Draft rows marked `blocked_missing_evidence`. |
+| `eligibility.json` | Per-case blocking gaps and requested evidence. |
+| `rubric.json` | Core dimensions and scoring floor. |
+| `manifest.json` | Dataset pin, split, and draft status. |
+| `review_worksheet.csv` | Human review worksheet. |
+
+The evaluated dataset is ShopNova v1. ERPNext/Frappe source is used by
+the code-dependencies package, not as a planning-time ticket dataset.
 This directory is not a completed benchmark.

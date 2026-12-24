@@ -44,8 +44,14 @@ def test_shared_eval_hierarchy_exists() -> None:
         EVAL_ROOT / "datasets" / "private" / "README.md",
         EVAL_ROOT / "benchmarks" / "rag",
         EVAL_ROOT / "benchmarks" / "test_design" / "README.md",
+        EVAL_ROOT / "benchmarks" / "judge_calibration" / "README.md",
+        EVAL_ROOT / "benchmarks" / "code_dependencies" / "README.md",
         EVAL_ROOT / "benchmarks" / "change_impact" / "README.md",
         EVAL_ROOT / "benchmarks" / "api_contract" / "v1",
+        EVAL_ROOT / "benchmarks" / "api_downstream_impact" / "README.md",
+        EVAL_ROOT / "REVIEW.md",
+        EVAL_ROOT / "HUMAN_REVIEW.md",
+        EVAL_ROOT / "HUMAN_REVIEW.csv",
         EVAL_ROOT / "shared" / "schemas",
         EVAL_ROOT / "shared" / "loaders",
         EVAL_ROOT / "shared" / "scoring",
@@ -62,15 +68,16 @@ def test_shared_eval_hierarchy_exists() -> None:
 
 def test_legacy_rag_root_files_are_removed() -> None:
     leftovers = (
-        EVAL_ROOT / "corpus.json",
-        EVAL_ROOT / "cases.json",
-        EVAL_ROOT / "human_review.md",
-        EVAL_ROOT / "schema",
-        EVAL_ROOT / "baselines",
-        EVAL_ROOT / "datasets" / "openapi_public_change_eval",
+        "corpus.json",
+        "cases.json",
+        "human_review.md",
+        "schema",
+        "baselines",
     )
-    present = [str(path) for path in leftovers if path.exists()]
+    present_names = {path.name for path in EVAL_ROOT.iterdir()}
+    present = [name for name in leftovers if name in present_names]
     assert present == []
+    assert not (EVAL_ROOT / "datasets" / "openapi_public_change_eval").exists()
 
 
 def test_dataset_hashes_and_shopnova_drift_are_preserved() -> None:
@@ -163,10 +170,19 @@ def test_734_contract_shim_loads_shared_dataset_module() -> None:
     assert dataset.integrity_status == "corpus_hash_drift_awaiting_reapproval"
 
 
-def test_reserved_benchmarks_are_not_completed_suites() -> None:
-    for name in ("test_design", "change_impact"):
+def test_draft_benchmarks_are_not_completed_suites() -> None:
+    for name in (
+        "test_design",
+        "judge_calibration",
+        "code_dependencies",
+        "change_impact",
+        "api_downstream_impact",
+        "rag/shopnova_599",
+    ):
         root = EVAL_ROOT / "benchmarks" / name
-        files = sorted(path.name for path in root.iterdir())
-        assert files == ["README.md"]
         text = (root / "README.md").read_text(encoding="utf-8")
         assert "not a completed benchmark" in text
+        manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+        assert manifest.get("frozen") in (None, False)
+        assert manifest.get("dual_reviewed") in (None, False)
+        assert manifest.get("approval_status") == "draft"

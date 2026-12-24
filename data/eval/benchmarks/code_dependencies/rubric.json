@@ -1,0 +1,37 @@
+{
+  "schema_version": "kernector.benchmarks.code_dependencies.v1",
+  "approval_status": "draft",
+  "dual_reviewed": false,
+  "frozen": false,
+  "acceptance_grade": false,
+  "dataset_id": "kernector.datasets.shopnova.v1",
+  "dataset_version": "v1",
+  "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "source_branch": "feat/733-comparative-benchmark",
+  "source_commit": "140a0d60621b969c24dc0f31837f3ee35b8be65d",
+  "source_labels_path": "data/eval/spikes/734/deliverables/733/rca/graphify/graphify_standalone_after_score.json",
+  "source_labels_sha256": "618095aaecc02cbc613188e1cde02c90ce988600d5093aaef8ce8370f7a26a84",
+  "retrieval_scores_excluded": true,
+  "note": "Draft review candidates only. Graphify retrieval scoring stays separate from end-to-end impact scoring. Shared retrieval comparisons must match equivalent file-path evidence entities and the same source access.",
+  "dimensions": {
+    "retrieval": {
+      "entity": "source_file_path",
+      "match": "exact_relative_path",
+      "independent_of": "end_to_end_impact"
+    },
+    "end_to_end_impact": {
+      "entities": [
+        "files",
+        "classes",
+        "functions",
+        "tests"
+      ],
+      "requires_approved_ground_truth": true
+    }
+  },
+  "shared_retrieval_comparison": {
+    "evidence_entity": "source_file_path",
+    "source_access": "same ShopNova and ERPNext/Frappe trees",
+    "forbidden": "Graphify graph node ids as gold labels"
+  }
+}

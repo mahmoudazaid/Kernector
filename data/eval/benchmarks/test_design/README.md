@@ -1,8 +1,14 @@
 # Test-design benchmark
 
-Reserved for reusable, approved test-design cases and ground truth.
+Draft review candidates copied from `spike/599-evaluation-platform`.
+Answers were not regenerated. These labels are not approved.
 
-#599 gold labels, rubrics, and judge prompts remain on `spike/599-evaluation-platform`.
-They are Draft protocol assets and are not migrated here.
+| File | Role |
+| --- | --- |
+| `cases.json` | 30 prediction inputs. `expected_outcome` is excluded. |
+| `ground_truth.json` | Draft gold labels and required outcomes. |
+| `rubric.json` | Copied #599 rubric. |
+| `manifest.json` | Provenance hashes and draft status. |
+| `review_worksheet.csv` | Human review worksheet. |
 
-This directory is not a completed benchmark.
+Protocol status remains Draft. This directory is not a completed benchmark.
