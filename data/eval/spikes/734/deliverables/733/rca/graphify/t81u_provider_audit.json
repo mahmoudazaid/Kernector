@@ -1,0 +1,29 @@
+{
+  "acceptance_grade": false,
+  "anthropic_env_set": false,
+  "chat_model": "openai/gpt-5-mini",
+  "embedding_model": "qwen/qwen3-embedding-8b",
+  "gemini_env_set": false,
+  "generated_at": "2026-12-24T09:33:39.968907Z",
+  "graphify_detect_backend": null,
+  "graphify_openrouter_backend": false,
+  "llm_chat_available": false,
+  "llm_embedding_available": true,
+  "note": "OPENROUTER_API_KEY is unset in the process environment and resolved from Kernector configuration. Authenticated chat and embedding probes were repeated. Frozen chat model availability is recorded by HTTP status.",
+  "ollama_default_graphify_model_installed": false,
+  "ollama_http": 200,
+  "ollama_models": [
+    "llama3.1:latest"
+  ],
+  "openai_env_set": false,
+  "openrouter_auth_key_http": 200,
+  "openrouter_chat_error_code": 403,
+  "openrouter_chat_error_message": "The request is prohibited due to a violation of provider Terms Of Service.",
+  "openrouter_chat_http": 403,
+  "openrouter_embedding_http": 200,
+  "openrouter_env_set": false,
+  "openrouter_models_authenticated_http": 200,
+  "openrouter_models_http": 200,
+  "openrouter_resolved": true,
+  "shopnova_private_not_sent_to_openrouter_for_graphify": true
+}

@@ -1,0 +1,66 @@
+{
+  "acceptance_grade": false,
+  "acceptance_status": "INCONCLUSIVE",
+  "benchmark_config_id": "733-t103u-deepseek-v4.1-flash-v1",
+  "c_h2_fallback": {
+    "C": {
+      "embedder_calls_total": 0,
+      "rag_fallback_used_cases": 0,
+      "retrieval_probe_cases": 30,
+      "retriever_classes": [
+        "GraphifyEvidenceRetriever"
+      ],
+      "silent_rag_fallback": false,
+      "vector_store_calls_total": 0
+    },
+    "H2": {
+      "embedder_calls_total": 0,
+      "rag_fallback_used_cases": 0,
+      "retrieval_probe_cases": 2,
+      "retriever_classes": [
+        "GraphifyEvidenceRetriever"
+      ],
+      "silent_rag_fallback": false,
+      "vector_store_calls_total": 0
+    }
+  },
+  "chat_model": "deepseek/deepseek-v4.1-flash",
+  "code_dependency_live_evidence_count": 9406,
+  "code_dependency_live_valid_count": 9400,
+  "comparison": {
+    "config_a_held_out_retrieval_f1": 0.0,
+    "config_a_total_impacts": 76,
+    "config_b_held_out_retrieval_f1": 0.0812,
+    "config_b_total_impacts": 39,
+    "config_c_held_out_retrieval_f1": 0.0812,
+    "config_c_silent_rag_fallback": false,
+    "config_c_total_impacts": 0,
+    "config_e_total_impacts": 0,
+    "config_h2_silent_rag_fallback": false,
+    "documented_native_agent_held_out_retrieval_f1": 0.0297,
+    "native_graphify_gv1_held_out_retrieval_f1": 0.0494
+  },
+  "embedding_model": "qwen/qwen3-embedding-8b",
+  "generated_at": "2026-12-24T11:55:10.849193Z",
+  "graphify_decision": "DEFER",
+  "graphrag_approach": "INCONCLUSIVE",
+  "gv1_status": "MEASURED_LLM_FREE",
+  "gv2_deepseek_openrouter": "NOT_SUPPORTED",
+  "gv7_status": "MEASURED",
+  "gv8_status": "MEASURED",
+  "historical_chat_model": "openai/gpt-5-mini",
+  "investigation_completed": true,
+  "issue": 733,
+  "oasdiff_decision": "IMPROVE",
+  "provider": "openrouter",
+  "recommendation_note": "DeepSeek reruns measured Config A/B/C/E/H1/H2. Graphify-primary Config C produced 0 impacts and did not fall back to RAG. Graphify as a tool stays DEFER. GraphRAG remains INCONCLUSIVE. oasdiff stays IMPROVE for evaluation mapping; production ADR 0021 is unchanged. Acceptance stays INCONCLUSIVE until owner hash approval and dual review.",
+  "remaining_blockers": [
+    "Owner hash approval pending",
+    "Independent dual review not completed",
+    "Acceptance-grade Ground Truth unavailable; eligible_core=0",
+    "Native Graphify DeepSeek-via-OpenRouter is NOT_SUPPORTED",
+    "ERPNext/Frappe semantic extract failed or incomplete",
+    "ShopNova same-contract OpenAPI revision pairs remain 0"
+  ],
+  "run_label": "t103u"
+}

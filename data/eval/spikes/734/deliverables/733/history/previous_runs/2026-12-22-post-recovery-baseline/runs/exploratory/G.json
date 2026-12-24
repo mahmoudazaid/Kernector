@@ -1,0 +1,16 @@
+{
+  "acceptance_grade": false,
+  "blockers": [
+    "Claude Code CLI is not on PATH",
+    "Graphify MCP session is not recorded",
+    "Jira MCP is configured locally but Config G live adapter remains unwired",
+    "live Graphify/Claude Code/Jira MCP execution is not wired; do not simulate unavailable integrations"
+  ],
+  "config": "G",
+  "f1": null,
+  "measured": false,
+  "mode": "exploratory",
+  "precision": null,
+  "recall": null,
+  "status": "blocked_stub"
+}

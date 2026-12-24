@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
 from contracts.predictions import PredictedImpact
+
+_FRAGMENT_SUFFIX = re.compile(r"^(?P<base>.+)#\d+$")
 
 
 class CitationValidationError(ValueError):
@@ -35,6 +39,29 @@ class CitationContext:
     evidence_cutoff_at: str
     authorized_artifact_ids: frozenset[str]
     index: dict[str, EvidenceIndexEntry]
+    identity_resolver: Callable[[str], str | None] | None = None
+
+
+def canonicalize_identifier(identifier: str, context: CitationContext) -> str:
+    """
+    Map an unambiguous external or fragment identifier to its catalog form.
+
+    Unknown identifiers are returned unchanged so validation still fail-closes.
+    Semantic support is not relaxed by this mapping.
+    """
+    text = str(identifier).strip()
+    resolver = context.identity_resolver
+    if resolver is None or not text:
+        return text
+    mapped = resolver(text)
+    if mapped:
+        return mapped
+    match = _FRAGMENT_SUFFIX.match(text)
+    if match:
+        mapped = resolver(match.group("base"))
+        if mapped:
+            return mapped
+    return text
 
 
 def _parse_utc(value: str) -> datetime | None:
@@ -66,39 +93,52 @@ def validate_citations_for_impact(
     if not impact.evidence_refs:
         raise CitationValidationError("confirmed impact requires evidence_refs")
 
-    for ref in impact.evidence_refs:
+    target_id = canonicalize_identifier(impact.target_id, context)
+    canonical_refs = [
+        canonicalize_identifier(raw_ref, context) for raw_ref in impact.evidence_refs
+    ]
+
+    for raw_ref, ref in zip(impact.evidence_refs, canonical_refs, strict=True):
         entry = context.index.get(ref)
         if entry is None:
-            raise CitationValidationError(f"citation does not resolve: {ref}")
+            raise CitationValidationError(f"citation does not resolve: {raw_ref}")
 
         if (
             entry.workspace_id != context.workspace_id
             or entry.project_id != context.project_id
         ):
             raise CitationValidationError(
-                f"citation not in authorized workspace/project: {ref}"
+                f"citation not in authorized workspace/project: {raw_ref}"
             )
 
         if ref not in context.authorized_artifact_ids:
             raise CitationValidationError(
-                f"caller not authorized to read citation: {ref}"
+                f"caller not authorized to read citation: {raw_ref}"
             )
 
         revision_at = _parse_utc(entry.revision_at)
         if revision_at is None or revision_at > cutoff:
             raise CitationValidationError(
-                f"citation revision after cutoff or invalid: {ref}"
+                f"citation revision after cutoff or invalid: {raw_ref}"
             )
 
         # Relevance: must support claimed target and kind — resolve alone fails.
         if (
-            impact.target_id not in entry.supports_targets
+            target_id not in entry.supports_targets
             or impact.kind not in entry.supports_kinds
         ):
             raise CitationValidationError(
                 f"citation does not support claimed impact "
-                f"({impact.kind}/{impact.target_id}): {ref}"
+                f"({impact.kind}/{impact.target_id}): {raw_ref}"
             )
+
+    # After resolve/access/temporal/semantic checks: citing only the claimed
+    # target itself is not independent supporting evidence.
+    if canonical_refs and all(ref == target_id for ref in canonical_refs):
+        raise CitationValidationError(
+            f"sole self-citation is insufficient for claimed impact "
+            f"({impact.kind}/{impact.target_id})"
+        )
 
 
 def validate_prediction_citations(

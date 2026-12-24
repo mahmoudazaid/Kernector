@@ -1,0 +1,119 @@
+{
+  "acceptance_grade": false,
+  "added_nodes": [
+    "docs_feature_mapping",
+    "docs_setup_and_reset",
+    "license",
+    "shopnova_erpnext",
+    "shopnova_modules",
+    "shopnova_patches"
+  ],
+  "added_relation_counts": {
+    "implements": 5
+  },
+  "ast_coverage": {
+    "missing_required_edges": [
+      "js_to_python_api",
+      "transitive_js_python",
+      "hooks_doctype_list_js",
+      "hooks_doctype_js",
+      "hooks_app_include_js",
+      "cross_repo_document"
+    ],
+    "node_only": {
+      "framework_form_registration": true,
+      "hooks_module": true
+    },
+    "present_required_edges": [
+      "direct_js_call",
+      "class_contains_method",
+      "python_import_frappe",
+      "erpnext_inherits_document",
+      "frappe_document_class"
+    ],
+    "required_edge_coverage": 0.4545,
+    "required_edge_present": 5,
+    "required_edge_total": 11
+  },
+  "code_extraction": "tree-sitter_ast",
+  "deep_mode_scope": "doc_paper_image_semantic_pass",
+  "erpnext_frappe_semantic": {
+    "reason": "ERPNext semantic extract is in progress on local Ollama. Frappe extract has not started. Graph metrics stay unmeasured until graph.json exists.",
+    "status": "IN_PROGRESS"
+  },
+  "generated_at": "2026-12-23T21:42:08.053481Z",
+  "installed_extract_usage": "graphify extract <path> [--backend ...] [--mode deep] [--code-only]",
+  "installed_version": "0.9.130",
+  "official_docs": "https://docs.graphify.com/open-source/overview",
+  "official_how_it_works": "https://docs.graphify.com/open-source/how-it-works",
+  "previous_required_edge_coverage": 0.4545,
+  "reused_existing_shopnova_graphs": true,
+  "semantic_coverage": {
+    "missing_required_edges": [
+      "js_to_python_api",
+      "transitive_js_python",
+      "hooks_doctype_list_js",
+      "hooks_doctype_js",
+      "hooks_app_include_js",
+      "cross_repo_document"
+    ],
+    "node_only": {
+      "framework_form_registration": true,
+      "hooks_module": true
+    },
+    "present_required_edges": [
+      "direct_js_call",
+      "class_contains_method",
+      "python_import_frappe",
+      "erpnext_inherits_document",
+      "frappe_document_class"
+    ],
+    "required_edge_coverage": 0.4545,
+    "required_edge_present": 5,
+    "required_edge_total": 11
+  },
+  "semantic_recovered_required_edges": [],
+  "semantic_scope": "documents_papers_images",
+  "semantic_supported": true,
+  "shopnova_ast": {
+    "code_only_flag": true,
+    "edges": 239,
+    "exists": true,
+    "graph_report": true,
+    "hooks_degree": 0,
+    "nodes": 173
+  },
+  "shopnova_semantic": {
+    "clustered_copy": {
+      "edges": 244,
+      "exists": true,
+      "graph_report": true,
+      "nodes": 179
+    },
+    "code_only_flag": false,
+    "cost": {
+      "files": 67,
+      "total_input_tokens": 2487,
+      "total_output_tokens": 846
+    },
+    "edges": 244,
+    "exists": true,
+    "graph_report": false,
+    "hooks_degree": 0,
+    "nodes": 179
+  },
+  "shopnova_semantic_extract_not_repeated": true,
+  "source_heads": {
+    "erpnext": "316a03a",
+    "frappe": "314dec4",
+    "shopnova": "e582e48"
+  },
+  "still_missing_required_edges": [
+    "cross_repo_document",
+    "hooks_app_include_js",
+    "hooks_doctype_js",
+    "hooks_doctype_list_js",
+    "js_to_python_api",
+    "transitive_js_python"
+  ]
+}

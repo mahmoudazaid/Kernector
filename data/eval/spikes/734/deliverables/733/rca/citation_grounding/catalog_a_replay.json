@@ -1,0 +1,59 @@
+{
+  "acceptance_grade": false,
+  "assemble_bounded_cases": 28,
+  "case_citation_applicable": 29,
+  "case_citation_valid": 7,
+  "case_citation_valid_ids": [
+    "SHN-187",
+    "SHN-337",
+    "SHN-508",
+    "SHN-1023",
+    "SHN-1028",
+    "SHN-1041",
+    "SHN-1042"
+  ],
+  "catalog_source_id_present_cases": 30,
+  "claim_citation_total": 148,
+  "claim_citation_valid": 48,
+  "citation_validation_failure": 22,
+  "evidence_category": "DIAGNOSTIC",
+  "historical_baseline": {
+    "claim_citation_total": 82,
+    "claim_citation_valid": 4,
+    "query_truncated_cases": 21
+  },
+  "invalid_claim_modes": {
+    "sole_self_citation": 100
+  },
+  "invalid_claims": 100,
+  "invalid_model_response": 1,
+  "invalid_model_response_case": "SHN-1026",
+  "invalid_model_response_mode": "abstained_dimensions must not overlap impact kinds: ['conflicts']",
+  "invalid_with_independent_supporter_excluding_target": 42,
+  "invalid_with_source_onehop_independent_supporter": 9,
+  "invalid_without_independent_supporter": 58,
+  "label": "catalog_a_replay_same_validator",
+  "note": "Replay used the current fail-closed citation validator and reproduced the catalog A run. Catalog improved claim validity versus prompt-only A, but remaining invalid claims cited only the claimed target. Validator strictness was not changed. Reverse-link support was measured and not adopted.",
+  "prompt_hash": "7c8292b7cf72a75fb2acd24934ae2ddad386e91da1de22d90180bae93aaa3768",
+  "prompt_only_baseline": {
+    "claim_citation_total": 165,
+    "claim_citation_valid": 22,
+    "case_citation_valid": 0,
+    "prompt_hash": "ef4949ee837c5a693b5af867028bdc23c36eabadebb48586721cabf461d4506e"
+  },
+  "query_truncated_cases": 0,
+  "relationship_bounded_cases": 1,
+  "remaining_index_gap": {
+    "reverse_kind_match_would_add_supporter": 11,
+    "reverse_kind_mismatch_only": 10,
+    "still_no_supporter_after_reverse": 37
+  },
+  "replay_changed_cases": [],
+  "sample_size": 30,
+  "valid_claim_cite_patterns": {
+    "other_only": 31,
+    "source_only": 17,
+    "includes_claimed_target": 0
+  },
+  "validator_unchanged": true
+}

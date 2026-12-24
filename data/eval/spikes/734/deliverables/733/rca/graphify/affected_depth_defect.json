@@ -1,0 +1,10 @@
+{
+  "acceptance_grade": false,
+  "default_depth": 2,
+  "defect": "retrieve_graphify_evidence applied the requested depth to graphify query and hardcoded graphify affected --depth 2",
+  "evidence_category": "DIAGNOSTIC",
+  "fix": "affected expansion now uses the same requested depth as query",
+  "in_flight_depth_1": "The mixed query_depth_1_affected_depth_2 artifact is retained as a measurement defect. The later clean depth_1 rerun used the same requested depth for query and affected expansion. Unique precision rose versus baseline_default and unique recall dropped from 0.7955 to 0.75. Do not adopt depth 1 as the default retrieval depth.",
+  "note": "Default retrieval remains depth 2. The fix makes controlled depth experiments measure one traversal policy.",
+  "regression_test": "test_retrieve_passes_requested_depth_to_affected_expansion"
+}

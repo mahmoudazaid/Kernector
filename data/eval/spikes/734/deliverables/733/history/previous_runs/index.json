@@ -1,0 +1,50 @@
+{
+  "current_run_id": "733-t103u-20261224T115510Z",
+  "note": "Historical snapshots are preserved. Current metrics are not substituted with historical scores.",
+  "runs": [
+    {
+      "path": "history/previous_runs/2026-12-22-post-recovery-baseline",
+      "run_id": "2026-12-22-post-recovery-baseline"
+    },
+    {
+      "path": "history/previous_runs/733-gpt5mini-historical-llm",
+      "run_id": "733-gpt5mini-historical-llm"
+    },
+    {
+      "path": "history/previous_runs/733-t103u-20261224T115510Z",
+      "run_id": "733-t103u-20261224T115510Z"
+    },
+    {
+      "path": "history/previous_runs/733-t61u-20261223T125035Z",
+      "run_id": "733-t61u-20261223T125035Z"
+    },
+    {
+      "path": "history/previous_runs/733-t76u-20261223T152012Z",
+      "run_id": "733-t76u-20261223T152012Z"
+    },
+    {
+      "path": "history/previous_runs/733-t81u-20261224T093502Z",
+      "run_id": "733-t81u-20261224T093502Z"
+    },
+    {
+      "path": "history/previous_runs/734_30case",
+      "run_id": "734_30case"
+    },
+    {
+      "path": "history/previous_runs/phase1",
+      "run_id": "phase1"
+    },
+    {
+      "path": "history/previous_runs/phase2",
+      "run_id": "phase2"
+    },
+    {
+      "path": "history/previous_runs/postfix_baseline",
+      "run_id": "postfix_baseline"
+    },
+    {
+      "path": "history/previous_runs/postfix_rerun",
+      "run_id": "postfix_rerun"
+    }
+  ]
+}

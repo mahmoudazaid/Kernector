@@ -1,0 +1,13 @@
+{
+  "ci95_precision": null,
+  "ci95_recall": null,
+  "eligible_core": 0,
+  "f1": null,
+  "precision": null,
+  "precision_lower_bound": 0.9,
+  "recall": null,
+  "recall_lower_bound": 0.8,
+  "sample_size": 0,
+  "status": "INCONCLUSIVE",
+  "thresholds_relaxed": false
+}

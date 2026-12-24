@@ -1,0 +1,61 @@
+{
+  "acceptance_grade": false,
+  "evidence_category": "DIAGNOSTIC",
+  "label": "historical_replay_same_validator",
+  "validator_unchanged": true,
+  "configs": {
+    "A": {
+      "claim_citation_valid": 4,
+      "claim_citation_total": 82,
+      "citation_validation_failure": 14,
+      "invalid_model_response": 16,
+      "query_truncated_cases": 21,
+      "graphify_target_claims": 0,
+      "path_like_target_claims": 4,
+      "invalid_reasons": {
+        "contract:abstained_dimensions must not overlap impact kinds: ['conflicts']": 14,
+        "contract:abstained_dimensions must not overlap impact kinds: ['conflicts', 'tests']": 1,
+        "contract:product_gaps must be a list": 1
+      }
+    },
+    "B": {
+      "claim_citation_valid": 8,
+      "claim_citation_total": 114,
+      "citation_validation_failure": 16,
+      "invalid_model_response": 14,
+      "query_truncated_cases": 0,
+      "graphify_target_claims": 0,
+      "path_like_target_claims": 2,
+      "stored_hit_truncated_to_25": true,
+      "invalid_reasons": {
+        "contract:abstained_dimensions must not overlap impact kinds: ['conflicts']": 14
+      }
+    },
+    "C": {
+      "claim_citation_valid": 0,
+      "claim_citation_total": 54,
+      "citation_validation_failure": 11,
+      "invalid_model_response": 18,
+      "query_truncated_cases": 0,
+      "graphify_target_claims": 105,
+      "path_like_target_claims": 117,
+      "rag_fallback_used_cases": 0,
+      "stored_hit_truncated_to_25": true,
+      "invalid_reasons": {
+        "contract:abstained_dimensions must not overlap impact kinds: ['conflicts']": 17,
+        "contract:abstained_dimensions must be a list": 1
+      }
+    }
+  },
+  "confirmed_defects": [
+    "Historical A/B/C invalids are dominated by abstained_dimensions overlapping impact kind conflicts. The validator remains fail-closed and does not auto-repair.",
+    "Accepted A/B citation failures are mostly cited source tickets that do not support the claimed related target.",
+    "Config C accepted claims used Graphify node labels or file paths as work_item, requirement, or test target_ids.",
+    "B/C stored Graphify hits were truncated to 25, so replay cannot reconstruct the full citation index.",
+    "Config A historical truncation was 21/30. Config B truncation is currently 0/30."
+  ],
+  "non_defects": [
+    "Citation validation was not weakened.",
+    "Graphify evidence IDs are indexed with empty supports_targets and supports_kinds, so Graphify evidence cannot support Jira claims."
+  ]
+}

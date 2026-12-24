@@ -1,0 +1,28 @@
+{
+  "acceptance_grade": false,
+  "availability": "available",
+  "baseline_revision_id": "rev_b373d456e51f43ba9fd519fd823a9706",
+  "blockers": [
+    "ShopNova corpus has 0 same-contract OpenAPI revision pairs",
+    "Private corpus AWX.yaml and ZABBIX.yaml are distinct APIs, not a revision pair"
+  ],
+  "candidate_revision_id": "rev_756bdc92046a4f5c99692d566970ed35",
+  "change_ids": [
+    "api-version-changed",
+    "endpoint-added"
+  ],
+  "config": "D",
+  "elapsed_ms": 877,
+  "f1": null,
+  "finding_count": 2,
+  "generated_at": "2026-12-23T12:52:15.348258Z",
+  "label": "runtime_verification_not_dataset_benchmark",
+  "measured": true,
+  "precision": null,
+  "private_applicable_pairs": 0,
+  "recall": null,
+  "sample_size": 1,
+  "shopnova_applicable_pairs": 0,
+  "status": "exploratory_runtime_verification",
+  "successful_cases": 1
+}

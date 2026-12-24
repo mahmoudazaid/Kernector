@@ -1,0 +1,15 @@
+{
+  "acceptance_grade": false,
+  "citation_validation_weakened": false,
+  "evidence_count": 9406,
+  "generated_at": "2026-12-24T11:55:10.693827Z",
+  "hit_count": 9660,
+  "invalid_error_counts": {
+    "source_file must be a file path, not a Jira identifier": 6
+  },
+  "jira_validator_rejected_code_dependency": true,
+  "note": "Graphify hits from DeepSeek Config B/C were remapped after retrieval. Ticket bodies, query strings, and file dumps are omitted.",
+  "production_kind_outside_allowed": true,
+  "test_validator_rejected_code_dependency": true,
+  "valid_count": 9400
+}

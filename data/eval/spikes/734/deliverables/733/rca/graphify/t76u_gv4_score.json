@@ -1,0 +1,617 @@
+{
+  "acceptance_grade": false,
+  "dual_reviewed": false,
+  "held_out_retrieval": {
+    "f1": 0.0302,
+    "false_negative": 24,
+    "false_positive": 618,
+    "mean_elapsed_ms": 21788.3,
+    "mean_hit_count": 125.8,
+    "precision": 0.0159,
+    "recall": 0.2941,
+    "true_positive": 10
+  },
+  "held_out_selected": {
+    "f1": 0.0667,
+    "false_negative": 26,
+    "false_positive": 198,
+    "mean_elapsed_ms": 21788.3,
+    "mean_hit_count": 125.8,
+    "precision": 0.0388,
+    "recall": 0.2353,
+    "true_positive": 8
+  },
+  "held_out_shopnova_only_retrieval": {
+    "f1": 0.1667,
+    "false_negative": 24,
+    "false_positive": 76,
+    "mean_elapsed_ms": 21788.3,
+    "mean_hit_count": 125.8,
+    "precision": 0.1163,
+    "recall": 0.2941,
+    "true_positive": 10
+  },
+  "mean_files_discarded_by_selection": 35.7,
+  "mean_selected_file_count": 14.967,
+  "relationships": {
+    "cross_repository_false_negative": 3,
+    "cross_repository_recall": 0.25,
+    "cross_repository_true_positive": 1,
+    "direct_false_negative": 63,
+    "direct_recall": 0.25,
+    "direct_true_positive": 21,
+    "remaining_misses": [
+      {
+        "case_id": "SHN-187",
+        "missing": [
+          "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+          "shopnova/hooks.py",
+          "shopnova/public/js/sre_list.js"
+        ]
+      },
+      {
+        "case_id": "SHN-533",
+        "missing": [
+          "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+          "shopnova/hooks.py",
+          "shopnova/scripts/seed_phase3.py"
+        ]
+      },
+      {
+        "case_id": "SHN-337",
+        "missing": [
+          "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+          "shopnova/hooks.py",
+          "shopnova/public/js/sre_list.js"
+        ]
+      },
+      {
+        "case_id": "SHN-738",
+        "missing": [
+          "shopnova/hooks.py"
+        ]
+      },
+      {
+        "case_id": "SHN-508",
+        "missing": [
+          "shopnova/hooks.py",
+          "shopnova/public/js/sre_list.js"
+        ]
+      },
+      {
+        "case_id": "SHN-1012",
+        "missing": [
+          "shopnova/hooks.py",
+          "shopnova/public/js/shopnova.js",
+          "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+          "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1013",
+        "missing": [
+          "shopnova/hooks.py",
+          "shopnova/public/js/shopnova.js",
+          "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+          "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1014",
+        "missing": [
+          "shopnova/hooks.py",
+          "shopnova/public/js/shopnova.js",
+          "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+          "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1023",
+        "missing": [
+          "shopnova/hooks.py",
+          "shopnova/public/js/stock_item_ops.js"
+        ]
+      },
+      {
+        "case_id": "SHN-1024",
+        "missing": [
+          "shopnova/hooks.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1025",
+        "missing": [
+          "shopnova/hooks.py",
+          "shopnova/public/js/stock_item_ops.js",
+          "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1026",
+        "missing": [
+          "shopnova/hooks.py",
+          "shopnova/public/js/stock_item_ops.js",
+          "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+          "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1027",
+        "missing": [
+          "shopnova/hooks.py",
+          "shopnova/public/js/stock_item_ops.js",
+          "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+          "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1028",
+        "missing": [
+          "shopnova/hooks.py",
+          "shopnova/public/js/stock_item_ops.js",
+          "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+          "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1032",
+        "missing": [
+          "shopnova/hooks.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1033",
+        "missing": [
+          "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+          "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1034",
+        "missing": [
+          "shopnova/hooks.py",
+          "shopnova/public/js/stock_item_ops.js",
+          "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1036",
+        "missing": [
+          "shopnova/hooks.py",
+          "shopnova/public/js/stock_item_ops.js",
+          "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+          "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1037",
+        "missing": [
+          "shopnova/hooks.py",
+          "shopnova/public/js/stock_item_ops.js",
+          "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1038",
+        "missing": [
+          "shopnova/hooks.py",
+          "shopnova/public/js/stock_item_ops.js",
+          "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1039",
+        "missing": [
+          "shopnova/hooks.py",
+          "shopnova/public/js/stock_item_ops.js",
+          "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1041",
+        "missing": [
+          "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1042",
+        "missing": [
+          "shopnova/hooks.py",
+          "shopnova/public/js/stock_item_ops.js"
+        ]
+      },
+      {
+        "case_id": "SHN-1043",
+        "missing": [
+          "shopnova/scripts/seed_phase3.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1052",
+        "missing": [
+          "shopnova/hooks.py"
+        ]
+      }
+    ]
+  },
+  "retrieval": {
+    "f1": 0.0288,
+    "false_negative": 66,
+    "false_positive": 1417,
+    "mean_elapsed_ms": 22413.0,
+    "mean_hit_count": 153.467,
+    "precision": 0.0153,
+    "recall": 0.25,
+    "true_positive": 22
+  },
+  "scored_cases": [
+    {
+      "case_id": "SHN-187",
+      "missing_from_retrieval": [
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+        "shopnova/hooks.py",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "retrieved_expected_hits": [
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+        "shopnova/api.py"
+      ],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 36
+    },
+    {
+      "case_id": "SHN-533",
+      "missing_from_retrieval": [
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+        "shopnova/hooks.py",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "retrieved_expected_hits": [
+        "shopnova/public/js/sre_list.js"
+      ],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 39
+    },
+    {
+      "case_id": "SHN-337",
+      "missing_from_retrieval": [
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+        "shopnova/hooks.py",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "retrieved_expected_hits": [],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 50
+    },
+    {
+      "case_id": "SHN-738",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py"
+      ],
+      "retrieved_expected_hits": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py"
+      ],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 21
+    },
+    {
+      "case_id": "SHN-508",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "retrieved_expected_hits": [
+        "shopnova/api.py"
+      ],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 125
+    },
+    {
+      "case_id": "SHN-1012",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/shopnova.js",
+        "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+      ],
+      "retrieved_expected_hits": [
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 51
+    },
+    {
+      "case_id": "SHN-1013",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/shopnova.js",
+        "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+      ],
+      "retrieved_expected_hits": [],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 35
+    },
+    {
+      "case_id": "SHN-1014",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/shopnova.js",
+        "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+      ],
+      "retrieved_expected_hits": [],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 148
+    },
+    {
+      "case_id": "SHN-1023",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/stock_item_ops.js"
+      ],
+      "retrieved_expected_hits": [
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+      ],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 38
+    },
+    {
+      "case_id": "SHN-1024",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py"
+      ],
+      "retrieved_expected_hits": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py",
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+      ],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 45
+    },
+    {
+      "case_id": "SHN-1025",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+      ],
+      "retrieved_expected_hits": [
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 87
+    },
+    {
+      "case_id": "SHN-1026",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+      ],
+      "retrieved_expected_hits": [],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 39
+    },
+    {
+      "case_id": "SHN-1027",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py"
+      ],
+      "retrieved_expected_hits": [],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 45
+    },
+    {
+      "case_id": "SHN-1028",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+      ],
+      "retrieved_expected_hits": [],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 52
+    },
+    {
+      "case_id": "SHN-1030",
+      "missing_from_retrieval": null,
+      "retrieved_expected_hits": null,
+      "status": "NOT_APPLICABLE",
+      "unique_retrieved_file_count": null
+    },
+    {
+      "case_id": "SHN-1031",
+      "missing_from_retrieval": null,
+      "retrieved_expected_hits": null,
+      "status": "NOT_APPLICABLE",
+      "unique_retrieved_file_count": null
+    },
+    {
+      "case_id": "SHN-1032",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py"
+      ],
+      "retrieved_expected_hits": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+      ],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 45
+    },
+    {
+      "case_id": "SHN-1033",
+      "missing_from_retrieval": [
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+      ],
+      "retrieved_expected_hits": [
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 9
+    },
+    {
+      "case_id": "SHN-1034",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+      ],
+      "retrieved_expected_hits": [],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 9
+    },
+    {
+      "case_id": "SHN-1036",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+        "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py"
+      ],
+      "retrieved_expected_hits": [],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 38
+    },
+    {
+      "case_id": "SHN-1037",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+      ],
+      "retrieved_expected_hits": [],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 29
+    },
+    {
+      "case_id": "SHN-1038",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+      ],
+      "retrieved_expected_hits": [],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 43
+    },
+    {
+      "case_id": "SHN-1039",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+      ],
+      "retrieved_expected_hits": [],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 53
+    },
+    {
+      "case_id": "SHN-1040",
+      "missing_from_retrieval": [],
+      "retrieved_expected_hits": [
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+      ],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 71
+    },
+    {
+      "case_id": "SHN-1041",
+      "missing_from_retrieval": [
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+      ],
+      "retrieved_expected_hits": [],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 23
+    },
+    {
+      "case_id": "SHN-1042",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/stock_item_ops.js"
+      ],
+      "retrieved_expected_hits": [
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+      ],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 44
+    },
+    {
+      "case_id": "SHN-1043",
+      "missing_from_retrieval": [
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "retrieved_expected_hits": [
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+      ],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 44
+    },
+    {
+      "case_id": "SHN-1044",
+      "missing_from_retrieval": [],
+      "retrieved_expected_hits": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py"
+      ],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 157
+    },
+    {
+      "case_id": "SHN-1052",
+      "missing_from_retrieval": [
+        "shopnova/hooks.py"
+      ],
+      "retrieved_expected_hits": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+      ],
+      "status": "APPLICABLE",
+      "unique_retrieved_file_count": 63
+    },
+    {
+      "case_id": "SHN-1056",
+      "missing_from_retrieval": null,
+      "retrieved_expected_hits": null,
+      "status": "NOT_APPLICABLE",
+      "unique_retrieved_file_count": null
+    }
+  ],
+  "selected": {
+    "f1": 0.0739,
+    "false_negative": 69,
+    "false_positive": 407,
+    "mean_elapsed_ms": 22413.0,
+    "mean_hit_count": 14.967,
+    "precision": 0.0446,
+    "recall": 0.2159,
+    "true_positive": 19
+  },
+  "shopnova_only_retrieval": {
+    "f1": 0.1721,
+    "false_negative": 63,
+    "false_positive": 139,
+    "mean_elapsed_ms": 22413.0,
+    "mean_hit_count": 153.467,
+    "precision": 0.1313,
+    "recall": 0.25,
+    "true_positive": 21
+  },
+  "tuning_retrieval": {
+    "f1": 0.0277,
+    "false_negative": 42,
+    "false_positive": 799,
+    "mean_elapsed_ms": 23037.7,
+    "mean_hit_count": 181.133,
+    "precision": 0.0148,
+    "recall": 0.2222,
+    "true_positive": 12
+  }
+}

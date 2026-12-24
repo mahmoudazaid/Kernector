@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Regenerate #734 competitive benchmark deliverables from current matrices.
+"""Regenerate historical #734 competitive benchmark deliverables from current matrices.
 
-Does not invent measured benchmark scores. Blocked configurations stay
-``not_executed`` / ``blocked`` with explicit blockers — never visualized as zero.
+Writes eval artifacts under deliverables/733/history/734/. Does not invent
+measured benchmark scores. Blocked configurations stay ``not_executed`` /
+``blocked`` with explicit blockers — never visualized as zero.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from typing import Any
 
 SPIKE = Path(__file__).resolve().parents[1]
 COMP = SPIKE / "competitors"
-DELIV = SPIKE / "deliverables"
+DELIV = SPIKE / "deliverables" / "733" / "history" / "734"
 DOCS_DELIV = (
     Path(__file__).resolve().parents[5]
     / "docs"

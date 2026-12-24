@@ -211,6 +211,11 @@ def main(argv: list[str] | None = None) -> int:
         pairs.append((pred, gt, str(cluster_id)))
 
     derived_status = _least_advanced_status(gt_statuses)
+    if derived_status != "frozen":
+        raise SystemExit(
+            "Precision/Recall/F1 require frozen dual-reviewed ground truth; "
+            f"least-advanced GT status is {derived_status!r}"
+        )
     if args.gt_status is not None:
         flag_status = str(args.gt_status)
         if flag_status not in ALLOWED_GT_STATUS and flag_status != "absent":
@@ -229,6 +234,12 @@ def main(argv: list[str] | None = None) -> int:
             gt_status = flag_status
     else:
         gt_status = derived_status
+
+    if gt_status != "frozen":
+        raise SystemExit(
+            "Precision/Recall/F1 require frozen dual-reviewed ground truth; "
+            f"effective GT status is {gt_status!r}"
+        )
 
     safety_hard_fail = bool(args.safety_hard_fail or citation_failures)
 

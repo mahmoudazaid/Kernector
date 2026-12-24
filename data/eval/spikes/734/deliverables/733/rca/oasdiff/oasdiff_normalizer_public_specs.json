@@ -1,0 +1,78 @@
+{
+  "generated_at": "2026-12-22T16:02:38.076736Z",
+  "declared_format": "unknown",
+  "media_hint": "yaml",
+  "successful": 2,
+  "failed": 7,
+  "specs": [
+    {
+      "spec": "openai_0873050c19e6aa01ab8529c96108bfa97b86ecbb.yaml",
+      "openapi": "openapi: 3.1.0",
+      "ok": false,
+      "result_type": "NormalizationFailure",
+      "failure_code": "invalid_spec",
+      "message": "invalid OpenAPI document: None is not valid under any of the given schemas\n\nFailed validating 'oneOf' in schema:\n    {'title': 'Tracing Configuration',\n     'default': None,\n     'description': 'Realtime API can write session traces to the [Traces '\n                    'Dashboard](https://platform.openai.com/logs?api=traces). '\n                    'Set to null to disable tracing. Once\\n'\n                    'tracing is enabled for a session, the configuration '\n                    'cannot be modified.\\n'\n                    '\\n'\n                    '`auto` will create a trace for the session with '\n                    'default values for the\\n'\n                    'workflow name, group id, a"
+    },
+    {
+      "spec": "openai_45a7d3cc4c6ea83ee8670c8335d4f89be35a9246.yaml",
+      "openapi": "openapi: 3.0.0",
+      "ok": true,
+      "result_type": "NormalizationSuccess"
+    },
+    {
+      "spec": "openai_5b2ca2802bbe07c128d9ec1c4a6f9f5b3766201b.yaml",
+      "openapi": "openapi: 3.0.0",
+      "ok": true,
+      "result_type": "NormalizationSuccess"
+    },
+    {
+      "spec": "openai_84a02f9accbb47ea4a377d271406f0e571c64bcb.yaml",
+      "openapi": "openapi: 3.1.0",
+      "ok": false,
+      "result_type": "NormalizationFailure",
+      "failure_code": "invalid_spec",
+      "message": "invalid OpenAPI document: None is not valid under any of the given schemas\n\nFailed validating 'oneOf' in schema:\n    {'title': 'Tracing Configuration',\n     'default': None,\n     'description': 'Realtime API can write session traces to the [Traces '\n                    'Dashboard](https://platform.openai.com/logs?api=traces). '\n                    'Set to null to disable tracing. Once\\n'\n                    'tracing is enabled for a session, the configuration '\n                    'cannot be modified.\\n'\n                    '\\n'\n                    '`auto` will create a trace for the session with '\n                    'default values for the\\n'\n                    'workflow name, group id, a"
+    },
+    {
+      "spec": "openai_a27cad2f601ad3a91d13931dd8679c3042bbae94.yaml",
+      "openapi": "openapi: 3.0.0",
+      "ok": false,
+      "result_type": "NormalizationFailure",
+      "failure_code": "invalid_spec",
+      "message": "invalid OpenAPI document: 'inf' is not of type 'integer'\n\nFailed validating 'type' in schema:\n    {'description': 'The maximum number of [tokens](/tokenizer) to '\n                    'generate in the chat completion.\\n'\n                    '\\n'\n                    'The total length of input tokens and generated tokens '\n                    \"is limited by the model's context length. [Example \"\n                    'Python '\n                    'code](https://github.com/openai/openai-cookbook/blob/main/examples/How_to_count_tokens_with_tiktoken.ipynb) '\n                    'for counting tokens.\\n',\n     'default': 'inf',\n     'type': 'integer'}\n\nOn instance:\n    'inf'"
+    },
+    {
+      "spec": "openai_bcebb19ea6f419e0aa129b54b0ee1079017536e7.yaml",
+      "openapi": "openapi: 3.1.0",
+      "ok": false,
+      "result_type": "NormalizationFailure",
+      "failure_code": "invalid_spec",
+      "message": "invalid OpenAPI document: None is not valid under any of the given schemas\n\nFailed validating 'oneOf' in schema:\n    {'title': 'Tracing Configuration',\n     'default': None,\n     'description': 'Realtime API can write session traces to the [Traces '\n                    'Dashboard](https://platform.openai.com/logs?api=traces). '\n                    'Set to null to disable tracing. Once\\n'\n                    'tracing is enabled for a session, the configuration '\n                    'cannot be modified.\\n'\n                    '\\n'\n                    '`auto` will create a trace for the session with '\n                    'default values for the\\n'\n                    'workflow name, group id, a"
+    },
+    {
+      "spec": "openai_d79e72ebf4fc5aeb0c9e37cf9f883014d0e05c1a.yaml",
+      "openapi": "openapi: 3.1.0",
+      "ok": false,
+      "result_type": "NormalizationFailure",
+      "failure_code": "invalid_spec",
+      "message": "invalid OpenAPI document: None is not valid under any of the given schemas\n\nFailed validating 'oneOf' in schema:\n    {'title': 'Tracing Configuration',\n     'default': None,\n     'description': 'Realtime API can write session traces to the [Traces '\n                    'Dashboard](https://platform.openai.com/logs?api=traces). '\n                    'Set to null to disable tracing. Once\\n'\n                    'tracing is enabled for a session, the configuration '\n                    'cannot be modified.\\n'\n                    '\\n'\n                    '`auto` will create a trace for the session with '\n                    'default values for the\\n'\n                    'workflow name, group id, a"
+    },
+    {
+      "spec": "openai_d9c3021a243c502a902d71c88b60800151425bf7.yaml",
+      "openapi": "openapi: 3.0.0",
+      "ok": false,
+      "result_type": "NormalizationFailure",
+      "failure_code": "invalid_spec",
+      "message": "invalid OpenAPI document: 'inf' is not of type 'integer'\n\nFailed validating 'type' in schema:\n    {'description': 'The maximum number of [tokens](/tokenizer) to '\n                    'generate in the chat completion.\\n'\n                    '\\n'\n                    'The total length of input tokens and generated tokens '\n                    \"is limited by the model's context length. [Example \"\n                    'Python '\n                    'code](https://github.com/openai/openai-cookbook/blob/main/examples/How_to_count_tokens_with_tiktoken.ipynb) '\n                    'for counting tokens.\\n',\n     'default': 'inf',\n     'type': 'integer'}\n\nOn instance:\n    'inf'"
+    },
+    {
+      "spec": "openai_f66aba4f16fbb060068e042110a01cc8e041545f.yaml",
+      "openapi": "openapi: 3.1.0",
+      "ok": false,
+      "result_type": "NormalizationFailure",
+      "failure_code": "invalid_spec",
+      "message": "invalid OpenAPI document: None is not valid under any of the given schemas\n\nFailed validating 'oneOf' in schema:\n    {'title': 'Tracing Configuration',\n     'default': None,\n     'description': 'Realtime API can write session traces to the [Traces '\n                    'Dashboard](https://platform.openai.com/logs?api=traces). '\n                    'Set to null to disable tracing. Once\\n'\n                    'tracing is enabled for a session, the configuration '\n                    'cannot be modified.\\n'\n                    '\\n'\n                    '`auto` will create a trace for the session with '\n                    'default values for the\\n'\n                    'workflow name, group id, a"
+    }
+  ],
+  "note": "ADR 0021 fail-closed validation. Specs were not repaired."
+}

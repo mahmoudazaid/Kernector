@@ -1,0 +1,82 @@
+{
+  "G1": {
+    "case_count": 30,
+    "cpu_seconds": 21.013,
+    "graph_storage_bytes": {
+      "erpnext": 57005821,
+      "frappe": 57874676,
+      "shopnova": 101838
+    },
+    "indexed_file_count": null,
+    "indexed_storage_bytes": null,
+    "indexing_elapsed_ms": null,
+    "max_rss_mb": 569.58,
+    "wall_ms": 813406.6
+  },
+  "G2": {
+    "case_count": 30,
+    "cpu_seconds": 0.302,
+    "graph_storage_bytes": {
+      "erpnext": 57005821,
+      "frappe": 57874676,
+      "shopnova": 101838
+    },
+    "indexed_file_count": null,
+    "indexed_storage_bytes": null,
+    "indexing_elapsed_ms": null,
+    "max_rss_mb": 62.83,
+    "wall_ms": 45361.4
+  },
+  "G3": {
+    "case_count": 30,
+    "cpu_seconds": 15.473,
+    "graph_storage_bytes": {
+      "erpnext": 57005821,
+      "frappe": 57874676,
+      "shopnova": 101838
+    },
+    "indexed_file_count": null,
+    "indexed_storage_bytes": null,
+    "indexing_elapsed_ms": null,
+    "max_rss_mb": 408.78,
+    "wall_ms": 599569.7
+  },
+  "G4": {
+    "case_count": 30,
+    "cpu_seconds": 105.407,
+    "graph_storage_bytes": {
+      "erpnext": 57005821,
+      "frappe": 57874676,
+      "shopnova": 101838
+    },
+    "indexed_file_count": null,
+    "indexed_storage_bytes": null,
+    "indexing_elapsed_ms": null,
+    "max_rss_mb": 573.92,
+    "wall_ms": 896890.7
+  },
+  "G5": {
+    "case_count": 30,
+    "cpu_seconds": 72.609,
+    "graph_storage_bytes": {
+      "erpnext": 57005821,
+      "frappe": 57874676,
+      "shopnova": 101838
+    },
+    "indexed_file_count": null,
+    "indexed_storage_bytes": null,
+    "indexing_elapsed_ms": null,
+    "max_rss_mb": 407.92,
+    "wall_ms": 681779.0
+  },
+  "G6": {
+    "case_count": 30,
+    "cpu_seconds": 65.158,
+    "graph_storage_bytes": null,
+    "indexed_file_count": 7100,
+    "indexed_storage_bytes": 76506524,
+    "indexing_elapsed_ms": 31531.7,
+    "max_rss_mb": 195.89,
+    "wall_ms": null
+  }
+}

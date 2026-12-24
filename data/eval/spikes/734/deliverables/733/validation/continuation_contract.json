@@ -1,0 +1,28 @@
+{
+  "artifact_layout": {
+    "README.md": "README.md",
+    "acceptance_traceability.json": "validation/acceptance_traceability.json",
+    "architecture_recommendations.md": "analysis/architecture_recommendations.md",
+    "architecture_tradeoffs.md": "analysis/architecture_tradeoffs.md",
+    "benchmark_execution_results.json": "results/benchmark_execution_results.json",
+    "benchmark_manifest.json": "results/benchmark_manifest.json",
+    "comparative_dashboard.html": "comparative_dashboard.html",
+    "competitive_advantage_report.md": "analysis/competitive_advantage_report.md",
+    "configuration_comparison.json": "results/configuration_comparison.json",
+    "continuation_contract.json": "validation/continuation_contract.json",
+    "current_results_manifest.json": "results/current_results_manifest.json",
+    "executive_summary.md": "analysis/executive_summary.md",
+    "failure_analysis.json": "analysis/failure_analysis.json",
+    "roadmap_recommendations.md": "analysis/roadmap_recommendations.md",
+    "statistical_analysis.json": "results/statistical_analysis.json",
+    "unblock_register.json": "validation/unblock_register.json"
+  },
+  "canonical_dashboard": "data/eval/spikes/734/deliverables/733/comparative_dashboard.html",
+  "do_not_close_issue": true,
+  "generator": "generate_733_report.py",
+  "history_path": "data/eval/spikes/734/deliverables/733/history/previous_runs/phase1",
+  "issue": 733,
+  "phase": 2,
+  "report_version": 2,
+  "same_deliverable_directory": "data/eval/spikes/734/deliverables/733"
+}

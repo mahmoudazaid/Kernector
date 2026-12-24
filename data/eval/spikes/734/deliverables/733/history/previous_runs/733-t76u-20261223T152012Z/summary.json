@@ -1,0 +1,25 @@
+{
+  "commit_sha": "5a56a9bca31ca5c36527a02c261949910edb2a6f",
+  "decisions": {
+    "combined": "DEFER",
+    "deterministic": "REASSESS",
+    "existing_rag": "RETAIN",
+    "external_toolchain": "INCONCLUSIVE",
+    "graphify": "DEFER",
+    "oasdiff": "IMPROVE"
+  },
+  "historical_reference": false,
+  "kpis": {
+    "acceptance_eligible_cases": 0,
+    "best_citation_validity": 1.0,
+    "best_citation_validity_label": "55/55",
+    "best_impact_detection_f1": null,
+    "citation_versus_impact_note": "Citation validity is not impact-detection accuracy.",
+    "competitor_count": 13,
+    "configuration_count": 10,
+    "executed_scenarios": 97
+  },
+  "overall_status": "INCONCLUSIVE",
+  "run_id": "733-t76u-20261223T152012Z",
+  "timestamp": "2026-12-23T15:20:12.642345Z"
+}

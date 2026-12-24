@@ -26,8 +26,13 @@ Human-facing execution index. Methodology lives in [PROTOCOL.md](PROTOCOL.md). A
 | GT freeze | Not started |
 | Config A–G / F measured runs | Blocked — see [deliverables/execution_blockers.md](deliverables/execution_blockers.md) |
 | Decision | **INCONCLUSIVE** — [deliverables/decision.md](deliverables/decision.md) |
-| Dashboard | [deliverables/competitive_dashboard.html](deliverables/competitive_dashboard.html) |
+| Archived #734 dashboard | [`data/eval/spikes/734/deliverables/733/history/734/competitive_dashboard.html`](../../../data/eval/spikes/734/deliverables/733/history/734/competitive_dashboard.html) |
+| Eval historical #734 reports | [`data/eval/spikes/734/deliverables/733/history/734/`](../../../data/eval/spikes/734/deliverables/733/history/734/) |
+| Canonical #733 dashboard | [`data/eval/spikes/734/deliverables/733/comparative_dashboard.html`](../../../data/eval/spikes/734/deliverables/733/comparative_dashboard.html) |
+| #733 report generator | `uv run python data/eval/spikes/734/scripts/generate_733_report.py` |
 | Phase 1 merge | Not started |
+
+Future #733 benchmark runs update the same eight-tab dashboard. Do not introduce a second active HTML report.
 
 ## Phase 1 DoD (summary)
 

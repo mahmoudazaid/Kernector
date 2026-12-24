@@ -1,0 +1,182 @@
+{
+  "acceptance_grade": false,
+  "failures": [
+    {
+      "actual": "hooks.py degree 0; no sre_list.js to api.py edge; merge does not bind Document across repos. Required-edge coverage 5/11.",
+      "before_after": "Construction was not mutated; coverage is measured, not repaired.",
+      "class": "GRAPH_CONSTRUCTION_GAP",
+      "correction": "No production framework workaround. Record as Graphify engine/construction limitation pending #731.",
+      "evidence": "t76u_construction_validation.json",
+      "expected": "Registration, JS-to-Python, and cross-repo inherit edges exist.",
+      "reproduction": "Inspect ShopNova/ERPNext/Frappe graphs for js_to_python_api, transitive_js_python, hooks_* registration, and cross_repo_document.",
+      "scenarios": [
+        "js_to_python_api",
+        "transitive_js_python",
+        "hooks_doctype_list_js",
+        "hooks_doctype_js",
+        "hooks_app_include_js",
+        "cross_repo_document"
+      ]
+    },
+    {
+      "actual": "No Frappe/hooks extractor is present. --code-only still emits concept/rationale nodes and dropped same-file JS calls present on shopnova_source.",
+      "before_after": "Code-only rebuild coverage stayed below source-graph JS calls.",
+      "class": "GRAPHIFY_ENGINE_LIMITATION",
+      "correction": "Do not invent a production Frappe adapter in #733.",
+      "evidence": "t76u_capability_comparison.json; t76u_construction_validation.json",
+      "expected": "Installed Graphify emits framework registration and cross-language call edges, or documents them as unsupported.",
+      "reproduction": "Run graphify extract --code-only on ShopNova and inspect hooks.py degree and sre_list.js call edges.",
+      "scenarios": [
+        "js_to_python_api",
+        "transitive_js_python",
+        "hooks_doctype_list_js",
+        "hooks_doctype_js",
+        "hooks_app_include_js",
+        "cross_repo_document",
+        "direct_js_call_code_only"
+      ]
+    },
+    {
+      "actual": "Native affected on Document returned 2546 hits. GV3 held-out mean hit count is 113.333.",
+      "before_after": "GV5 held-out F1 0.0658 versus GV3 0.0812.",
+      "class": "GRAPH_TRAVERSAL_DEFECT",
+      "correction": "GV5 targeted traversal reduced volume and latency, but held-out recall collapsed. Do not adopt GV5 as the scoring default.",
+      "evidence": "t76u_construction_validation.json; t76u_gv3_score.json",
+      "expected": "Traversal returns the relevant Document neighbors without thousands of unrelated hits.",
+      "reproduction": "Run native affected on Document and GV3 retrieval on held-out cases.",
+      "scenarios": [
+        "frappe_document_class",
+        "GV1",
+        "GV2",
+        "GV3"
+      ]
+    },
+    {
+      "actual": "GV3 held-out precision 0.043 with 557 false positives.",
+      "before_after": "GV3 held-out selected F1 0.1773 versus retrieval F1 0.0812.",
+      "class": "RETRIEVAL_RANKING_DEFECT",
+      "correction": "Selection improved GV3 selected F1, but remaining false positives stay high. Ranking changes that also cut recall are not adopted.",
+      "evidence": "t76u_gv3_score.json",
+      "expected": "Retrieved files concentrate on labeled code dependencies.",
+      "reproduction": "Score held-out file retrieval against independent expected files.",
+      "scenarios": [
+        "GV1",
+        "GV2",
+        "GV3",
+        "GV4",
+        "GV5",
+        "GV9"
+      ]
+    },
+    {
+      "actual": "ALLOWED_IMPACT_KINDS has no code_dependency; citation validation fails closed even when Kernector retrieved the files.",
+      "before_after": "Citation validation was not changed.",
+      "class": "EVIDENCE_MAPPING_DEFECT",
+      "correction": "Do not weaken citation validation. Production mapping stays #731.",
+      "evidence": "t76u_construction_validation.json; contracts ALLOWED_IMPACT_KINDS",
+      "expected": "Code dependency evidence remains valid for dependency evaluation.",
+      "reproduction": "Map retrieved Graphify hits through records_from_hits and citation validation against ALLOWED_IMPACT_KINDS.",
+      "scenarios": [
+        "direct_js_call",
+        "class_contains_method",
+        "python_import_frappe",
+        "hooks_doctype_list_js",
+        "hooks_doctype_js",
+        "hooks_app_include_js",
+        "hooks_module",
+        "erpnext_inherits_document",
+        "frappe_document_class",
+        "framework_form_registration"
+      ]
+    },
+    {
+      "actual": "Evaluation recovers hooks registration from source, but typed code_dependency evidence cannot enter ALLOWED_IMPACT_KINDS. Production Graphify adapter is not implemented.",
+      "before_after": "Production integration was not changed.",
+      "class": "KERNECTOR_INTEGRATION_DEFECT",
+      "correction": "Keep recovery evaluation-only. Production adapter and typed mapping require a separate #731 proposal.",
+      "evidence": "graphify_cli.retrieve_graphify_evidence; t76u_construction_validation.json",
+      "expected": "Kernector preserves Graphify code-dependency evidence for downstream impact analysis.",
+      "reproduction": "Compare Kernector retrieve_graphify_evidence with native query/MCP and citation-validated impact kinds.",
+      "scenarios": [
+        "direct_js_call",
+        "class_contains_method",
+        "python_import_frappe",
+        "hooks_doctype_list_js",
+        "hooks_doctype_js",
+        "hooks_app_include_js",
+        "hooks_module",
+        "erpnext_inherits_document",
+        "frappe_document_class",
+        "framework_form_registration"
+      ]
+    },
+    {
+      "actual": "Prior scores mixed Jira/test impact expectations with file retrieval. GV6 full-scope F1 0.127 exceeds GV3 0.0812 only because ERPNext/Frappe files are outside the ShopNova code-only graph. ShopNova-only GV6 F1 0.127 remains below GV3 0.2994.",
+      "before_after": "Methodology reporting was corrected; retrieval scoring of GV3 is unchanged.",
+      "class": "EVALUATION_METHODOLOGY_DEFECT",
+      "correction": "Keep Level 1/2/3 separate. Do not treat GV6 as a RAG-replacement winner. Standalone Graphify is not penalized for unindexed Jira data; Graphify as a RAG replacement still keeps full cross-source expected files.",
+      "evidence": "t76u_gv6_score.json; t76u_gv3_score.json",
+      "expected": "Standalone Graphify is scored on graph construction and dependency retrieval.",
+      "reproduction": "Score standalone Graphify on construction and file retrieval, and report ShopNova-only metrics separately from cross-repo expected files.",
+      "scenarios": [
+        "Level 1/2/3 scoring",
+        "GV6 full-scope F1"
+      ]
+    },
+    {
+      "actual": "eligible_core=0, dual_review_capacity=false, corpus hash drift awaiting reapproval.",
+      "before_after": "Dataset hashes were not approved.",
+      "class": "DATASET_LIMITATION",
+      "correction": "Keep acceptance INCONCLUSIVE. Do not approve hashes or simulate reviewers.",
+      "evidence": "t61u_ground_truth_status.json",
+      "expected": "Dual-reviewed frozen ground truth and owner-approved corpus hash.",
+      "reproduction": "Read t61u_ground_truth_status.json.",
+      "scenarios": [
+        "ShopNova diagnostic labels"
+      ]
+    },
+    {
+      "actual": "OPENROUTER_API_KEY unset. Config A artifacts store no retrieved files. No local Chroma index.",
+      "before_after": "LLM-dependent reruns remain BLOCKED.",
+      "class": "ENVIRONMENT_BLOCKER",
+      "correction": "Continue Graphify retrieval experiments. Do not substitute another model.",
+      "evidence": "t76u_gv7_score.json; t76u_gv8_score.json",
+      "expected": "LLM reruns use the configured OpenRouter provider.",
+      "reproduction": "Check OPENROUTER_API_KEY presence without printing the value.",
+      "scenarios": [
+        "GV7",
+        "GV8",
+        "A",
+        "B",
+        "C",
+        "H1",
+        "H2"
+      ]
+    }
+  ],
+  "generated_at": "2026-12-23T15:20:12.642345Z",
+  "unconfirmed_hypotheses": [
+    {
+      "actual": "GV4 held-out F1 0.0302 is below GV3 0.0812. Raw Jira descriptions remain unsuitable Graphify questions, but entity-aware replacement did not recover scores.",
+      "class": "QUERY_CONSTRUCTION_DEFECT",
+      "confirmed": false,
+      "correction": "Do not adopt GV4 as an evaluation-side scoring replacement.",
+      "expected": "Entity-aware queries would raise held-out retrieval F1 versus GV3.",
+      "reproduction": "Compare GV3 ticket-title queries with GV4 entity-aware queries."
+    },
+    {
+      "actual": "Kernector always issues sentence query plus affected, budget 1200 vs native 2000.",
+      "class": "INCORRECT_NATIVE_USAGE",
+      "confirmed_as_cause_of_poor_gv3_scores": false,
+      "confirmed_as_usage_difference": true,
+      "correction": "Native GV1/GV2 were measured. They did not outperform GV3 on this held-out set, so incorrect native usage does not explain the poor GV3 F1.",
+      "expected": "Skill routing: vocab expansion, terse lookups, then query/MCP.",
+      "measured": {
+        "GV1_held_out_f1": 0.0494,
+        "GV2_held_out_f1": 0.0304,
+        "GV3_held_out_f1": 0.0812
+      },
+      "reproduction": "Compare Kernector sentence query plus affected with skill/MCP routing."
+    }
+  ]
+}

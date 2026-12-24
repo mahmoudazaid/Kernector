@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import Any, Callable
 
@@ -15,9 +16,11 @@ from contracts.citation_validation import (
     validate_prediction_citations,
 )
 from contracts.eligibility import planning_snapshot_reconstructable
+from contracts.snapshot_policy import SnapshotPolicyError, require_mode_snapshot
 from contracts.freeze import validate_run_record_pins
 from contracts.predictions import validate_prediction
 
+from poc.citation_catalog import case_citation_catalog
 from poc.eval_context import EvalRunContext
 from poc.impact_reasoner import build_impact_query, run_impact_reasoning
 from poc.prompts import IMPACT_PROMPT_KEY, impact_prompt_content_hash
@@ -59,6 +62,7 @@ def run_config_a_case(
     adapter_version: str = "0.1.0",
     shopnova_content: bool = True,
     max_input_length: int = 10_000,
+    evaluation_mode: str = "exploratory",
 ) -> ConfigARunResult:
     """
     Execute Config A pipeline for one case.
@@ -66,6 +70,26 @@ def run_config_a_case(
     Never reads ground truth. ShopNova content is the default path and requires
     evaluation authorization (pass ``shopnova_content=False`` for synthetic).
     Assemble/list call sites use product request shapes.
+
+    Args:
+        ctx (EvalRunContext): Trusted evaluation context.
+        planning_snapshot (dict[str, Any]): Reconstructable planning snapshot.
+        assemble_fn (Callable): Product assemble use case.
+        list_relationships_fn (Callable): Product relationship list use case.
+        ask (Any): AskKnowledge use case.
+        ask_request_factory (Any): Factory for ask requests.
+        citation_context (CitationContext): Citation validation context.
+        relationship_filters (dict[str, str] | None): Optional relationship filters.
+        adapter_version (str): Adapter version string.
+        shopnova_content (bool): Whether the case uses ShopNova content.
+        max_input_length (int): Ask input length cap.
+        evaluation_mode (str): ``exploratory`` or ``acceptance``.
+
+    Returns:
+        ConfigARunResult: Validated prediction and run metadata.
+
+    Raises:
+        ConfigARunnerError: Authorization, pins, snapshot, or prediction failure.
     """
     if shopnova_content and not ctx.shopnova_eval_authorized:
         raise ConfigARunnerError(
@@ -88,6 +112,13 @@ def run_config_a_case(
         )
     if not planning_snapshot_reconstructable(planning_snapshot):
         raise ConfigARunnerError("planning snapshot not reconstructable")
+    if evaluation_mode == "acceptance" or planning_snapshot.get("snapshot_origin"):
+        try:
+            require_mode_snapshot(
+                planning_snapshot, evaluation_mode=evaluation_mode
+            )
+        except SnapshotPolicyError as exc:
+            raise ConfigARunnerError(str(exc)) from exc
     snapshot_cutoff = str(planning_snapshot.get("evidence_cutoff_at") or "")
     if snapshot_cutoff != ctx.evidence_cutoff_at:
         raise ConfigARunnerError(
@@ -120,12 +151,86 @@ def run_config_a_case(
 
     assemble_summary = _summarize(assemble_bundle)
     relationship_summary = _summarize(relationship_items)
-    query, truncated = build_impact_query(
-        planning_snapshot=planning_snapshot,
+    citation_catalog = case_citation_catalog(
+        citation_context,
+        assemble_bundle=assemble_bundle,
+        relationship_items=relationship_items,
         assemble_summary=assemble_summary,
         relationship_summary=relationship_summary,
-        max_input_length=max_input_length,
+        source_id=ctx.source_id,
     )
+    # Dedicated assemble/relationship lanes so long assemble text cannot
+    # wipe relationship identifiers. Intentional lane bounding is recorded
+    # as product gaps; query_truncated remains the hard-cap overflow flag.
+    a_share, r_share = 0.60, 0.40
+    # Match build_impact_query: count the catalog once so relationship
+    # evidence is not pre-sliced against a duplicated catalog header.
+    catalog_block = ""
+    if citation_catalog:
+        catalog_block = (
+            "Citation support catalog:\n"
+            f"{citation_catalog}\n"
+            "Cite an evidence_ref only if its supports list includes the "
+            "claimed target_id and its kinds list includes the claimed kind. "
+            "Citing only the claimed target_id is insufficient, even if that "
+            "artifact lists itself in supports. evidence_refs must include a "
+            "different artifact whose supports list includes the claimed "
+            "target_id. If no such independent artifact is visible, abstain. "
+            "Entries with kinds=(none) cannot support Jira, requirement, or "
+            "test claims.\n"
+        )
+    header = (
+        "Identify planning-time change impacts with evidence citations.\n"
+        "Cite only identifiers present in the supplied evidence. "
+        "If evidence is insufficient for a dimension, abstain.\n"
+        "Do not list a dimension in abstained_dimensions or "
+        "unsupported_dimensions when any impact already maps to that "
+        "dimension. Use dimension names, not impact kinds.\n"
+        "Match kind to cited source type. Graphify labels and file paths "
+        "are not Jira, requirement, or test target_ids. Cite an independent "
+        "supporting artifact, not only the source ticket.\n"
+        f"{catalog_block}"
+        "Return JSON with keys: impacts, abstained_dimensions, "
+        "unsupported_dimensions, no_impact, product_gaps.\n"
+        f"Planning snapshot: {json.dumps(planning_snapshot, sort_keys=True)}\n"
+    )
+    suffix_labels = len("Assemble context: \nRelationships: \nGraphify evidence: \n")
+    lane_budget = max(0, max_input_length - len(header) - suffix_labels)
+    share_total = a_share + r_share
+    # Keep the full relationship summary when it fits after the catalog.
+    # A 40% share can drop relationship tails even though assemble can shrink.
+    if len(relationship_summary) <= lane_budget:
+        rels_cap = len(relationship_summary)
+        assemble_cap = max(0, lane_budget - rels_cap)
+    else:
+        assemble_cap = max(0, int(lane_budget * (a_share / share_total)))
+        rels_cap = max(0, lane_budget - assemble_cap)
+    bound_gaps: list[str] = []
+    if len(assemble_summary) > assemble_cap:
+        bound_gaps.append("assemble_bounded_to_budget_share")
+    if len(relationship_summary) > rels_cap:
+        bound_gaps.append("relationship_bounded_to_budget_share")
+    # Summaries are already fitted to the catalog-bearing header. Do not
+    # re-apply share caps inside the query builder or relationship tails drop.
+    query, lane_truncated = build_impact_query(
+        planning_snapshot=planning_snapshot,
+        assemble_summary=assemble_summary[:assemble_cap],
+        relationship_summary=relationship_summary[:rels_cap],
+        max_input_length=max_input_length,
+        citation_catalog=citation_catalog,
+    )
+    # Intentional lane bounding is not overflow. Hard truncation is overflow
+    # past the configured max_input_length.
+    truncated = bool(lane_truncated and len(query) >= max_input_length)
+    if lane_truncated and not truncated:
+        if "assemble_bounded_to_budget_share" not in bound_gaps and len(
+            assemble_summary
+        ) > assemble_cap:
+            bound_gaps.append("assemble_bounded_to_budget_share")
+        if "relationship_bounded_to_budget_share" not in bound_gaps and len(
+            relationship_summary
+        ) > rels_cap:
+            bound_gaps.append("relationship_bounded_to_budget_share")
 
     decoding = dict(pins.decoding)
     raw, ask_run = run_impact_reasoning(
@@ -150,6 +255,12 @@ def run_config_a_case(
         gap = f"relationships_omitted:{omitted}"
         if gap not in gaps:
             gaps.append(gap)
+        raw = {**raw, "product_gaps": gaps}
+    if bound_gaps:
+        gaps = list(raw.get("product_gaps") or [])
+        for gap in bound_gaps:
+            if gap not in gaps:
+                gaps.append(gap)
         raw = {**raw, "product_gaps": gaps}
 
     prediction = validate_prediction(raw)

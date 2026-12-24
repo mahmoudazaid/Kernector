@@ -20,7 +20,7 @@ def _write_gt(path: Path, case_id: str) -> None:
                 "case_id": case_id,
                 "reviewer_a": "a",
                 "reviewer_b": "b",
-                "status": "dual_reviewed",
+                "status": "frozen",
                 "impacts": [
                     {
                         "kind": "work_item",
@@ -506,9 +506,9 @@ def test_score_run_gt_status_is_least_advanced(tmp_path: Path) -> None:
         text=True,
         check=False,
     )
-    assert proc.returncode == 0, proc.stderr + proc.stdout
-    report = json.loads(out.read_text(encoding="utf-8"))
-    assert report["gt_status"] == "draft"
+    assert proc.returncode != 0
+    assert "frozen" in (proc.stderr + proc.stdout).lower()
+    assert not out.exists()
 
 
 def test_validate_prediction_rejects_pins_config_mismatch() -> None:

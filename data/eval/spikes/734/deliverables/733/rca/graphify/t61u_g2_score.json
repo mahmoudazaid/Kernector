@@ -1,0 +1,163 @@
+{
+  "acceptance_grade": false,
+  "dual_reviewed": false,
+  "held_out_retrieval": {
+    "f1": 0.2994,
+    "false_negative": 9,
+    "false_positive": 108,
+    "mean_elapsed_ms": 1652.5,
+    "mean_hit_count": 30.6,
+    "precision": 0.188,
+    "recall": 0.7353,
+    "true_positive": 25
+  },
+  "held_out_selected": {
+    "f1": 0.3106,
+    "false_negative": 9,
+    "false_positive": 102,
+    "mean_elapsed_ms": 1652.5,
+    "mean_hit_count": 30.6,
+    "precision": 0.1969,
+    "recall": 0.7353,
+    "true_positive": 25
+  },
+  "mean_files_discarded_by_selection": 0.667,
+  "mean_selected_file_count": 8.467,
+  "relationships": {
+    "cross_repository_false_negative": 4,
+    "cross_repository_recall": 0.0,
+    "cross_repository_true_positive": 0,
+    "direct_false_negative": 17,
+    "direct_recall": 0.7976,
+    "direct_true_positive": 67,
+    "missed_by_class": {
+      "cross_repository": 4,
+      "framework_hooks": 3,
+      "javascript": 5,
+      "python": 9
+    },
+    "remaining_misses": [
+      {
+        "case_id": "SHN-187",
+        "missing": [
+          "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+          "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+        ]
+      },
+      {
+        "case_id": "SHN-533",
+        "missing": [
+          "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+        ]
+      },
+      {
+        "case_id": "SHN-337",
+        "missing": [
+          "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+        ]
+      },
+      {
+        "case_id": "SHN-508",
+        "missing": [
+          "shopnova/hooks.py",
+          "shopnova/public/js/sre_list.js"
+        ]
+      },
+      {
+        "case_id": "SHN-1012",
+        "missing": [
+          "shopnova/public/js/shopnova.js"
+        ]
+      },
+      {
+        "case_id": "SHN-1013",
+        "missing": [
+          "shopnova/public/js/shopnova.js"
+        ]
+      },
+      {
+        "case_id": "SHN-1014",
+        "missing": [
+          "shopnova/hooks.py",
+          "shopnova/public/js/shopnova.js"
+        ]
+      },
+      {
+        "case_id": "SHN-1025",
+        "missing": [
+          "shopnova/scripts/seed_phase3.py",
+          "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1033",
+        "missing": [
+          "shopnova/scripts/seed_phase3.py",
+          "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1034",
+        "missing": [
+          "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1036",
+        "missing": [
+          "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+          "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1037",
+        "missing": [
+          "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1042",
+        "missing": [
+          "shopnova/hooks.py",
+          "shopnova/public/js/stock_item_ops.js"
+        ]
+      },
+      {
+        "case_id": "SHN-1043",
+        "missing": [
+          "shopnova/scripts/seed_phase3.py"
+        ]
+      }
+    ]
+  },
+  "retrieval": {
+    "f1": 0.3764,
+    "false_negative": 21,
+    "false_positive": 201,
+    "mean_elapsed_ms": 1507.9,
+    "mean_hit_count": 31.333,
+    "precision": 0.25,
+    "recall": 0.7614,
+    "true_positive": 67
+  },
+  "selected": {
+    "f1": 0.3858,
+    "false_negative": 23,
+    "false_positive": 184,
+    "mean_elapsed_ms": 1507.9,
+    "mean_hit_count": 8.467,
+    "precision": 0.261,
+    "recall": 0.7386,
+    "true_positive": 65
+  },
+  "tuning_retrieval": {
+    "f1": 0.4444,
+    "false_negative": 12,
+    "false_positive": 93,
+    "mean_elapsed_ms": 1363.4,
+    "mean_hit_count": 32.067,
+    "precision": 0.3111,
+    "recall": 0.7778,
+    "true_positive": 42
+  }
+}

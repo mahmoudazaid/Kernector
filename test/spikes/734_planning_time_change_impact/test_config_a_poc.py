@@ -334,6 +334,96 @@ def test_build_impact_query_fits_max_input() -> None:
     assert truncated is True
 
 
+def test_config_a_keeps_relationship_marker_when_assemble_is_huge() -> None:
+    """Config A must not let a long assemble summary wipe relationship evidence."""
+    marker = "REL-KEEP-42"
+    ask = _FakeAsk(
+        '{"impacts": [], "abstained_dimensions": [], '
+        '"unsupported_dimensions": [], "no_impact": true, "product_gaps": []}'
+    )
+    result = run_config_a_case(
+        _ctx(),
+        planning_snapshot=_snapshot(),
+        assemble_fn=lambda request: {"blob": "x" * 20_000},
+        list_relationships_fn=lambda project_id, key, filters=None: [
+            {"edge": marker}
+        ],
+        ask=ask,
+        ask_request_factory=lambda **kwargs: AskRequest(**kwargs),
+        citation_context=_citation_ctx(),
+        shopnova_content=False,
+        max_input_length=2_000,
+    )
+    request, _ = ask.calls[0]
+    assert marker in request.query
+    assert "assemble_bounded_to_budget_share" in result.prediction["product_gaps"]
+
+
+def test_config_a_catalog_is_counted_once_against_relationship_lane() -> None:
+    """Citation catalog must not tax relationship evidence twice."""
+    entries = [
+        EvidenceIndexEntry(
+            artifact_id=f"art-{index:02d}",
+            workspace_id="ws",
+            project_id="proj",
+            revision_at="2023-01-01T00:00:00Z",
+            content="evidence",
+            supports_targets=frozenset({f"WI-{index}"}),
+            supports_kinds=frozenset({"work_item"}),
+        )
+        for index in range(24)
+    ]
+    citation_context = CitationContext(
+        workspace_id="ws",
+        project_id="proj",
+        evidence_cutoff_at="2024-01-01T00:00:00Z",
+        authorized_artifact_ids=frozenset(entry.artifact_id for entry in entries),
+        index={entry.artifact_id: entry for entry in entries},
+    )
+    marker = "REL-TAIL-MARKER"
+    ask = _FakeAsk(
+        '{"impacts": [], "abstained_dimensions": [], '
+        '"unsupported_dimensions": [], "no_impact": true, "product_gaps": []}'
+    )
+    run_config_a_case(
+        _ctx(),
+        planning_snapshot=_snapshot(),
+        assemble_fn=lambda request: {
+            "source_ids": [f"art-{index:02d}" for index in range(24)],
+            "blob": "A" * 3000,
+        },
+        list_relationships_fn=lambda project_id, key, filters=None: [
+            {"pad": "R" * 220, "edge": marker, "source_id": "art-00"}
+        ],
+        ask=ask,
+        ask_request_factory=lambda **kwargs: AskRequest(**kwargs),
+        citation_context=citation_context,
+        shopnova_content=False,
+        max_input_length=2500,
+    )
+    query = ask.calls[0][0].query
+    assert query.count("Citation support catalog:") == 1
+    assert marker in query
+
+
+def test_historical_dimension_overlap_answer_still_fails_contract() -> None:
+    """Validator strictness must stay: overlap with impacts is invalid."""
+    answer = (
+        '{"impacts": [{"kind": "conflict", "target_id": "C-1", '
+        '"evidence_refs": ["art-1"]}], "abstained_dimensions": ["conflicts"], '
+        '"unsupported_dimensions": [], "no_impact": false, "product_gaps": []}'
+    )
+    pred = parse_impact_answer(
+        answer,
+        case_id="c1",
+        adapter_version="0.1.0",
+        pins={"config": "A"},
+    )
+    assert pred["impacts"] == []
+    assert "invalid_model_answer" in pred["product_gaps"]
+    assert pred["rejected_answer"] == answer
+
+
 def test_parse_invalid_answer_abstains_all_dimensions() -> None:
     pred = parse_impact_answer(
         '{"impacts": [{"kind": "work_item", "target_id": "WI-1", '
@@ -511,3 +601,10 @@ def test_impact_prompt_lists_allowed_kinds_and_dimensions() -> None:
         assert dim in system
     assert "evidence_refs" in system
     assert len(impact_prompt_content_hash()) == 64
+    lowered = system.lower()
+    assert "do not" in lowered and "overlap" in lowered
+    assert "file path" in lowered or "file paths" in lowered
+    assert "graphify" in lowered
+    assert "kind" in lowered and "source type" in lowered
+    assert "citing only the claimed target_id is insufficient" in lowered
+    assert "abstain" in lowered

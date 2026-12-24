@@ -43,3 +43,5 @@ Run relevant checks for the requested change; report commands, results and any c
 | [ADR 0017](docs/adr/0017-architecture-governance-and-extension-standards.md) | Governance and extension standards |
 | [packs/software_delivery/README.md](packs/software_delivery/README.md) | Example pack/tool/MCP contracts |
 | [README.md](README.md) | Product overview and operator entrypoints |
+| [data/eval/spikes/734/deliverables/733/README.md](data/eval/spikes/734/deliverables/733/README.md) | Permanent #733 eight-tab dashboard contract |
+| [docs/spikes/734-planning-time-change-impact/README.md](docs/spikes/734-planning-time-change-impact/README.md) | Planning-time change-impact evaluation index |

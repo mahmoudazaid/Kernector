@@ -1,0 +1,15 @@
+{
+  "acceptance_grade": false,
+  "citation_validation_weakened": false,
+  "evidence_count": 200,
+  "generated_at": "2026-12-24T09:34:34.272297Z",
+  "hit_count": 213,
+  "invalid_error_counts": {},
+  "jira_validator_rejected_code_dependency": true,
+  "live_sample_case_count": 1,
+  "live_sample_ok": true,
+  "note": "Live documented-agent hits were remapped after the evaluation-only provenance fallback. Ticket bodies and query strings are omitted.",
+  "production_kind_outside_allowed": true,
+  "test_validator_rejected_code_dependency": true,
+  "valid_count": 200
+}

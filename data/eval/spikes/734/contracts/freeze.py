@@ -9,7 +9,7 @@ from typing import Any
 
 
 ALLOWED_CONFIGS = frozenset(
-    {"A", "B", "C", "D", "E", "F", "G"}
+    {"A", "B", "C", "D", "E", "F", "G", "H1", "H2"}
     | {f"F{i}" for i in range(1, 14)}
 )
 # Configs that may run without an LLM prompt (empty prompt_content_hashes OK).

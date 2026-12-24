@@ -1,0 +1,45 @@
+{
+  "GV7": {
+    "f1": null,
+    "reason": "Frozen chat model rejected with HTTP 403 Terms of Service.",
+    "status": "BLOCKED_PROVIDER"
+  },
+  "GV8": {
+    "f1": null,
+    "reason": "Frozen chat model rejected with HTTP 403 Terms of Service.",
+    "status": "BLOCKED_PROVIDER"
+  },
+  "acceptance_grade": false,
+  "c_h2_fallback": {},
+  "citation_validation_weakened": false,
+  "code_dependency_kind_in_production": false,
+  "configs": {
+    "A": {
+      "f1": null,
+      "reason": "Frozen chat model rejected with HTTP 403 Terms of Service.",
+      "status": "BLOCKED_PROVIDER"
+    },
+    "B": {
+      "f1": null,
+      "reason": "Frozen chat model rejected with HTTP 403 Terms of Service.",
+      "status": "BLOCKED_PROVIDER"
+    },
+    "C": {
+      "f1": null,
+      "reason": "Frozen chat model rejected with HTTP 403 Terms of Service.",
+      "status": "BLOCKED_PROVIDER"
+    },
+    "H1": {
+      "f1": null,
+      "reason": "Frozen chat model rejected with HTTP 403 Terms of Service.",
+      "status": "BLOCKED_PROVIDER"
+    },
+    "H2": {
+      "f1": null,
+      "reason": "Frozen chat model rejected with HTTP 403 Terms of Service.",
+      "status": "BLOCKED_PROVIDER"
+    }
+  },
+  "generated_at": "2026-12-24T09:35:01.919289Z",
+  "note": "Dependency discovery scores retrieved code files against diagnostic source-review labels. Citation validity is independent of impact detection accuracy. Acceptance P/R/F1 stay null without dual review."
+}

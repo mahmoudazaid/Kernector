@@ -1,0 +1,277 @@
+{
+  "acceptance_grade": false,
+  "generated_at": "2026-12-22T16:07:50.248174Z",
+  "note": "Direct Graphify CLI queries without Kernector RAG or LLM reasoning. Ticket queries use title plus 40-word excerpt truncated to 240 characters.",
+  "results": [
+    {
+      "exit_code": 0,
+      "expected_hits": [
+        "shopnova/hooks.py"
+      ],
+      "expected_sources": [
+        "shopnova/hooks.py"
+      ],
+      "graph": "shopnova",
+      "id": "direct_hooks_py",
+      "kind": "direct_filename",
+      "missing": [],
+      "no_affected_nodes": false,
+      "node_count": 1,
+      "query": "hooks.py",
+      "retrieved_sources": [
+        "shopnova/hooks.py"
+      ]
+    },
+    {
+      "exit_code": 0,
+      "expected_hits": [
+        "shopnova/api.py",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "expected_sources": [
+        "shopnova/public/js/sre_list.js",
+        "shopnova/api.py"
+      ],
+      "graph": "shopnova",
+      "id": "direct_sre_list_reservation_counters",
+      "kind": "representative_dependency",
+      "missing": [],
+      "no_affected_nodes": false,
+      "node_count": 11,
+      "query": "sre_list reservation counters",
+      "retrieved_sources": [
+        "shopnova/api.py",
+        "shopnova/public/js/sre_list.js"
+      ]
+    },
+    {
+      "exit_code": 0,
+      "expected_hits": [],
+      "expected_sources": [
+        "shopnova/hooks.py"
+      ],
+      "graph": "shopnova",
+      "id": "affected_sre_list_js",
+      "kind": "affected",
+      "missing": [
+        "shopnova/hooks.py"
+      ],
+      "no_affected_nodes": true,
+      "node_count": 0,
+      "query": "sre_list.js",
+      "retrieved_sources": []
+    },
+    {
+      "exit_code": 0,
+      "expected_hits": [],
+      "expected_sources": [],
+      "graph": "shopnova",
+      "id": "affected_hooks_py",
+      "kind": "affected",
+      "missing": [],
+      "no_affected_nodes": true,
+      "node_count": 0,
+      "query": "hooks.py",
+      "retrieved_sources": []
+    },
+    {
+      "exit_code": 0,
+      "expected_hits": [],
+      "expected_sources": [
+        "shopnova/public/js/sre_list.js"
+      ],
+      "graph": "shopnova",
+      "id": "affected_api_py",
+      "kind": "affected",
+      "missing": [
+        "shopnova/public/js/sre_list.js"
+      ],
+      "no_affected_nodes": true,
+      "node_count": 0,
+      "query": "api.py",
+      "retrieved_sources": []
+    },
+    {
+      "exit_code": 0,
+      "expected_hits": [
+        "shopnova/api.py"
+      ],
+      "expected_sources": [
+        "shopnova/api.py",
+        "shopnova/public/js/sre_list.js",
+        "shopnova/hooks.py"
+      ],
+      "graph": "shopnova",
+      "id": "ticket_SHN-508",
+      "kind": "ticket_query",
+      "missing": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "no_affected_nodes": false,
+      "node_count": 28,
+      "query": "Admin sees error when inventory reservation service is unavailable",
+      "retrieved_sources": [
+        "scripts/seed_phase2.py",
+        "shopnova/api.py",
+        "shopnova/scripts/seed_phase2.py"
+      ]
+    },
+    {
+      "exit_code": 0,
+      "expected_hits": [],
+      "expected_sources": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py"
+      ],
+      "graph": "shopnova",
+      "id": "ticket_SHN-1042",
+      "kind": "ticket_query",
+      "missing": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/stock_item_ops.js"
+      ],
+      "no_affected_nodes": false,
+      "node_count": 16,
+      "query": "FE-View partner details",
+      "retrieved_sources": [
+        "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.py",
+        "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+        "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.py",
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py",
+        "shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.py",
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+        "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py",
+        "shopnova/shopnova/doctype/sn_transfer_partner/__init__.py",
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+      ]
+    },
+    {
+      "exit_code": 0,
+      "expected_hits": [
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+      ],
+      "expected_sources": [
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+      ],
+      "graph": "erpnext",
+      "id": "direct_erpnext_list_js",
+      "kind": "direct_filename",
+      "missing": [],
+      "no_affected_nodes": false,
+      "node_count": 37,
+      "query": "stock_reservation_entry_list.js",
+      "retrieved_sources": [
+        ".github/labeler.yml",
+        "banking/package.json",
+        "banking/src/components/features/BankReconciliation/BankClearanceSummary.tsx",
+        "banking/src/components/features/BankReconciliation/BankReconciliationStatement.tsx",
+        "banking/src/components/features/BankReconciliation/BankTransactionList.tsx",
+        "banking/src/components/features/BankReconciliation/IncorrectlyClearedEntries.tsx",
+        "banking/src/components/ui/checkbox.tsx",
+        "banking/src/components/ui/direction.tsx",
+        "banking/src/components/ui/list-view.tsx",
+        "banking/src/components/ui/tooltip.tsx",
+        "banking/src/lib/utils.ts",
+        "erpnext/accounts/doctype/account_closing_balance/test_account_closing_balance.py",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+      ]
+    },
+    {
+      "exit_code": 0,
+      "expected_hits": [],
+      "expected_sources": [
+        "shopnova/public/js/shopnova.js",
+        "shopnova/hooks.py"
+      ],
+      "graph": "shopnova",
+      "id": "ticket_SHN-1014",
+      "kind": "ticket_query",
+      "missing": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/shopnova.js"
+      ],
+      "no_affected_nodes": false,
+      "node_count": 28,
+      "query": "[SHN-901] Fulfillment Lines tab missing \"0 of T lines fulfilled\" summary when all fulfillment lines are Down Story: SHN-901 View Order Fulfillment Lines Tab Scenario: Admin Sees Zero Of T lines fulfilled When All Fulfillment Lines Are Down ",
+      "retrieved_sources": [
+        "shopnova/api.py",
+        "shopnova/scripts/seed_phase3.py",
+        "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.py",
+        "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+        "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.py",
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py",
+        "shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.py",
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+        "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py",
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+      ]
+    },
+    {
+      "exit_code": 0,
+      "expected_hits": [
+        "shopnova/public/js/sre_list.js"
+      ],
+      "expected_sources": [
+        "shopnova/public/js/sre_list.js",
+        "shopnova/hooks.py"
+      ],
+      "graph": "shopnova",
+      "id": "ticket_SHN-337",
+      "kind": "ticket_query",
+      "missing": [
+        "shopnova/hooks.py"
+      ],
+      "no_affected_nodes": false,
+      "node_count": 25,
+      "query": "Inventory Reservation: Refresh action - The Refresh button reloads the inventory reservation list by launching a new job and fetching the data. - Add a message with an action to check the job status and retrieve the data if the job has not ",
+      "retrieved_sources": [
+        "scripts/seed_phase2.py",
+        "shopnova/api.py",
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/public/js/sre_list.js"
+      ]
+    },
+    {
+      "exit_code": 0,
+      "expected_hits": [],
+      "expected_sources": [
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+      ],
+      "graph": "erpnext",
+      "id": "ticket_SHN-337_erpnext",
+      "kind": "ticket_query",
+      "missing": [
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+      ],
+      "no_affected_nodes": false,
+      "node_count": 37,
+      "query": "Inventory Reservation: Refresh action - The Refresh button reloads the inventory reservation list by launching a new job and fetching the data. - Add a message with an action to check the job status and retrieve the data if the job has not ",
+      "retrieved_sources": [
+        ".mergify.yml",
+        "banking/src/components/ui/button.tsx",
+        "banking/src/components/ui/checkbox.tsx",
+        "banking/src/components/ui/list-view.tsx",
+        "erpnext/accounts/doctype/payment_entry/payment_entry.js",
+        "erpnext/buying/utils.py",
+        "erpnext/controllers/selling_controller.py",
+        "erpnext/public/js/newsletter.js",
+        "erpnext/stock/doctype/inventory_dimension/inventory_dimension.js",
+        "erpnext/stock/doctype/inventory_dimension/inventory_dimension.py",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+        "erpnext/stock/tests/test_get_item_details.py",
+        "erpnext/utilities/bulk_transaction.py",
+        "islands/src/bom_browser/BomView.vue"
+      ]
+    }
+  ]
+}

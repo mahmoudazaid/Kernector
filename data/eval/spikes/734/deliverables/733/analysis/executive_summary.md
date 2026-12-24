@@ -1,0 +1,16 @@
+# Executive summary — #733 Phase 2
+
+Overall decision: **INCONCLUSIVE**.
+
+Phase 1 history is preserved. Issue #733 stays open.
+Acceptance-grade execution of Kernector — Baseline RAG, Kernector — Graphify-Assisted RAG, Kernector — Graphify-Primary Retrieval, oasdiff — Standalone API Change Detection, Kernector — oasdiff + AI + Cross-Source Evidence, Kernector — RAG + Graphify + oasdiff, Kernector — Graphify-primary + oasdiff, External Competitor Solutions, External Toolchain — Graphify + Claude Code + Jira MCP, External Toolchain + oasdiff did not run: eligible_core=0, corpus hash drift, no dual reviewers, no frozen GT.
+Graphify incremental value: A impacts 76, B impacts 39 mean hits 161.0, C impacts 0 mean hits 161.0; acceptance P/R/F1 stay null.
+oasdiff incremental value: runtime fixture and identical-pair probes are recorded; dataset scoring needs revision pairs.
+Config E runtime hybrid successful_cases=2 after citation recovery; confirmed findings still fail closed without valid citations. H2 successful_cases counts runtime completion, including Graphify-primary abstention with 0 impacts.
+Exploratory Config A AskKnowledge is measured for latency (p50 1227.5 ms) and citation accuracy (35/76); original overlay was 9/140; acceptance Precision/Recall/F1 stay null.
+Historical #734 Config A 30-case citation accuracy was 0.04807692307692308; original Phase 2 overlay was 0.06428571428571428.
+Private exploratory coverage numbers stay local.
+Decision questions remain INCONCLUSIVE until frozen dual-reviewed ground truth exists.
+t61u Graphify decision: DEFER. t61u oasdiff decision: IMPROVE.
+t76u Graphify native-workflow investigation completed. Graphify remains DEFER. Acceptance remains INCONCLUSIVE.
+Previous Graphify baseline: retrieval P 2.78% R 79.55% F1 5.37%, FP 2447, mean hits 161, Graphify-primary impacts 0. Current G1 reproduced P=2.78% R=79.55% F1=5.37% FP=2447 mean_hits=161.0. Current best non-diagnostic Graphify G3 P=3.09% R=79.55% F1=5.95% selected F1=23.09% mean_hits=136.5. Previous oasdiff controlled classification 24/28. Current O2 controlled accuracy=0.96 unknown_rate=0.1071. Current O3 eval.compat.v2 controlled accuracy=1.0 unknown_rate=0.0. Config A citation validity 98.36% and Config B 100% remain historical exploratory citation scores, not impact-detection accuracy. t76u native Graphify GV1 held-out F1=0.0494; GV2 F1=0.0304; current Kernector GV3 F1=0.0812 matches historical G1. GV4 F1=0.0302; GV5 F1=0.0658; GV6 F1=0.127 is a ShopNova-only scope artifact; GV9 F1=0.0279. Required-edge coverage=0.4545. t76u Graphify decision remains DEFER; acceptance remains INCONCLUSIVE. t81u semantic required-edge coverage=0.4545 versus previous 0.4545. Documented native-agent held-out F1=0.0297; relationship F1=0.0401. t81u Graphify decision: DEFER. Acceptance remains INCONCLUSIVE. t103u DeepSeek chat_model=deepseek/deepseek-v4.1-flash; historical GPT-5-mini remains archived. Config A held-out retrieval F1=0.0 (catalog identifiers, not code files); impacts=76. Config B held-out retrieval F1=0.0812; impacts=39. Config C held-out retrieval F1=0.0812; impacts=0; silent RAG fallback=False. Native Graphify GV1 held-out F1=0.0494. GV2 DeepSeek-via-OpenRouter=NOT_SUPPORTED. t103u Graphify decision: DEFER. oasdiff decision: IMPROVE. Acceptance remains INCONCLUSIVE. Acceptance P/R/F1 and CI95 stay null.

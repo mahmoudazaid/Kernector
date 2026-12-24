@@ -1,0 +1,30 @@
+{
+  "patterns": [
+    "eligible_core=0 prevents acceptance scoring",
+    "corpus hash drift awaiting reapproval",
+    "dual reviewers unassigned",
+    "Graphify product fusion blocked; adapter owned by #731",
+    "D/E harness wired; dataset same-contract OpenAPI revision pairs still required",
+    "Config G stub fail-closed",
+    "competitor hands-on access unavailable",
+    "Config A/B/C exploratory ShopNova probes may be measured; P/R/F1 remain null",
+    "Private corpus Config A inference is unauthorized for OpenRouter; local reports stay gitignored",
+    "Config A citation validation failed closed on confirmed findings",
+    "Config E runtime hybrid consumed persisted oasdiff evidence; SHN-187 failed closed on citation validation",
+    "Config E dataset scoring remains blocked: ShopNova and private corpus have zero same-contract revision pairs",
+    "Config G / G+oasdiff remain fail-closed: Claude Code CLI missing and live adapter unwired",
+    "t61u LLM rerun of A/B/C/E/H1/H2 blocked: OPENROUTER_API_KEY unset",
+    "t61u Graphify retrieval precision remains near 3 percent; Graphify decision DEFER",
+    "t61u product OpenAPI ingest remains 1/5 public pairs; seven specs independently invalid",
+    "t61u production oasdiff mapper unchanged; eval.compat.v2 is evaluation-only",
+    "t76u Graphify native workflow scored below current Kernector integration; Graphify decision DEFER",
+    "t76u LLM rerun of A/B/C/H1/H2 blocked: OPENROUTER_API_KEY unset",
+    "t76u required-edge construction coverage 5/11; JS-to-Python and hooks registration edges missing",
+    "t81u semantic extraction did not recover the six missing required edges; coverage remains 5/11",
+    "t81u documented native agent workflow scored below GV3; Graphify remains DEFER",
+    "t103u DeepSeek rerun measured Config A/B/C/E/H1/H2; Graphify-primary Config C produced 0 impacts",
+    "t81u owner hash approval pending; dual-review worksheets remain header-only",
+    "t103u native Graphify DeepSeek-via-OpenRouter is NOT_SUPPORTED; GV1 LLM-free baseline retained"
+  ],
+  "status": "INCONCLUSIVE"
+}

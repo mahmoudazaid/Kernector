@@ -1,0 +1,45 @@
+{
+  "acceptance_grade": false,
+  "case_citation_applicable": 0,
+  "case_citation_valid": 0,
+  "case_count": 30,
+  "citation_validation_failure": 0,
+  "claim_citation_total": 0,
+  "claim_citation_valid": 0,
+  "code_dependency_kind_added": false,
+  "commit_sha": "5a56a9bca31ca5c36527a02c261949910edb2a6f",
+  "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "evidence_category": "EXPLORATORY",
+  "generated_at": "2026-12-22T20:16:01.700805Z",
+  "graphify_target_claims": 0,
+  "historical_baseline": {
+    "claim_citation_total": 54,
+    "claim_citation_valid": 0,
+    "citation_validation_failure": 11,
+    "invalid_model_response": 18,
+    "mean_graphify_hits": 161.0,
+    "query_truncated_cases": 0
+  },
+  "invalid_case_ids": [
+    "SHN-1028"
+  ],
+  "invalid_model_response": 1,
+  "invalid_reasons": {
+    "contract:product_gaps must be a list": 1
+  },
+  "label": "sole_target_c_replay_same_validator",
+  "legitimate_abstention": 29,
+  "mean_graphify_hits": 161.0,
+  "note": "Replay used the current fail-closed citation validator and reproduced the sole-target C run. Graphify-only retrieval produced 0 citation-valid Jira, requirement, or test impacts. Twenty-nine cases abstained because Graphify identifiers have kinds=(none) and no independent RAG artifact was visible. SHN-1028 remained invalid because product_gaps was not a list; the rejected answer was not repaired. Query truncation stayed 0/30 and rag_fallback_used stayed 0. C cannot replace RAG under the current citation contract. Hit volume is unchanged and is not treated as quality improvement. Validator strictness was not changed. code_dependency was not added. Precision/Recall/F1 remain null without frozen ground truth.",
+  "path_like_target_claims": 0,
+  "prompt_hash": "89793d7d3f564fc3af93092019d485fc5163a50ae774680daac3954ff78b1575",
+  "query_truncated_cases": 0,
+  "rag_fallback_used_cases": 0,
+  "replay_changed_cases": [],
+  "sample_size": 30,
+  "total_impacts": 0,
+  "total_tokens": 180152,
+  "valid_model_response": 29,
+  "valid_prediction_with_impacts": 0,
+  "validator_unchanged": true
+}

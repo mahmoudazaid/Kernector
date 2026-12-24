@@ -33,45 +33,127 @@ def build_impact_query(
     assemble_summary: str,
     relationship_summary: str,
     max_input_length: int = 10_000,
+    assemble_budget_share: float | None = None,
+    relationship_budget_share: float | None = None,
+    graphify_summary: str | None = None,
+    graphify_budget_share: float | None = None,
+    citation_catalog: str | None = None,
 ) -> tuple[str, bool]:
     """
     Compose the user query for impact identification (not GT).
 
     Truncates summaries so the full query fits ``max_input_length``.
+    When budget shares are provided, allocate those fractions of the remaining
+    character budget independently (whole-string truncation only; callers should
+    pre-bound Graphify evidence with ``select_graphify_evidence``).
+    Graphify may use a dedicated lane via ``graphify_summary`` /
+    ``graphify_budget_share`` so it does not compete inside assemble text.
+    ``citation_catalog`` restates validator support rules for visible IDs.
     Returns ``(query, truncated)``.
     """
+    catalog_body = (citation_catalog or "").strip()
+    catalog_block = ""
+    if catalog_body:
+        catalog_block = (
+            "Citation support catalog:\n"
+            f"{catalog_body}\n"
+            "Cite an evidence_ref only if its supports list includes the "
+            "claimed target_id and its kinds list includes the claimed kind. "
+            "Citing only the claimed target_id is insufficient, even if that "
+            "artifact lists itself in supports. evidence_refs must include a "
+            "different artifact whose supports list includes the claimed "
+            "target_id. If no such independent artifact is visible, abstain. "
+            "Entries with kinds=(none) cannot support Jira, requirement, or "
+            "test claims.\n"
+        )
     header = (
         "Identify planning-time change impacts with evidence citations.\n"
+        "Cite only identifiers present in the supplied evidence. "
+        "If evidence is insufficient for a dimension, abstain.\n"
+        "Do not list a dimension in abstained_dimensions or "
+        "unsupported_dimensions when any impact already maps to that "
+        "dimension. Use dimension names, not impact kinds.\n"
+        "Match kind to cited source type. Graphify labels and file paths "
+        "are not Jira, requirement, or test target_ids. Cite an independent "
+        "supporting artifact, not only the source ticket.\n"
+        f"{catalog_block}"
         "Return JSON with keys: impacts, abstained_dimensions, "
         "unsupported_dimensions, no_impact, product_gaps.\n"
         f"Planning snapshot: {json.dumps(planning_snapshot, sort_keys=True)}\n"
     )
-    suffix_template = "Assemble context: {assemble}\nRelationships: {rels}\n"
+    graphify_text = graphify_summary or ""
+    suffix_template = (
+        "Assemble context: {assemble}\nRelationships: {rels}\n"
+        "Graphify evidence: {graphify}\n"
+    )
     # Reserve room for labels + headers.
     budget = max_input_length - len(header) - len(
-        suffix_template.format(assemble="", rels="")
+        suffix_template.format(assemble="", rels="", graphify="")
     )
     truncated = False
     assemble = assemble_summary
     rels = relationship_summary
+    graphify = graphify_text
     if budget < 0:
         # Header alone exceeds limit — hard truncate header path.
         query = header[:max_input_length]
         return query, True
 
-    combined_len = len(assemble) + len(rels)
-    if combined_len > budget:
-        truncated = True
-        # Prefer keeping planning snapshot; shrink assemble/rels proportionally.
-        if combined_len == 0:
-            assemble, rels = "", ""
-        else:
-            assemble_share = max(0, int(budget * (len(assemble) / combined_len)))
-            rels_share = max(0, budget - assemble_share)
-            assemble = assemble[:assemble_share]
-            rels = rels[:rels_share]
+    shares_requested = (
+        assemble_budget_share is not None
+        or relationship_budget_share is not None
+        or graphify_budget_share is not None
+    )
+    if shares_requested:
+        a_share = (
+            assemble_budget_share
+            if assemble_budget_share is not None
+            else 0.5
+        )
+        r_share = (
+            relationship_budget_share
+            if relationship_budget_share is not None
+            else 0.3
+        )
+        g_share = (
+            graphify_budget_share
+            if graphify_budget_share is not None
+            else (0.2 if graphify_text else 0.0)
+        )
+        total = a_share + r_share + g_share
+        if total <= 0:
+            a_share, r_share, g_share = 0.5, 0.3, 0.2
+            total = 1.0
+        assemble_cap = max(0, int(budget * (a_share / total)))
+        rels_cap = max(0, int(budget * (r_share / total)))
+        graphify_cap = max(0, budget - assemble_cap - rels_cap)
+        if len(assemble) > assemble_cap:
+            truncated = True
+            assemble = assemble[:assemble_cap]
+        if len(rels) > rels_cap:
+            truncated = True
+            rels = rels[:rels_cap]
+        if len(graphify) > graphify_cap:
+            truncated = True
+            graphify = graphify[:graphify_cap]
+    else:
+        combined_len = len(assemble) + len(rels) + len(graphify)
+        if combined_len > budget:
+            truncated = True
+            # Prefer keeping planning snapshot; shrink sections proportionally.
+            if combined_len == 0:
+                assemble, rels, graphify = "", "", ""
+            else:
+                assemble_share = max(0, int(budget * (len(assemble) / combined_len)))
+                rels_share = max(0, int(budget * (len(rels) / combined_len)))
+                graphify_share = max(0, budget - assemble_share - rels_share)
+                assemble = assemble[:assemble_share]
+                rels = rels[:rels_share]
+                graphify = graphify[:graphify_share]
 
-    query = header + suffix_template.format(assemble=assemble, rels=rels)
+    query = header + suffix_template.format(
+        assemble=assemble, rels=rels, graphify=graphify
+    )
     if len(query) > max_input_length:
         truncated = True
         query = query[:max_input_length]
@@ -87,7 +169,7 @@ def _abstain_all_prediction(
 ) -> dict[str, Any]:
     raw = {
         "case_id": case_id,
-        "config": "A",
+        "config": str(pins.get("config") or "A"),
         "adapter_version": adapter_version,
         "pins": pins,
         "impacts": [],
@@ -169,7 +251,7 @@ def parse_impact_answer(
 
         raw = {
             "case_id": case_id,
-            "config": "A",
+            "config": str(pins.get("config") or "A"),
             "adapter_version": adapter_version,
             "pins": pins,
             "impacts": payload.get("impacts", []),
