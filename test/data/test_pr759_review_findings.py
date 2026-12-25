@@ -5,6 +5,7 @@ Passing these tests does not approve ground truth or mark a benchmark ready.
 
 from __future__ import annotations
 
+import hashlib
 import inspect
 import json
 from pathlib import Path
@@ -111,26 +112,119 @@ def _write_json(path: Path, payload: object) -> None:
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
-def _approved_lifecycle_package(root: Path) -> Path:
-    package = root / "approved_pkg"
+def _sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _write_approved_shopnova_dataset(eval_root: Path) -> str:
+    dataset = eval_root / "datasets" / "shopnova" / "v1"
+    dataset.mkdir(parents=True, exist_ok=True)
+    corpus = b'{"tickets":[{"id":"SHN-SYN-1","title":"synthetic"}]}\n'
+    (dataset / "corpus.json").write_bytes(corpus)
+    digest = _sha256_bytes(corpus)
+    _write_json(
+        dataset / "dataset_meta.json",
+        {
+            "dataset_id": "kernector.datasets.shopnova.v1",
+            "corpus_sha256": digest,
+            "approved_corpus_sha256": digest,
+            "integrity_status": "approved",
+        },
+    )
+    return digest
+
+
+def _bound_reviewers(
+    *, dataset_sha256: str, ground_truth_sha256: str | None = None
+) -> list[dict[str, str]]:
+    reviewers = [
+        {
+            "reviewer_id": "reviewer-a",
+            "decision": "approve",
+            "recorded_at": "2026-12-01T00:00:00Z",
+            "dataset_sha256": dataset_sha256,
+        },
+        {
+            "reviewer_id": "reviewer-b",
+            "decision": "approve",
+            "recorded_at": "2026-12-01T01:00:00Z",
+            "dataset_sha256": dataset_sha256,
+        },
+    ]
+    if ground_truth_sha256:
+        for reviewer in reviewers:
+            reviewer["ground_truth_sha256"] = ground_truth_sha256
+    return reviewers
+
+
+def _cia_snapshot(index: int) -> dict[str, str]:
+    return {
+        "evidence_cutoff_at": "2026-12-01T00:00:00Z",
+        "planning_revision_id": f"rev-synthetic-{index}",
+        "content_hash": f"{index:064x}",
+        "revision_at": "2026-11-30T00:00:00Z",
+    }
+
+
+def _eligible_label(case_id: str) -> dict[str, object]:
+    return {
+        "case_id": case_id,
+        "eligible": True,
+        "eligible_core": True,
+        "review_status": "dual_reviewed",
+        "reviewer_a": "reviewer-a",
+        "reviewer_b": "reviewer-b",
+        "outcome_evidence_refs": [f"evidence://synthetic/{case_id}"],
+        "expected_source_ids": ["SRC-1"],
+    }
+
+
+def _write_valid_frozen_package(
+    root: Path,
+    *,
+    package_name: str = "approved_pkg",
+    case_count: int = 1,
+    change_impact: bool = False,
+) -> Path:
+    dataset_sha = _write_approved_shopnova_dataset(root)
+    package = root / package_name
     package.mkdir()
-    lifecycle = {
+    case_ids = [f"C-{index}" for index in range(1, case_count + 1)]
+    cases_rows = []
+    labels_rows = []
+    for index, case_id in enumerate(case_ids, start=1):
+        case_row: dict[str, object] = {"case_id": case_id, "query": "example"}
+        if change_impact:
+            case_row.update(
+                {
+                    "core_dimensions": [
+                        "work_items",
+                        "requirements",
+                        "tests",
+                        "conflicts",
+                    ],
+                    "evidence_cutoff_at": "2026-12-01T00:00:00Z",
+                    "planning_snapshot": _cia_snapshot(index),
+                    "source_id": f"SHN-SYN-{index}",
+                    "source_type": "user_story",
+                    "split": "tuning",
+                    "team_scope": "unknown",
+                    "dataset_id": "kernector.datasets.shopnova.v1",
+                    "dataset_version": "v1",
+                    "dataset_sha256": dataset_sha,
+                }
+            )
+        cases_rows.append(case_row)
+        labels_rows.append(_eligible_label(case_id))
+    gt_lifecycle = {
         "approval_status": "frozen",
         "dual_reviewed": True,
         "frozen": True,
         "gt_freeze_id": "gt-freeze-approved-1",
-        "reviewers": [
-            {
-                "reviewer_id": "reviewer-a",
-                "decision": "approve",
-                "recorded_at": "2026-12-01T00:00:00Z",
-            },
-            {
-                "reviewer_id": "reviewer-b",
-                "decision": "approve",
-                "recorded_at": "2026-12-01T01:00:00Z",
-            },
-        ],
+        "eligible_core_count": case_count,
+        "dataset_id": "kernector.datasets.shopnova.v1",
+        "dataset_sha256": dataset_sha,
+        "reviewers": _bound_reviewers(dataset_sha256=dataset_sha),
         "adjudication": {
             "required": False,
             "adjudicator": None,
@@ -140,22 +234,198 @@ def _approved_lifecycle_package(root: Path) -> Path:
             "approved": True,
             "approver_id": "owner-1",
             "recorded_at": "2026-12-02T00:00:00Z",
+            "dataset_sha256": dataset_sha,
         },
         "evidence_integrity": {
-            "dataset_sha256": SHOPNOVA_OBSERVED,
-            "approved_corpus_sha256": SHOPNOVA_OBSERVED,
+            "dataset_sha256": dataset_sha,
+            "approved_corpus_sha256": dataset_sha,
+            "corpus_integrity_status": "approved",
+        },
+        "cases": labels_rows,
+    }
+    if change_impact:
+        gt_lifecycle["required_eligible_core_floor"] = 30
+    _write_json(package / "ground_truth.json", gt_lifecycle)
+    ground_truth_sha256 = sha256_file(package / "ground_truth.json")
+    bound_lifecycle = {
+        **{
+            key: value
+            for key, value in gt_lifecycle.items()
+            if key != "cases"
+        },
+        "reviewers": _bound_reviewers(
+            dataset_sha256=dataset_sha, ground_truth_sha256=ground_truth_sha256
+        ),
+        "owner_approval": {
+            "approved": True,
+            "approver_id": "owner-1",
+            "recorded_at": "2026-12-02T00:00:00Z",
+            "dataset_sha256": dataset_sha,
+            "ground_truth_sha256": ground_truth_sha256,
+        },
+        "evidence_integrity": {
+            "dataset_sha256": dataset_sha,
+            "approved_corpus_sha256": dataset_sha,
+            "corpus_integrity_status": "approved",
+            "ground_truth_sha256": ground_truth_sha256,
+        },
+    }
+    cases = {**bound_lifecycle, "cases": cases_rows}
+    _write_json(package / "cases.json", cases)
+    cases_sha256 = sha256_file(package / "cases.json")
+    manifest = {
+        **bound_lifecycle,
+        "files": {
+            "cases.json": cases_sha256,
+            "ground_truth.json": ground_truth_sha256,
+        },
+    }
+    _write_json(package / "manifest.json", manifest)
+    (package / "rubric.json").write_text("{}\n", encoding="utf-8")
+    (package / "review_worksheet.csv").write_text("case_id\n", encoding="utf-8")
+    (package / "README.md").write_text("synthetic\n", encoding="utf-8")
+    return package
+
+
+def _write_approved_openapi_dataset(eval_root: Path) -> str:
+    dataset = eval_root / "datasets" / "openapi" / "v1"
+    specs = dataset / "specs"
+    specs.mkdir(parents=True, exist_ok=True)
+    spec_bytes = b'openapi: 3.0.0\ninfo: {title: synthetic, version: "1"}\npaths: {}\n'
+    (specs / "synthetic.yaml").write_bytes(spec_bytes)
+    _write_json(dataset / "manifest.json", {"specs": ["synthetic.yaml"]})
+    digest = sha256_file(dataset / "manifest.json")
+    _write_json(
+        dataset / "dataset_meta.json",
+        {
+            "dataset_id": "kernector.datasets.openapi.v1",
+            "spec_sha256": {"synthetic.yaml": _sha256_bytes(spec_bytes)},
+            "manifest_sha256": digest,
+            "integrity_status": "approved",
+            "approved_corpus_sha256": digest,
+        },
+    )
+    return digest
+
+
+def _write_valid_openapi_frozen_package(root: Path) -> Path:
+    dataset_sha = _write_approved_openapi_dataset(root)
+    package = _write_valid_frozen_package(root)
+
+    def _to_openapi(_name: str, payload: dict) -> None:
+        payload["dataset_id"] = "kernector.datasets.openapi.v1"
+        payload["dataset_sha256"] = dataset_sha
+        payload["evidence_integrity"]["dataset_sha256"] = dataset_sha
+        payload["evidence_integrity"]["approved_corpus_sha256"] = dataset_sha
+        for reviewer in payload["reviewers"]:
+            reviewer["dataset_sha256"] = dataset_sha
+        payload["owner_approval"]["dataset_sha256"] = dataset_sha
+
+    _mutate_package_documents(package, _to_openapi)
+    return package
+
+
+def _approved_lifecycle_package(root: Path) -> Path:
+    return _write_valid_frozen_package(root)
+
+
+def _rebind_frozen_package_hashes(package: Path) -> None:
+    ground_truth_sha256 = sha256_file(package / "ground_truth.json")
+    cases = load_json(package / "cases.json")
+    dataset_sha = str(cases.get("dataset_sha256") or "")
+    for reviewer in cases.get("reviewers") or []:
+        if isinstance(reviewer, dict) and "dataset_sha256" in reviewer:
+            reviewer["ground_truth_sha256"] = ground_truth_sha256
+    owner = cases.get("owner_approval")
+    if isinstance(owner, dict) and "dataset_sha256" in owner:
+        owner["ground_truth_sha256"] = ground_truth_sha256
+    evidence = cases.get("evidence_integrity")
+    if isinstance(evidence, dict) and "ground_truth_sha256" in evidence:
+        evidence["ground_truth_sha256"] = ground_truth_sha256
+    _write_json(package / "cases.json", cases)
+    cases_sha256 = sha256_file(package / "cases.json")
+    manifest = load_json(package / "manifest.json")
+    manifest["reviewers"] = cases.get("reviewers")
+    manifest["owner_approval"] = cases.get("owner_approval")
+    manifest["evidence_integrity"] = cases.get("evidence_integrity")
+    files = manifest.get("files")
+    if not isinstance(files, dict):
+        files = {}
+        manifest["files"] = files
+    files["cases.json"] = cases_sha256
+    files["ground_truth.json"] = ground_truth_sha256
+    if dataset_sha:
+        manifest["dataset_sha256"] = dataset_sha
+    _write_json(package / "manifest.json", manifest)
+
+
+def _mutate_package_documents(
+    package: Path, mutator, *, rebind_hashes: bool = True
+) -> None:
+    for name in ("cases.json", "ground_truth.json", "manifest.json"):
+        payload = load_json(package / name)
+        mutator(name, payload)
+        _write_json(package / name, payload)
+    if rebind_hashes:
+        _rebind_frozen_package_hashes(package)
+
+
+def _invalid_finding_freeze_package(root: Path) -> Path:
+    package = root / "change_impact"
+    package.mkdir()
+    fake = "a" * 64
+    lifecycle = {
+        "approval_status": "frozen",
+        "dual_reviewed": True,
+        "frozen": True,
+        "gt_freeze_id": "gt-freeze-invalid-1",
+        "eligible_core_count": 0,
+        "required_eligible_core_floor": 30,
+        "reviewers": [
+            {
+                "reviewer_id": "reviewer-a",
+                "decision": "reject",
+                "recorded_at": "not-a-timestamp",
+            },
+            {
+                "reviewer_id": "reviewer-b",
+                "decision": "reject",
+                "recorded_at": "also-invalid",
+            },
+        ],
+        "owner_approval": {
+            "approved": True,
+            "approver_id": "owner-1",
+            "recorded_at": "bad-owner-time",
+        },
+        "evidence_integrity": {
+            "dataset_sha256": fake,
+            "approved_corpus_sha256": fake,
             "corpus_integrity_status": "approved",
         },
     }
     cases = {
         **lifecycle,
         "dataset_id": "kernector.datasets.shopnova.v1",
-        "cases": [{"case_id": "C-1", "query": "example"}],
+        "cases": [
+            {
+                "case_id": "cia-1",
+                "planning_snapshot": None,
+                "evidence_cutoff_at": None,
+            }
+        ],
     }
     labels = {
         **lifecycle,
         "dataset_id": "kernector.datasets.shopnova.v1",
-        "cases": [{"case_id": "C-1", "expected_source_ids": ["SRC-1"]}],
+        "cases": [
+            {
+                "case_id": "cia-1",
+                "eligible_core": False,
+                "review_status": "blocked_missing_evidence",
+                "outcome_evidence_refs": [],
+            }
+        ],
     }
     manifest = {
         **lifecycle,
@@ -165,9 +435,6 @@ def _approved_lifecycle_package(root: Path) -> Path:
     _write_json(package / "cases.json", cases)
     _write_json(package / "ground_truth.json", labels)
     _write_json(package / "manifest.json", manifest)
-    (package / "rubric.json").write_text("{}\n", encoding="utf-8")
-    (package / "review_worksheet.csv").write_text("case_id\n", encoding="utf-8")
-    (package / "README.md").write_text("synthetic\n", encoding="utf-8")
     return package
 
 
@@ -304,70 +571,104 @@ class TestFinding2Lifecycle:
 
     def test_gt_freeze_id_rejected_on_draft(self, tmp_path: Path) -> None:
         package = _approved_lifecycle_package(tmp_path)
-        for name in ("cases.json", "ground_truth.json", "manifest.json"):
-            payload = load_json(package / name)
+
+        def _draft(_name: str, payload: dict) -> None:
             payload["approval_status"] = "draft"
             payload["dual_reviewed"] = False
             payload["frozen"] = False
-            _write_json(package / name, payload)
+
+        _mutate_package_documents(package, _draft)
         with pytest.raises(PackageValidationError, match="gt_freeze_id"):
             assert_not_frozen_without_approval(package)
 
     def test_same_reviewer_twice_is_rejected(self, tmp_path: Path) -> None:
         package = _approved_lifecycle_package(tmp_path)
-        for name in ("cases.json", "ground_truth.json", "manifest.json"):
-            payload = load_json(package / name)
+
+        def _same(_name: str, payload: dict) -> None:
             payload["reviewers"][1]["reviewer_id"] = "reviewer-a"
-            _write_json(package / name, payload)
+
+        _mutate_package_documents(package, _same)
         with pytest.raises(PackageValidationError, match="distinct"):
             assert_not_frozen_without_approval(package)
 
     def test_missing_recorded_decision_is_rejected(self, tmp_path: Path) -> None:
         package = _approved_lifecycle_package(tmp_path)
-        for name in ("cases.json", "ground_truth.json", "manifest.json"):
-            payload = load_json(package / name)
+
+        def _missing(_name: str, payload: dict) -> None:
             payload["reviewers"][0]["decision"] = ""
-            _write_json(package / name, payload)
+
+        _mutate_package_documents(package, _missing)
         with pytest.raises(PackageValidationError, match="decision"):
             assert_not_frozen_without_approval(package)
 
     def test_disagreement_requires_adjudication(self, tmp_path: Path) -> None:
         package = _approved_lifecycle_package(tmp_path)
-        for name in ("cases.json", "ground_truth.json", "manifest.json"):
-            payload = load_json(package / name)
+
+        def _disagree(_name: str, payload: dict) -> None:
             payload["reviewers"][1]["decision"] = "reject"
             payload["adjudication"] = {
                 "required": True,
                 "adjudicator": None,
                 "adjudication_decision": None,
             }
-            _write_json(package / name, payload)
+
+        _mutate_package_documents(package, _disagree)
         with pytest.raises(PackageValidationError, match="adjudicat"):
+            assert_not_frozen_without_approval(package)
+
+    def test_adjudication_without_timestamp_is_rejected(self, tmp_path: Path) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+
+        def _disagree(_name: str, payload: dict) -> None:
+            payload["reviewers"][1]["decision"] = "reject"
+            payload["adjudication"] = {
+                "required": True,
+                "adjudicator": "adjudicator-1",
+                "adjudication_decision": "approve",
+            }
+
+        _mutate_package_documents(package, _disagree)
+        with pytest.raises(PackageValidationError, match="adjudicat.*timestamp"):
+            assert_not_frozen_without_approval(package)
+
+    def test_frozen_approval_status_requires_frozen_flag(
+        self, tmp_path: Path
+    ) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+
+        def _clear_flag(_name: str, payload: dict) -> None:
+            payload["frozen"] = False
+
+        _mutate_package_documents(package, _clear_flag)
+        with pytest.raises(PackageValidationError, match="frozen"):
             assert_not_frozen_without_approval(package)
 
     def test_freeze_blocked_without_owner_approval(self, tmp_path: Path) -> None:
         package = _approved_lifecycle_package(tmp_path)
-        for name in ("cases.json", "ground_truth.json", "manifest.json"):
-            payload = load_json(package / name)
+
+        def _no_owner(_name: str, payload: dict) -> None:
             payload["owner_approval"] = {
                 "approved": False,
                 "approver_id": None,
                 "recorded_at": None,
             }
-            _write_json(package / name, payload)
+
+        _mutate_package_documents(package, _no_owner)
         with pytest.raises(PackageValidationError, match="owner"):
             assert_not_frozen_without_approval(package)
 
     def test_freeze_blocked_while_corpus_hash_drift_open(self, tmp_path: Path) -> None:
         package = _approved_lifecycle_package(tmp_path)
-        for name in ("cases.json", "ground_truth.json", "manifest.json"):
-            payload = load_json(package / name)
-            payload["evidence_integrity"] = {
-                "dataset_sha256": SHOPNOVA_OBSERVED,
-                "approved_corpus_sha256": SHOPNOVA_PREVIOUSLY_APPROVED,
-                "corpus_integrity_status": "corpus_hash_drift_awaiting_reapproval",
-            }
-            _write_json(package / name, payload)
+
+        def _drift(_name: str, payload: dict) -> None:
+            payload["evidence_integrity"]["corpus_integrity_status"] = (
+                "corpus_hash_drift_awaiting_reapproval"
+            )
+            payload["evidence_integrity"]["approved_corpus_sha256"] = (
+                SHOPNOVA_PREVIOUSLY_APPROVED
+            )
+
+        _mutate_package_documents(package, _drift)
         with pytest.raises(PackageValidationError, match="drift|reapproval|approved"):
             assert_not_frozen_without_approval(package)
 
@@ -395,6 +696,368 @@ class TestFinding2Lifecycle:
                 },
                 observed_sha256=SHOPNOVA_OBSERVED,
             )
+
+    def test_finding_invalid_freeze_package_is_rejected(self, tmp_path: Path) -> None:
+        package = _invalid_finding_freeze_package(tmp_path)
+        with pytest.raises(PackageValidationError):
+            assert_not_frozen_without_approval(package)
+
+    def test_matching_reject_decisions_do_not_qualify_freeze(
+        self, tmp_path: Path
+    ) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+
+        def _reject(_name: str, payload: dict) -> None:
+            payload["reviewers"][0]["decision"] = "reject"
+            payload["reviewers"][1]["decision"] = "reject"
+
+        _mutate_package_documents(package, _reject)
+        with pytest.raises(PackageValidationError, match="reject|approv|decision"):
+            assert_not_frozen_without_approval(package)
+
+    def test_unknown_reviewer_decision_is_rejected(self, tmp_path: Path) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+
+        def _unknown(_name: str, payload: dict) -> None:
+            payload["reviewers"][0]["decision"] = "maybe"
+
+        _mutate_package_documents(package, _unknown)
+        with pytest.raises(PackageValidationError, match="decision"):
+            assert_not_frozen_without_approval(package)
+
+    def test_invalid_reviewer_timestamps_are_rejected(self, tmp_path: Path) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+
+        def _bad_time(_name: str, payload: dict) -> None:
+            payload["reviewers"][0]["recorded_at"] = "not-a-timestamp"
+
+        _mutate_package_documents(package, _bad_time)
+        with pytest.raises(PackageValidationError, match="timestamp"):
+            assert_not_frozen_without_approval(package)
+
+    def test_invalid_owner_timestamp_is_rejected(self, tmp_path: Path) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+
+        def _bad_owner(_name: str, payload: dict) -> None:
+            payload["owner_approval"]["recorded_at"] = "bad-owner-time"
+
+        _mutate_package_documents(package, _bad_owner)
+        with pytest.raises(PackageValidationError, match="timestamp|owner"):
+            assert_not_frozen_without_approval(package)
+
+    def test_fabricated_matching_hashes_without_dataset_bytes_are_rejected(
+        self, tmp_path: Path
+    ) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+        dataset = tmp_path / "datasets" / "shopnova" / "v1"
+        (dataset / "corpus.json").unlink()
+        fake = "a" * 64
+
+        def _fake_hashes(_name: str, payload: dict) -> None:
+            payload["dataset_sha256"] = fake
+            payload["evidence_integrity"]["dataset_sha256"] = fake
+            payload["evidence_integrity"]["approved_corpus_sha256"] = fake
+            for reviewer in payload["reviewers"]:
+                reviewer["dataset_sha256"] = fake
+            payload["owner_approval"]["dataset_sha256"] = fake
+
+        _mutate_package_documents(package, _fake_hashes, rebind_hashes=False)
+        with pytest.raises(PackageValidationError, match="dataset|hash|corpus|bytes"):
+            assert_not_frozen_without_approval(package)
+
+    def test_dataset_hash_must_match_actual_bytes(self, tmp_path: Path) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+        corpus = tmp_path / "datasets" / "shopnova" / "v1" / "corpus.json"
+        corpus.write_bytes(b'{"tickets":[{"id":"TAMPERED"}]}\n')
+        with pytest.raises(PackageValidationError, match="dataset|hash|corpus|bytes"):
+            assert_not_frozen_without_approval(package)
+
+    def test_dataset_hash_must_match_trusted_metadata(self, tmp_path: Path) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+        meta_path = tmp_path / "datasets" / "shopnova" / "v1" / "dataset_meta.json"
+        meta = load_json(meta_path)
+        meta["corpus_sha256"] = "b" * 64
+        _write_json(meta_path, meta)
+        with pytest.raises(PackageValidationError, match="dataset|hash|corpus|meta"):
+            assert_not_frozen_without_approval(package)
+
+    def test_zero_eligible_core_cases_cannot_freeze(self, tmp_path: Path) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+
+        def _zero(_name: str, payload: dict) -> None:
+            payload["eligible_core_count"] = 0
+            if _name == "ground_truth.json":
+                payload["cases"][0]["eligible"] = False
+                payload["cases"][0]["eligible_core"] = False
+
+        _mutate_package_documents(package, _zero)
+        with pytest.raises(PackageValidationError, match="eligible"):
+            assert_not_frozen_without_approval(package)
+
+    def test_missing_outcome_evidence_blocks_freeze(self, tmp_path: Path) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+
+        def _no_evidence(name: str, payload: dict) -> None:
+            if name == "ground_truth.json":
+                payload["cases"][0]["outcome_evidence_refs"] = []
+
+        _mutate_package_documents(package, _no_evidence)
+        with pytest.raises(PackageValidationError, match="evidence"):
+            assert_not_frozen_without_approval(package)
+
+    def test_incomplete_case_reviews_block_freeze(self, tmp_path: Path) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+
+        def _incomplete(name: str, payload: dict) -> None:
+            if name == "ground_truth.json":
+                payload["cases"][0]["review_status"] = "draft"
+                payload["cases"][0]["reviewer_a"] = ""
+                payload["cases"][0]["reviewer_b"] = ""
+
+        _mutate_package_documents(package, _incomplete)
+        with pytest.raises(PackageValidationError, match="review"):
+            assert_not_frozen_without_approval(package)
+
+    def test_missing_planning_snapshot_blocks_change_impact_freeze(
+        self, tmp_path: Path
+    ) -> None:
+        package = _write_valid_frozen_package(
+            tmp_path,
+            package_name="change_impact",
+            case_count=30,
+            change_impact=True,
+        )
+
+        def _drop_snapshot(name: str, payload: dict) -> None:
+            if name == "cases.json":
+                payload["cases"][0]["planning_snapshot"] = None
+                payload["cases"][0]["evidence_cutoff_at"] = None
+
+        _mutate_package_documents(package, _drop_snapshot)
+        with pytest.raises(PackageValidationError, match="snapshot|cutoff|eligible"):
+            assert_not_frozen_without_approval(package)
+
+    def test_change_impact_freeze_requires_thirty_eligible_core_cases(
+        self, tmp_path: Path
+    ) -> None:
+        package = _write_valid_frozen_package(
+            tmp_path,
+            package_name="change_impact",
+            case_count=29,
+            change_impact=True,
+        )
+        with pytest.raises(PackageValidationError, match="30|eligible|floor"):
+            assert_not_frozen_without_approval(package)
+
+    def test_change_impact_freeze_floor_applies_without_directory_or_floor_field(
+        self, tmp_path: Path
+    ) -> None:
+        package = _write_valid_frozen_package(
+            tmp_path,
+            package_name="cia_renamed",
+            case_count=1,
+            change_impact=True,
+        )
+
+        def _drop_floor(_name: str, payload: dict[str, object]) -> None:
+            payload.pop("required_eligible_core_floor", None)
+
+        _mutate_package_documents(package, _drop_floor)
+        with pytest.raises(PackageValidationError, match="30|eligible|floor"):
+            assert_not_frozen_without_approval(package)
+
+    def test_change_impact_freeze_counts_eligible_core_not_eligible_only(
+        self, tmp_path: Path
+    ) -> None:
+        package = _write_valid_frozen_package(
+            tmp_path,
+            package_name="change_impact",
+            case_count=30,
+            change_impact=True,
+        )
+        labels = load_json(package / "ground_truth.json")
+        for row in labels["cases"]:
+            row["eligible"] = True
+            row["eligible_core"] = False
+        _write_json(package / "ground_truth.json", labels)
+        _rebind_frozen_package_hashes(package)
+        with pytest.raises(PackageValidationError, match="30|eligible|floor|core"):
+            assert_not_frozen_without_approval(package)
+
+    def test_change_impact_freeze_floor_applies_from_ground_truth_labels(
+        self, tmp_path: Path
+    ) -> None:
+        package = _write_valid_frozen_package(
+            tmp_path,
+            package_name="cia_labels",
+            case_count=1,
+            change_impact=True,
+        )
+        cases = load_json(package / "cases.json")
+        for row in cases["cases"]:
+            row.pop("planning_snapshot", None)
+            row.pop("core_dimensions", None)
+            row.pop("evidence_cutoff_at", None)
+        _write_json(package / "cases.json", cases)
+        labels = load_json(package / "ground_truth.json")
+        for row in labels["cases"]:
+            row["expected_impacted_work_items"] = ["WI-1"]
+        _write_json(package / "ground_truth.json", labels)
+
+        for name in ("cases.json", "ground_truth.json", "manifest.json"):
+            payload = load_json(package / name)
+            payload.pop("required_eligible_core_floor", None)
+            _write_json(package / name, payload)
+        _rebind_frozen_package_hashes(package)
+        with pytest.raises(
+            PackageValidationError, match="30|eligible|floor|snapshot|cutoff"
+        ):
+            assert_not_frozen_without_approval(package)
+
+    def test_non_change_impact_freeze_does_not_require_thirty_cases(
+        self, tmp_path: Path
+    ) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+        assert_not_frozen_without_approval(package)
+
+    def test_valid_change_impact_freeze_with_thirty_cases_is_accepted(
+        self, tmp_path: Path
+    ) -> None:
+        package = _write_valid_frozen_package(
+            tmp_path,
+            package_name="change_impact",
+            case_count=30,
+            change_impact=True,
+        )
+        assert_not_frozen_without_approval(package)
+
+    def test_cross_file_approval_status_must_match(self, tmp_path: Path) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+        manifest = load_json(package / "manifest.json")
+        manifest["approval_status"] = "approved"
+        _write_json(package / "manifest.json", manifest)
+        _rebind_frozen_package_hashes(package)
+        with pytest.raises(PackageValidationError, match="approval|status|consistent"):
+            assert_not_frozen_without_approval(package)
+
+    def test_cross_file_dataset_hash_must_match(self, tmp_path: Path) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+        labels = load_json(package / "ground_truth.json")
+        labels["dataset_sha256"] = "c" * 64
+        _write_json(package / "ground_truth.json", labels)
+        _rebind_frozen_package_hashes(package)
+        with pytest.raises(PackageValidationError, match="hash|dataset|consistent"):
+            assert_not_frozen_without_approval(package)
+
+    def test_cross_file_freeze_id_must_match(self, tmp_path: Path) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+        manifest = load_json(package / "manifest.json")
+        manifest["gt_freeze_id"] = "gt-freeze-other"
+        _write_json(package / "manifest.json", manifest)
+        _rebind_frozen_package_hashes(package)
+        with pytest.raises(PackageValidationError, match="freeze|consistent"):
+            assert_not_frozen_without_approval(package)
+
+    def test_reviewed_case_identities_must_match(self, tmp_path: Path) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+        labels = load_json(package / "ground_truth.json")
+        labels["cases"][0]["case_id"] = "C-OTHER"
+        _write_json(package / "ground_truth.json", labels)
+        _rebind_frozen_package_hashes(package)
+        with pytest.raises(PackageValidationError, match="case|identit|consistent"):
+            assert_not_frozen_without_approval(package)
+
+    def test_approval_records_must_bind_dataset_and_ground_truth_hashes(
+        self, tmp_path: Path
+    ) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+
+        def _unbind(_name: str, payload: dict) -> None:
+            for reviewer in payload["reviewers"]:
+                reviewer.pop("dataset_sha256", None)
+                reviewer.pop("ground_truth_sha256", None)
+            payload["owner_approval"].pop("dataset_sha256", None)
+            payload["owner_approval"].pop("ground_truth_sha256", None)
+
+        _mutate_package_documents(package, _unbind, rebind_hashes=False)
+        with pytest.raises(PackageValidationError, match="bind|hash"):
+            assert_not_frozen_without_approval(package)
+
+    def test_ground_truth_hash_must_match_file_bytes(self, tmp_path: Path) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+        labels = load_json(package / "ground_truth.json")
+        labels["cases"][0]["expected_source_ids"] = ["SRC-TAMPERED"]
+        _write_json(package / "ground_truth.json", labels)
+        with pytest.raises(PackageValidationError, match="hash|ground"):
+            assert_not_frozen_without_approval(package)
+
+    def test_freeze_requires_trusted_dataset_id(self, tmp_path: Path) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+        meta_path = tmp_path / "datasets" / "shopnova" / "v1" / "dataset_meta.json"
+        meta = load_json(meta_path)
+        meta.pop("dataset_id")
+        _write_json(meta_path, meta)
+        with pytest.raises(PackageValidationError, match="dataset_id|metadata"):
+            assert_not_frozen_without_approval(package)
+
+    def test_freeze_rejects_path_like_dataset_id(self, tmp_path: Path) -> None:
+        package = _approved_lifecycle_package(tmp_path)
+        escaped = tmp_path / "datasets" / "shopnova/v1" / "v1"
+        escaped.mkdir(parents=True)
+        shop = tmp_path / "datasets" / "shopnova" / "v1"
+        digest = sha256_file(shop / "corpus.json")
+        (escaped / "corpus.json").write_bytes((shop / "corpus.json").read_bytes())
+        _write_json(
+            escaped / "dataset_meta.json",
+            {
+                "corpus_sha256": digest,
+                "approved_corpus_sha256": digest,
+                "integrity_status": "approved",
+            },
+        )
+
+        def _path_id(_name: str, payload: dict) -> None:
+            payload["dataset_id"] = "kernector.datasets.shopnova/v1.v1"
+
+        _mutate_package_documents(package, _path_id)
+        with pytest.raises(PackageValidationError, match="dataset_id|resolve|path"):
+            assert_not_frozen_without_approval(package)
+
+    def test_openapi_freeze_requires_approved_dataset_integrity(
+        self, tmp_path: Path
+    ) -> None:
+        package = _write_valid_openapi_frozen_package(tmp_path)
+        meta_path = tmp_path / "datasets" / "openapi" / "v1" / "dataset_meta.json"
+        meta = load_json(meta_path)
+        meta.pop("integrity_status")
+        _write_json(meta_path, meta)
+        with pytest.raises(PackageValidationError, match="integrity|approved"):
+            assert_not_frozen_without_approval(package)
+
+    def test_valid_openapi_freeze_is_accepted(self, tmp_path: Path) -> None:
+        package = _write_valid_openapi_frozen_package(tmp_path)
+        assert_not_frozen_without_approval(package)
+
+    def test_openapi_freeze_rejects_spec_path_traversal(self, tmp_path: Path) -> None:
+        package = _write_valid_openapi_frozen_package(tmp_path)
+        dataset = tmp_path / "datasets" / "openapi" / "v1"
+        secret = dataset / "secret.yaml"
+        secret.write_bytes(b"secret-bytes\n")
+        meta_path = dataset / "dataset_meta.json"
+        meta = load_json(meta_path)
+        meta["spec_sha256"] = {"../secret.yaml": _sha256_bytes(b"secret-bytes\n")}
+        _write_json(meta_path, meta)
+        with pytest.raises(PackageValidationError, match="spec|path|dataset|bytes"):
+            assert_not_frozen_without_approval(package)
+
+    def test_openapi_freeze_requires_spec_hashes(self, tmp_path: Path) -> None:
+        package = _write_valid_openapi_frozen_package(tmp_path)
+        meta_path = tmp_path / "datasets" / "openapi" / "v1" / "dataset_meta.json"
+        meta = load_json(meta_path)
+        meta["spec_sha256"] = {}
+        _write_json(meta_path, meta)
+        with pytest.raises(PackageValidationError, match="spec|hash|dataset"):
+            assert_not_frozen_without_approval(package)
 
 
 class TestFinding3Applicability:
@@ -567,3 +1230,141 @@ class TestFinding4Leakage:
         _write_json(package / "cases.json", cases)
         with pytest.raises(PackageValidationError, match="allow|leaks"):
             load_prediction_cases(package)
+
+    def test_nested_planning_snapshot_gold_from_finding_is_rejected(
+        self, tmp_path: Path
+    ) -> None:
+        from shared.validation.prediction_schema import assert_prediction_record_safe
+
+        payload = {
+            "case_id": "x",
+            "planning_snapshot": {
+                "expected_impacted_tests": ["test-X"],
+                "ground_truth": {"expected_impacts": ["Y"]},
+            },
+        }
+        with pytest.raises(PackageValidationError, match="leaks|allow|nested|unknown"):
+            assert_prediction_record_safe(
+                payload, workload="change_impact", package_name="change_impact"
+            )
+        source = EVAL_ROOT / "benchmarks" / "change_impact"
+        package = tmp_path / "change_impact"
+        package.mkdir()
+        (package / "cases.json").write_text(
+            (source / "cases.json").read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        cases = load_json(package / "cases.json")
+        cases["cases"][0]["planning_snapshot"] = payload["planning_snapshot"]
+        _write_json(package / "cases.json", cases)
+        with pytest.raises(PackageValidationError, match="leaks|allow|nested|unknown"):
+            load_prediction_cases(package)
+
+    def test_nested_unknown_planning_snapshot_fields_are_rejected(self) -> None:
+        from shared.validation.prediction_schema import assert_prediction_record_safe
+
+        payload = {
+            "case_id": "x",
+            "planning_snapshot": {
+                "evidence_cutoff_at": "2026-12-01T00:00:00Z",
+                "planning_revision_id": "rev-1",
+                "content_hash": "d" * 64,
+                "revision_at": "2026-11-30T00:00:00Z",
+                "notes": "not a snapshot field",
+            },
+        }
+        with pytest.raises(PackageValidationError, match="allow|nested|unknown"):
+            assert_prediction_record_safe(
+                payload, workload="change_impact", package_name="change_impact"
+            )
+
+    def test_nested_array_unrecognized_gold_fields_are_rejected(self) -> None:
+        from shared.validation.prediction_schema import assert_prediction_record_safe
+
+        payload = {
+            "case_id": "cia-1",
+            "core_dimensions": [
+                "work_items",
+                {"expected_dependencies": ["dep-1"], "expected_impacts": ["Y"]},
+            ],
+        }
+        with pytest.raises(PackageValidationError, match="leaks|allow|nested"):
+            assert_prediction_record_safe(
+                payload, workload="change_impact", package_name="change_impact"
+            )
+
+    def test_expected_prefixed_keys_rejected_at_every_nesting(self) -> None:
+        from shared.validation.prediction_schema import assert_prediction_record_safe
+
+        payload = {
+            "case_id": "x",
+            "planning_snapshot": {
+                "evidence_cutoff_at": "2026-12-01T00:00:00Z",
+                "planning_revision_id": "rev-1",
+                "content_hash": "d" * 64,
+                "revision_at": "2026-11-30T00:00:00Z",
+                "nested": {"expected_answer_mode": "secret"},
+            },
+        }
+        with pytest.raises(PackageValidationError, match="leaks|allow|nested"):
+            assert_prediction_record_safe(
+                payload, workload="change_impact", package_name="change_impact"
+            )
+
+    def test_valid_planning_snapshot_is_accepted(self) -> None:
+        from shared.validation.prediction_schema import assert_prediction_record_safe
+
+        payload = {
+            "case_id": "cia-1",
+            "core_dimensions": ["work_items", "requirements", "tests", "conflicts"],
+            "dataset_id": "kernector.datasets.shopnova.v1",
+            "dataset_sha256": SHOPNOVA_OBSERVED,
+            "dataset_version": "v1",
+            "evidence_cutoff_at": "2026-12-01T00:00:00Z",
+            "planning_snapshot": {
+                "evidence_cutoff_at": "2026-12-01T00:00:00Z",
+                "planning_revision_id": "rev-1",
+                "content_hash": "d" * 64,
+                "revision_at": "2026-11-30T00:00:00Z",
+            },
+            "source_id": "SHN-187",
+            "source_type": "user_story",
+            "split": "tuning",
+            "team_scope": "unknown",
+        }
+        assert_prediction_record_safe(
+            payload, workload="change_impact", package_name="change_impact"
+        )
+
+    def test_null_planning_snapshot_remains_valid(self) -> None:
+        cases = load_prediction_cases(EVAL_ROOT / "benchmarks" / "change_impact")
+        assert cases
+        assert cases[0]["planning_snapshot"] is None
+
+    def test_prediction_loader_does_not_open_ground_truth(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        source = EVAL_ROOT / "benchmarks" / "code_dependencies"
+        package = tmp_path / "code_dependencies"
+        package.mkdir()
+        (package / "cases.json").write_text(
+            (source / "cases.json").read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        (package / "ground_truth.json").write_text(
+            (source / "ground_truth.json").read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+        opened: list[str] = []
+        original = Path.read_text
+
+        def _tracking_read_text(self: Path, *args, **kwargs):
+            opened.append(self.name)
+            return original(self, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "read_text", _tracking_read_text)
+        cases = load_prediction_cases(package)
+        assert cases
+        assert "cases.json" in opened
+        assert "ground_truth.json" not in opened
+        blob = json.dumps(cases)
+        assert "expected_impacted_source_files" not in blob
+        assert "expected_files" not in blob

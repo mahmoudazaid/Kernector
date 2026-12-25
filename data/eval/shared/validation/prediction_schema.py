@@ -33,12 +33,15 @@ GOLD_LABEL_KEYS = frozenset(
         "expected_files",
         "expected_impacted_source_files",
         "expected_impacted_work_items",
+        "expected_impacted_tests",
         "expected_breaking",
         "expected_change_classification",
         "expected_changed_endpoint_or_schema",
         "expected_classes",
         "expected_functions",
         "expected_tests",
+        "expected_impacts",
+        "expected_dependencies",
         "independent_findings",
         "hit_count",
         "hooks_retrieved",
@@ -52,6 +55,12 @@ GOLD_LABEL_KEYS = frozenset(
         "claimed_downstream_impact",
         "downstream_impact",
         "class_function_status",
+        "ground_truth",
+        "gold",
+        "gold_labels",
+        "labels",
+        "no_impact",
+        "outcome_evidence_refs",
     }
 )
 
@@ -128,6 +137,22 @@ WORKLOAD_ALLOWED_FIELDS: dict[str, frozenset[str]] = {
     ),
 }
 
+WORKLOAD_STRING_LIST_FIELDS: dict[str, frozenset[str]] = {
+    "test_design": frozenset({"source_ids"}),
+    "judge_calibration": frozenset({"source_ids", "target_metrics", "attachment_refs"}),
+    "change_impact": frozenset({"core_dimensions"}),
+    "api_downstream_impact": frozenset({"dataset_refs"}),
+}
+
+PLANNING_SNAPSHOT_FIELDS = frozenset(
+    {
+        "evidence_cutoff_at",
+        "planning_revision_id",
+        "content_hash",
+        "revision_at",
+    }
+)
+
 OPAQUE_ID_WORKLOADS = frozenset({"api_contract", "api_downstream_impact"})
 
 
@@ -145,16 +170,93 @@ def workload_id_for(package_dir: Path) -> str:
     return package_dir.name
 
 
-def _walk_keys(value: Any) -> set[str]:
-    found: set[str] = set()
+def _is_gold_key(key: str) -> bool:
+    lowered = key.lower()
+    return lowered in GOLD_LABEL_KEYS or lowered.startswith("expected_")
+
+
+def _assert_no_gold_labels(
+    value: Any, *, package_name: str, case_id: str
+) -> None:
     if isinstance(value, dict):
         for key, child in value.items():
-            found.add(str(key))
-            found.update(_walk_keys(child))
-    elif isinstance(value, list):
+            name = str(key)
+            if _is_gold_key(name):
+                raise PackageValidationError(
+                    f"{package_name}:{case_id} leaks {[name]}"
+                )
+            _assert_no_gold_labels(
+                child, package_name=package_name, case_id=case_id
+            )
+        return
+    if isinstance(value, list):
         for child in value:
-            found.update(_walk_keys(child))
-    return found
+            _assert_no_gold_labels(
+                child, package_name=package_name, case_id=case_id
+            )
+
+
+def _is_primitive(value: Any) -> bool:
+    return value is None or isinstance(value, (str, int, float, bool))
+
+
+def _assert_primitive_list(
+    value: Any, *, package_name: str, case_id: str, field: str
+) -> None:
+    if not isinstance(value, list):
+        raise PackageValidationError(
+            f"{package_name}:{case_id} nested field {field} must be a list"
+        )
+    for item in value:
+        if not _is_primitive(item) or item is None:
+            raise PackageValidationError(
+                f"{package_name}:{case_id} nested {field} contains unauthorized "
+                "or unknown values"
+            )
+
+
+def _assert_planning_snapshot(
+    value: Any, *, package_name: str, case_id: str
+) -> None:
+    if value is None:
+        return
+    if not isinstance(value, dict):
+        raise PackageValidationError(
+            f"{package_name}:{case_id} planning_snapshot must be an object or null"
+        )
+    extra = sorted(set(value) - PLANNING_SNAPSHOT_FIELDS)
+    if extra:
+        raise PackageValidationError(
+            f"{package_name}:{case_id} planning_snapshot nested fields not "
+            f"allowed {extra}"
+        )
+    for key, child in value.items():
+        if not _is_primitive(child) or child is None:
+            raise PackageValidationError(
+                f"{package_name}:{case_id} planning_snapshot.{key} is nested "
+                "or unknown"
+            )
+
+
+def _assert_nested_schema(
+    record: dict[str, Any], *, workload: str, package_name: str, case_id: str
+) -> None:
+    list_fields = WORKLOAD_STRING_LIST_FIELDS.get(workload, frozenset())
+    for field, value in record.items():
+        if field in list_fields:
+            _assert_primitive_list(
+                value, package_name=package_name, case_id=case_id, field=field
+            )
+            continue
+        if workload == "change_impact" and field == "planning_snapshot":
+            _assert_planning_snapshot(
+                value, package_name=package_name, case_id=case_id
+            )
+            continue
+        if not _is_primitive(value):
+            raise PackageValidationError(
+                f"{package_name}:{case_id} nested field {field} is not allowed"
+            )
 
 
 def assert_prediction_record_safe(
@@ -173,16 +275,16 @@ def assert_prediction_record_safe(
     allowed = WORKLOAD_ALLOWED_FIELDS.get(workload)
     if allowed is None:
         raise PackageValidationError(f"{package_name} has no prediction input schema")
+    case_id = _record_id(record)
+    _assert_no_gold_labels(record, package_name=package_name, case_id=case_id)
     extra = sorted(set(record) - allowed)
-    leaked = sorted(GOLD_LABEL_KEYS.intersection(_walk_keys(record)))
-    if leaked:
-        raise PackageValidationError(
-            f"{package_name}:{_record_id(record)} leaks {leaked}"
-        )
     if extra:
         raise PackageValidationError(
-            f"{package_name}:{_record_id(record)} fields not in allowlist {extra}"
+            f"{package_name}:{case_id} fields not in allowlist {extra}"
         )
+    _assert_nested_schema(
+        record, workload=workload, package_name=package_name, case_id=case_id
+    )
 
 
 def opaque_prediction_id(case_id: str) -> str:
