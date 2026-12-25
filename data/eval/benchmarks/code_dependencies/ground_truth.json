@@ -1,0 +1,3539 @@
+{
+  "schema_version": "kernector.benchmarks.code_dependencies.v1",
+  "approval_status": "draft",
+  "dual_reviewed": false,
+  "frozen": false,
+  "acceptance_grade": false,
+  "dataset_id": "kernector.datasets.shopnova.v1",
+  "dataset_version": "v1",
+  "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "source_branch": "feat/733-comparative-benchmark",
+  "source_commit": "140a0d60621b969c24dc0f31837f3ee35b8be65d",
+  "source_labels_path": "data/eval/spikes/734/deliverables/733/rca/graphify/graphify_standalone_after_score.json",
+  "source_labels_sha256": "618095aaecc02cbc613188e1cde02c90ce988600d5093aaef8ce8370f7a26a84",
+  "retrieval_scores_excluded": true,
+  "note": "Draft review candidates only. Graphify retrieval scoring stays separate from end-to-end impact scoring. Shared retrieval comparisons must match equivalent file-path evidence entities and the same source access.",
+  "case_count": 30,
+  "cases": [
+    {
+      "case_id": "SHN-187",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "cross_component",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/sre_list.js",
+        "shopnova/api.py",
+        "shopnova/hooks.py",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+      ],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/sre_list.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/api.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+          "repository": "erpnext",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+          "repository": "erpnext",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "function",
+          "name": "ensure_delivered_column",
+          "line": 60,
+          "path": "sre_list.js",
+          "file": "shopnova/public/js/sre_list.js"
+        },
+        {
+          "kind": "function",
+          "name": "inject_counter_bar",
+          "line": 77,
+          "path": "sre_list.js",
+          "file": "shopnova/public/js/sre_list.js"
+        },
+        {
+          "kind": "function",
+          "name": "d",
+          "line": 95,
+          "path": "sre_list.js",
+          "file": "shopnova/public/js/sre_list.js"
+        },
+        {
+          "kind": "function",
+          "name": "reservation_counters",
+          "line": 9,
+          "path": "api.py",
+          "file": "shopnova/api.py"
+        },
+        {
+          "kind": "class",
+          "name": "StockReservationEntry",
+          "line": 21,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.validate",
+          "line": 81,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.before_insert",
+          "line": 92,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.validate_voucher",
+          "line": 95,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.is_row_of_voucher",
+          "line": 119,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.before_submit",
+          "line": 123,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.on_submit",
+          "line": 129,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.on_update_after_submit",
+          "line": 135,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.on_cancel",
+          "line": 146,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.before_cancel",
+          "line": 153,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.validate_order_usage",
+          "line": 157,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.validate_reserved_entries",
+          "line": 181,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.update_unreserved_qty_in_sre",
+          "line": 209,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.give_back_to_from_voucher",
+          "line": 213,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.update_delivered_qty_in_from_voucher_reservations",
+          "line": 223,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.spread_used_qty",
+          "line": 239,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.release_reversed_usage",
+          "line": 264,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.give_back_serial_batch",
+          "line": 281,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.get_delivered_serial_batch_entries",
+          "line": 288,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.get_serial_batch_entries",
+          "line": 299,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.get_from_voucher_reservation_entries",
+          "line": 316,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.validate_amended_doc",
+          "line": 341,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.validate_mandatory",
+          "line": 350,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.validate_group_warehouse",
+          "line": 370,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.validate_uom_is_integer",
+          "line": 377,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.set_reservation_based_on",
+          "line": 391,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.validate_reservation_based_on_qty",
+          "line": 399,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.auto_reserve_serial_and_batch",
+          "line": 405,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.validate_reservation_based_on_serial_and_batch",
+          "line": 463,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.update_reserved_qty_in_voucher",
+          "line": 587,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.update_reserved_qty_in_pick_list",
+          "line": 625,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.update_reserved_stock_in_bin",
+          "line": 651,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.update_status",
+          "line": 658,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.can_be_updated",
+          "line": 664,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.validate_with_allowed_qty",
+          "line": 686,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.get_sales_order_row_pending_qty",
+          "line": 774,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.get_work_order_row_used_qty",
+          "line": 784,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.get_qty_reserved_in_wip",
+          "line": 794,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.get_total_reserved_qty",
+          "line": 816,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.get_row_reserved_qty",
+          "line": 835,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.consume_serial_batch_for_material_transfer",
+          "line": 854,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservationEntry.matched_serial_batch_qty",
+          "line": 873,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "clear_reserve_stock_if_disabled",
+          "line": 877,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "validate_stock_reservation_settings",
+          "line": 883,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_available_qty_to_reserve",
+          "line": 901,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_available_serial_nos_to_reserve",
+          "line": 941,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_sre_reserved_qty_for_item_and_warehouse",
+          "line": 996,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_sre_reserved_qty_for_items_and_warehouses",
+          "line": 1019,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_sre_reserved_qty_details_for_voucher",
+          "line": 1054,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_undelivered_picked_qty_details",
+          "line": 1076,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_sre_reserved_warehouses_for_voucher",
+          "line": 1097,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_sre_reserved_qty_for_voucher_detail_no",
+          "line": 1124,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_sre_held_qty_for_voucher_detail_nos",
+          "line": 1170,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_sre_reserved_serial_nos_details",
+          "line": 1183,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_sre_reserved_serial_nos_for_voucher_detail_nos",
+          "line": 1211,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_sre_reserved_batch_nos_details",
+          "line": 1238,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_sre_details_for_voucher",
+          "line": 1269,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_serial_batch_entries_for_voucher",
+          "line": 1297,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_ssb_bundle_for_voucher",
+          "line": 1321,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "round_to_ledger_qty",
+          "line": 1352,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_qty_up_to_rounding",
+          "line": 1364,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_qty_to_undeliver",
+          "line": 1370,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_whole_sales_unit_qty",
+          "line": 1376,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "has_reserved_stock",
+          "line": 1387,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "class",
+          "name": "StockReservation",
+          "line": 1398,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservation.__init__",
+          "line": 1399,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservation.initialize_fields",
+          "line": 1409,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservation.cancel_stock_reservation_entries",
+          "line": 1428,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservation.make_stock_reservation_entries",
+          "line": 1464,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservation.get_voucher_qty",
+          "line": 1552,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservation.set_serial_batch",
+          "line": 1560,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservation.throw_stock_not_exists_error",
+          "line": 1588,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservation.get_available_qty_to_reserve",
+          "line": 1600,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservation.transfer_reservation_entries_to",
+          "line": 1626,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservation.update_delivered_qty",
+          "line": 1744,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservation.make_stock_reservation_entry",
+          "line": 1759,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservation.get_reserved_entries",
+          "line": 1808,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "method",
+          "name": "StockReservation.get_items_to_reserve",
+          "line": 1864,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "create_stock_reservation_entries_for_so_items",
+          "line": 1934,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "set_reserved_serial_batch_entries",
+          "line": 2145,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "add_available_serial_batch_entries",
+          "line": 2167,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "add_available_serial_entries",
+          "line": 2174,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "add_available_batch_entries",
+          "line": 2189,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "cancel_stock_reservation_entries",
+          "line": 2210,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_stock_reservation_entries_for_voucher",
+          "line": 2260,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "_get_stock_reservation_entries_for_voucher",
+          "line": 2274,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_serial_batch_open_qty",
+          "line": 2313,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "set_delivered_qty",
+          "line": 2331,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_status",
+          "line": 2338,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "move_serial_batch_delivered_qty",
+          "line": 2362,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_open_serial_batch_entries",
+          "line": 2377,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "allocate_serial_batch_qty",
+          "line": 2404,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "add_serial_batch_delivered_qty",
+          "line": 2428,
+          "path": "stock_reservation_entry.py",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_indicator",
+          "line": 6,
+          "path": "stock_reservation_entry_list.js",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservation"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/public/js/sre_list.js:ensure_delivered_column",
+        "shopnova/public/js/sre_list.js:inject_counter_bar",
+        "shopnova/public/js/sre_list.js:d",
+        "shopnova/api.py:reservation_counters",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.validate",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.before_insert",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.validate_voucher",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.is_row_of_voucher",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.before_submit",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.on_submit",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.on_update_after_submit",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.on_cancel",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.before_cancel",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.validate_order_usage",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.validate_reserved_entries",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.update_unreserved_qty_in_sre",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.give_back_to_from_voucher",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.update_delivered_qty_in_from_voucher_reservations",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.spread_used_qty",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.release_reversed_usage",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.give_back_serial_batch",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.get_delivered_serial_batch_entries",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.get_serial_batch_entries",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.get_from_voucher_reservation_entries",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.validate_amended_doc",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.validate_mandatory",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.validate_group_warehouse",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.validate_uom_is_integer",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.set_reservation_based_on",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.validate_reservation_based_on_qty",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.auto_reserve_serial_and_batch",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.validate_reservation_based_on_serial_and_batch",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.update_reserved_qty_in_voucher",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.update_reserved_qty_in_pick_list",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.update_reserved_stock_in_bin",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.update_status",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.can_be_updated",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.validate_with_allowed_qty",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.get_sales_order_row_pending_qty",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.get_work_order_row_used_qty",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.get_qty_reserved_in_wip",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.get_total_reserved_qty",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.get_row_reserved_qty",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.consume_serial_batch_for_material_transfer",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservationEntry.matched_serial_batch_qty",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:clear_reserve_stock_if_disabled",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:validate_stock_reservation_settings",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_available_qty_to_reserve",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_available_serial_nos_to_reserve",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_sre_reserved_qty_for_item_and_warehouse",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_sre_reserved_qty_for_items_and_warehouses",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_sre_reserved_qty_details_for_voucher",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_undelivered_picked_qty_details",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_sre_reserved_warehouses_for_voucher",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_sre_reserved_qty_for_voucher_detail_no",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_sre_held_qty_for_voucher_detail_nos",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_sre_reserved_serial_nos_details",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_sre_reserved_serial_nos_for_voucher_detail_nos",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_sre_reserved_batch_nos_details",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_sre_details_for_voucher",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_serial_batch_entries_for_voucher",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_ssb_bundle_for_voucher",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:round_to_ledger_qty",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_qty_up_to_rounding",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_qty_to_undeliver",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_whole_sales_unit_qty",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:has_reserved_stock",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservation.__init__",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservation.initialize_fields",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservation.cancel_stock_reservation_entries",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservation.make_stock_reservation_entries",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservation.get_voucher_qty",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservation.set_serial_batch",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservation.throw_stock_not_exists_error",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservation.get_available_qty_to_reserve",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservation.transfer_reservation_entries_to",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservation.update_delivered_qty",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservation.make_stock_reservation_entry",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservation.get_reserved_entries",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:StockReservation.get_items_to_reserve",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:create_stock_reservation_entries_for_so_items",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:set_reserved_serial_batch_entries",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:add_available_serial_batch_entries",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:add_available_serial_entries",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:add_available_batch_entries",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:cancel_stock_reservation_entries",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_stock_reservation_entries_for_voucher",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:_get_stock_reservation_entries_for_voucher",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_serial_batch_open_qty",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:set_delivered_qty",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_status",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:move_serial_batch_delivered_qty",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:get_open_serial_batch_entries",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:allocate_serial_batch_qty",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:add_serial_batch_delivered_qty",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js:get_indicator"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-533",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "cross_component",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/sre_list.js",
+        "shopnova/hooks.py",
+        "shopnova/scripts/seed_phase3.py",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+      ],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/sre_list.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/scripts/seed_phase3.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+          "repository": "erpnext",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "function",
+          "name": "ensure_delivered_column",
+          "line": 60,
+          "path": "sre_list.js",
+          "file": "shopnova/public/js/sre_list.js"
+        },
+        {
+          "kind": "function",
+          "name": "inject_counter_bar",
+          "line": 77,
+          "path": "sre_list.js",
+          "file": "shopnova/public/js/sre_list.js"
+        },
+        {
+          "kind": "function",
+          "name": "d",
+          "line": 95,
+          "path": "sre_list.js",
+          "file": "shopnova/public/js/sre_list.js"
+        },
+        {
+          "kind": "function",
+          "name": "run",
+          "line": 19,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_warehouses",
+          "line": 34,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "_wh",
+          "line": 55,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_items",
+          "line": 72,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_kpi_policies",
+          "line": 111,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_transfer_links",
+          "line": 138,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_channels",
+          "line": 166,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_dashboards",
+          "line": 193,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_stock_item_ops",
+          "line": 244,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_fulfillment_variants",
+          "line": 360,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_transfer_configs",
+          "line": 394,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "get_indicator",
+          "line": 6,
+          "path": "stock_reservation_entry_list.js",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [],
+      "candidate_function_inventory": [
+        "shopnova/public/js/sre_list.js:ensure_delivered_column",
+        "shopnova/public/js/sre_list.js:inject_counter_bar",
+        "shopnova/public/js/sre_list.js:d",
+        "shopnova/scripts/seed_phase3.py:run",
+        "shopnova/scripts/seed_phase3.py:ensure_warehouses",
+        "shopnova/scripts/seed_phase3.py:_wh",
+        "shopnova/scripts/seed_phase3.py:ensure_items",
+        "shopnova/scripts/seed_phase3.py:ensure_kpi_policies",
+        "shopnova/scripts/seed_phase3.py:ensure_transfer_links",
+        "shopnova/scripts/seed_phase3.py:ensure_channels",
+        "shopnova/scripts/seed_phase3.py:ensure_dashboards",
+        "shopnova/scripts/seed_phase3.py:ensure_stock_item_ops",
+        "shopnova/scripts/seed_phase3.py:ensure_fulfillment_variants",
+        "shopnova/scripts/seed_phase3.py:ensure_transfer_configs",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js:get_indicator"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-337",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "cross_component",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/sre_list.js",
+        "shopnova/hooks.py",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+      ],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/sre_list.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+          "repository": "erpnext",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "function",
+          "name": "ensure_delivered_column",
+          "line": 60,
+          "path": "sre_list.js",
+          "file": "shopnova/public/js/sre_list.js"
+        },
+        {
+          "kind": "function",
+          "name": "inject_counter_bar",
+          "line": 77,
+          "path": "sre_list.js",
+          "file": "shopnova/public/js/sre_list.js"
+        },
+        {
+          "kind": "function",
+          "name": "d",
+          "line": 95,
+          "path": "sre_list.js",
+          "file": "shopnova/public/js/sre_list.js"
+        },
+        {
+          "kind": "function",
+          "name": "get_indicator",
+          "line": 6,
+          "path": "stock_reservation_entry_list.js",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [],
+      "candidate_function_inventory": [
+        "shopnova/public/js/sre_list.js:ensure_delivered_column",
+        "shopnova/public/js/sre_list.js:inject_counter_bar",
+        "shopnova/public/js/sre_list.js:d",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js:get_indicator"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-738",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/ops_dashboard.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "function",
+          "name": "banner_host",
+          "line": 14,
+          "path": "ops_dashboard.js",
+          "file": "shopnova/public/js/ops_dashboard.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_banner",
+          "line": 24,
+          "path": "ops_dashboard.js",
+          "file": "shopnova/public/js/ops_dashboard.js"
+        },
+        {
+          "kind": "class",
+          "name": "SNOpsDashboard",
+          "line": 5,
+          "path": "sn_ops_dashboard.py",
+          "file": "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py:SNOpsDashboard"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/public/js/ops_dashboard.js:banner_host",
+        "shopnova/public/js/ops_dashboard.js:render_banner"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-508",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/sre_list.js",
+        "shopnova/api.py",
+        "shopnova/hooks.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/sre_list.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/api.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "function",
+          "name": "ensure_delivered_column",
+          "line": 60,
+          "path": "sre_list.js",
+          "file": "shopnova/public/js/sre_list.js"
+        },
+        {
+          "kind": "function",
+          "name": "inject_counter_bar",
+          "line": 77,
+          "path": "sre_list.js",
+          "file": "shopnova/public/js/sre_list.js"
+        },
+        {
+          "kind": "function",
+          "name": "d",
+          "line": 95,
+          "path": "sre_list.js",
+          "file": "shopnova/public/js/sre_list.js"
+        },
+        {
+          "kind": "function",
+          "name": "reservation_counters",
+          "line": 9,
+          "path": "api.py",
+          "file": "shopnova/api.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [],
+      "candidate_function_inventory": [
+        "shopnova/public/js/sre_list.js:ensure_delivered_column",
+        "shopnova/public/js/sre_list.js:inject_counter_bar",
+        "shopnova/public/js/sre_list.js:d",
+        "shopnova/api.py:reservation_counters"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1012",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/shopnova.js",
+        "shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py",
+        "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/shopnova.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/scripts/seed_phase3.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "class",
+          "name": "SNOrderFulfillment",
+          "line": 4,
+          "path": "sn_order_fulfillment.py",
+          "file": "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+        },
+        {
+          "kind": "class",
+          "name": "SNFulfillmentLine",
+          "line": 4,
+          "path": "sn_fulfillment_line.py",
+          "file": "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py"
+        },
+        {
+          "kind": "function",
+          "name": "run",
+          "line": 19,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_warehouses",
+          "line": 34,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "_wh",
+          "line": 55,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_items",
+          "line": 72,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_kpi_policies",
+          "line": 111,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_transfer_links",
+          "line": 138,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_channels",
+          "line": 166,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_dashboards",
+          "line": 193,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_stock_item_ops",
+          "line": 244,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_fulfillment_variants",
+          "line": 360,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_transfer_configs",
+          "line": 394,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py:SNOrderFulfillment",
+        "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py:SNFulfillmentLine"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/scripts/seed_phase3.py:run",
+        "shopnova/scripts/seed_phase3.py:ensure_warehouses",
+        "shopnova/scripts/seed_phase3.py:_wh",
+        "shopnova/scripts/seed_phase3.py:ensure_items",
+        "shopnova/scripts/seed_phase3.py:ensure_kpi_policies",
+        "shopnova/scripts/seed_phase3.py:ensure_transfer_links",
+        "shopnova/scripts/seed_phase3.py:ensure_channels",
+        "shopnova/scripts/seed_phase3.py:ensure_dashboards",
+        "shopnova/scripts/seed_phase3.py:ensure_stock_item_ops",
+        "shopnova/scripts/seed_phase3.py:ensure_fulfillment_variants",
+        "shopnova/scripts/seed_phase3.py:ensure_transfer_configs"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1013",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/shopnova.js",
+        "shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py",
+        "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/shopnova.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "class",
+          "name": "SNOrderFulfillment",
+          "line": 4,
+          "path": "sn_order_fulfillment.py",
+          "file": "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+        },
+        {
+          "kind": "class",
+          "name": "SNFulfillmentLine",
+          "line": 4,
+          "path": "sn_fulfillment_line.py",
+          "file": "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py:SNOrderFulfillment",
+        "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py:SNFulfillmentLine"
+      ],
+      "candidate_function_inventory": [],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1014",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/shopnova.js",
+        "shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py",
+        "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/shopnova.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "class",
+          "name": "SNOrderFulfillment",
+          "line": 4,
+          "path": "sn_order_fulfillment.py",
+          "file": "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+        },
+        {
+          "kind": "class",
+          "name": "SNFulfillmentLine",
+          "line": 4,
+          "path": "sn_fulfillment_line.py",
+          "file": "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py:SNOrderFulfillment",
+        "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py:SNFulfillmentLine"
+      ],
+      "candidate_function_inventory": [],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1023",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "function",
+          "name": "render_header",
+          "line": 19,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_volume_share",
+          "line": 38,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_empty",
+          "line": 65,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "class",
+          "name": "SNWarehouseTransferLink",
+          "line": 5,
+          "path": "sn_warehouse_transfer_link.py",
+          "file": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py:SNWarehouseTransferLink"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/public/js/stock_item_ops.js:render_header",
+        "shopnova/public/js/stock_item_ops.js:render_volume_share",
+        "shopnova/public/js/stock_item_ops.js:render_empty"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1024",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py",
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/ops_dashboard.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "function",
+          "name": "banner_host",
+          "line": 14,
+          "path": "ops_dashboard.js",
+          "file": "shopnova/public/js/ops_dashboard.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_banner",
+          "line": 24,
+          "path": "ops_dashboard.js",
+          "file": "shopnova/public/js/ops_dashboard.js"
+        },
+        {
+          "kind": "class",
+          "name": "SNOpsDashboard",
+          "line": 5,
+          "path": "sn_ops_dashboard.py",
+          "file": "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py"
+        },
+        {
+          "kind": "class",
+          "name": "SNWarehouseTransferLink",
+          "line": 5,
+          "path": "sn_warehouse_transfer_link.py",
+          "file": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py:SNOpsDashboard",
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py:SNWarehouseTransferLink"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/public/js/ops_dashboard.js:banner_host",
+        "shopnova/public/js/ops_dashboard.js:render_banner"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1025",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/scripts/seed_phase3.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "function",
+          "name": "render_header",
+          "line": 19,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_volume_share",
+          "line": 38,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_empty",
+          "line": 65,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "class",
+          "name": "SNStockItemOps",
+          "line": 5,
+          "path": "sn_stock_item_ops.py",
+          "file": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+        },
+        {
+          "kind": "function",
+          "name": "run",
+          "line": 19,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_warehouses",
+          "line": 34,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "_wh",
+          "line": 55,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_items",
+          "line": 72,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_kpi_policies",
+          "line": 111,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_transfer_links",
+          "line": 138,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_channels",
+          "line": 166,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_dashboards",
+          "line": 193,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_stock_item_ops",
+          "line": 244,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_fulfillment_variants",
+          "line": 360,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_transfer_configs",
+          "line": 394,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py:SNStockItemOps"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/public/js/stock_item_ops.js:render_header",
+        "shopnova/public/js/stock_item_ops.js:render_volume_share",
+        "shopnova/public/js/stock_item_ops.js:render_empty",
+        "shopnova/scripts/seed_phase3.py:run",
+        "shopnova/scripts/seed_phase3.py:ensure_warehouses",
+        "shopnova/scripts/seed_phase3.py:_wh",
+        "shopnova/scripts/seed_phase3.py:ensure_items",
+        "shopnova/scripts/seed_phase3.py:ensure_kpi_policies",
+        "shopnova/scripts/seed_phase3.py:ensure_transfer_links",
+        "shopnova/scripts/seed_phase3.py:ensure_channels",
+        "shopnova/scripts/seed_phase3.py:ensure_dashboards",
+        "shopnova/scripts/seed_phase3.py:ensure_stock_item_ops",
+        "shopnova/scripts/seed_phase3.py:ensure_fulfillment_variants",
+        "shopnova/scripts/seed_phase3.py:ensure_transfer_configs"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1026",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "function",
+          "name": "render_header",
+          "line": 19,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_volume_share",
+          "line": 38,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_empty",
+          "line": 65,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "class",
+          "name": "SNStockItemOps",
+          "line": 5,
+          "path": "sn_stock_item_ops.py",
+          "file": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+        },
+        {
+          "kind": "class",
+          "name": "SNTransferPartner",
+          "line": 5,
+          "path": "sn_transfer_partner.py",
+          "file": "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py:SNStockItemOps",
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py:SNTransferPartner"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/public/js/stock_item_ops.js:render_header",
+        "shopnova/public/js/stock_item_ops.js:render_volume_share",
+        "shopnova/public/js/stock_item_ops.js:render_empty"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1027",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "function",
+          "name": "render_header",
+          "line": 19,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_volume_share",
+          "line": 38,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_empty",
+          "line": 65,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "class",
+          "name": "SNStockTransferRule",
+          "line": 5,
+          "path": "sn_stock_transfer_rule.py",
+          "file": "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py"
+        },
+        {
+          "kind": "class",
+          "name": "SNStockTransferConfig",
+          "line": 5,
+          "path": "sn_stock_transfer_config.py",
+          "file": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py"
+        },
+        {
+          "kind": "method",
+          "name": "SNStockTransferConfig.validate",
+          "line": 6,
+          "path": "sn_stock_transfer_config.py",
+          "file": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py:SNStockTransferRule",
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py:SNStockTransferConfig"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/public/js/stock_item_ops.js:render_header",
+        "shopnova/public/js/stock_item_ops.js:render_volume_share",
+        "shopnova/public/js/stock_item_ops.js:render_empty",
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py:SNStockTransferConfig.validate"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1028",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py",
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "class",
+          "name": "SNTransferPartner",
+          "line": 5,
+          "path": "sn_transfer_partner.py",
+          "file": "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+        },
+        {
+          "kind": "class",
+          "name": "SNWarehouseTransferLink",
+          "line": 5,
+          "path": "sn_warehouse_transfer_link.py",
+          "file": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+        },
+        {
+          "kind": "function",
+          "name": "render_header",
+          "line": 19,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_volume_share",
+          "line": 38,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_empty",
+          "line": 65,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py:SNTransferPartner",
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py:SNWarehouseTransferLink"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/public/js/stock_item_ops.js:render_header",
+        "shopnova/public/js/stock_item_ops.js:render_volume_share",
+        "shopnova/public/js/stock_item_ops.js:render_empty"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1030",
+      "status": "draft",
+      "applicability": "NOT_APPLICABLE",
+      "scenario_class": "negative",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [],
+      "source_locations": [],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "reviewer_confirmation_of_no_code_surface"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [],
+      "candidate_function_inventory": [],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1031",
+      "status": "draft",
+      "applicability": "NOT_APPLICABLE",
+      "scenario_class": "negative",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [],
+      "source_locations": [],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "reviewer_confirmation_of_no_code_surface"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [],
+      "candidate_function_inventory": [],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1032",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/ops_dashboard.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "function",
+          "name": "banner_host",
+          "line": 14,
+          "path": "ops_dashboard.js",
+          "file": "shopnova/public/js/ops_dashboard.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_banner",
+          "line": 24,
+          "path": "ops_dashboard.js",
+          "file": "shopnova/public/js/ops_dashboard.js"
+        },
+        {
+          "kind": "class",
+          "name": "SNWarehouseTransferLink",
+          "line": 5,
+          "path": "sn_warehouse_transfer_link.py",
+          "file": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py:SNWarehouseTransferLink"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/public/js/ops_dashboard.js:banner_host",
+        "shopnova/public/js/ops_dashboard.js:render_banner"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1033",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/scripts/seed_phase3.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "class",
+          "name": "SNTransferPartner",
+          "line": 5,
+          "path": "sn_transfer_partner.py",
+          "file": "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+        },
+        {
+          "kind": "class",
+          "name": "SNStockItemOps",
+          "line": 5,
+          "path": "sn_stock_item_ops.py",
+          "file": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+        },
+        {
+          "kind": "function",
+          "name": "run",
+          "line": 19,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_warehouses",
+          "line": 34,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "_wh",
+          "line": 55,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_items",
+          "line": 72,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_kpi_policies",
+          "line": 111,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_transfer_links",
+          "line": 138,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_channels",
+          "line": 166,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_dashboards",
+          "line": 193,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_stock_item_ops",
+          "line": 244,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_fulfillment_variants",
+          "line": 360,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_transfer_configs",
+          "line": 394,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py:SNTransferPartner",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py:SNStockItemOps"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/scripts/seed_phase3.py:run",
+        "shopnova/scripts/seed_phase3.py:ensure_warehouses",
+        "shopnova/scripts/seed_phase3.py:_wh",
+        "shopnova/scripts/seed_phase3.py:ensure_items",
+        "shopnova/scripts/seed_phase3.py:ensure_kpi_policies",
+        "shopnova/scripts/seed_phase3.py:ensure_transfer_links",
+        "shopnova/scripts/seed_phase3.py:ensure_channels",
+        "shopnova/scripts/seed_phase3.py:ensure_dashboards",
+        "shopnova/scripts/seed_phase3.py:ensure_stock_item_ops",
+        "shopnova/scripts/seed_phase3.py:ensure_fulfillment_variants",
+        "shopnova/scripts/seed_phase3.py:ensure_transfer_configs"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1034",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "function",
+          "name": "render_header",
+          "line": 19,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_volume_share",
+          "line": 38,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_empty",
+          "line": 65,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "class",
+          "name": "SNStockItemOps",
+          "line": 5,
+          "path": "sn_stock_item_ops.py",
+          "file": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py:SNStockItemOps"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/public/js/stock_item_ops.js:render_header",
+        "shopnova/public/js/stock_item_ops.js:render_volume_share",
+        "shopnova/public/js/stock_item_ops.js:render_empty"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1036",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+        "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "function",
+          "name": "render_header",
+          "line": 19,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_volume_share",
+          "line": 38,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_empty",
+          "line": 65,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "class",
+          "name": "SNStockItemOps",
+          "line": 5,
+          "path": "sn_stock_item_ops.py",
+          "file": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+        },
+        {
+          "kind": "class",
+          "name": "SNStockItemOpsLine",
+          "line": 5,
+          "path": "sn_stock_item_ops_line.py",
+          "file": "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py:SNStockItemOps",
+        "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py:SNStockItemOpsLine"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/public/js/stock_item_ops.js:render_header",
+        "shopnova/public/js/stock_item_ops.js:render_volume_share",
+        "shopnova/public/js/stock_item_ops.js:render_empty"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1037",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "function",
+          "name": "render_header",
+          "line": 19,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_volume_share",
+          "line": 38,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_empty",
+          "line": 65,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "class",
+          "name": "SNStockItemOps",
+          "line": 5,
+          "path": "sn_stock_item_ops.py",
+          "file": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py:SNStockItemOps"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/public/js/stock_item_ops.js:render_header",
+        "shopnova/public/js/stock_item_ops.js:render_volume_share",
+        "shopnova/public/js/stock_item_ops.js:render_empty"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1038",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "function",
+          "name": "render_header",
+          "line": 19,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_volume_share",
+          "line": 38,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_empty",
+          "line": 65,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "class",
+          "name": "SNStockItemOps",
+          "line": 5,
+          "path": "sn_stock_item_ops.py",
+          "file": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py:SNStockItemOps"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/public/js/stock_item_ops.js:render_header",
+        "shopnova/public/js/stock_item_ops.js:render_volume_share",
+        "shopnova/public/js/stock_item_ops.js:render_empty"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1039",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "function",
+          "name": "render_header",
+          "line": 19,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_volume_share",
+          "line": 38,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_empty",
+          "line": 65,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "class",
+          "name": "SNStockItemOps",
+          "line": 5,
+          "path": "sn_stock_item_ops.py",
+          "file": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py:SNStockItemOps"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/public/js/stock_item_ops.js:render_header",
+        "shopnova/public/js/stock_item_ops.js:render_volume_share",
+        "shopnova/public/js/stock_item_ops.js:render_empty"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1040",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "class",
+          "name": "SNWarehouseTransferLink",
+          "line": 5,
+          "path": "sn_warehouse_transfer_link.py",
+          "file": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py:SNWarehouseTransferLink"
+      ],
+      "candidate_function_inventory": [],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1041",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "class",
+          "name": "SNWarehouseTransferLink",
+          "line": 5,
+          "path": "sn_warehouse_transfer_link.py",
+          "file": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py:SNWarehouseTransferLink"
+      ],
+      "candidate_function_inventory": [],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1042",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "function",
+          "name": "render_header",
+          "line": 19,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_volume_share",
+          "line": 38,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_empty",
+          "line": 65,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "class",
+          "name": "SNTransferPartner",
+          "line": 5,
+          "path": "sn_transfer_partner.py",
+          "file": "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py:SNTransferPartner"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/public/js/stock_item_ops.js:render_header",
+        "shopnova/public/js/stock_item_ops.js:render_volume_share",
+        "shopnova/public/js/stock_item_ops.js:render_empty"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1043",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/scripts/seed_phase3.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "class",
+          "name": "SNTransferPartner",
+          "line": 5,
+          "path": "sn_transfer_partner.py",
+          "file": "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+        },
+        {
+          "kind": "function",
+          "name": "run",
+          "line": 19,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_warehouses",
+          "line": 34,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "_wh",
+          "line": 55,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_items",
+          "line": 72,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_kpi_policies",
+          "line": 111,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_transfer_links",
+          "line": 138,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_channels",
+          "line": 166,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_dashboards",
+          "line": 193,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_stock_item_ops",
+          "line": 244,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_fulfillment_variants",
+          "line": 360,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        },
+        {
+          "kind": "function",
+          "name": "ensure_transfer_configs",
+          "line": 394,
+          "path": "seed_phase3.py",
+          "file": "shopnova/scripts/seed_phase3.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py:SNTransferPartner"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/scripts/seed_phase3.py:run",
+        "shopnova/scripts/seed_phase3.py:ensure_warehouses",
+        "shopnova/scripts/seed_phase3.py:_wh",
+        "shopnova/scripts/seed_phase3.py:ensure_items",
+        "shopnova/scripts/seed_phase3.py:ensure_kpi_policies",
+        "shopnova/scripts/seed_phase3.py:ensure_transfer_links",
+        "shopnova/scripts/seed_phase3.py:ensure_channels",
+        "shopnova/scripts/seed_phase3.py:ensure_dashboards",
+        "shopnova/scripts/seed_phase3.py:ensure_stock_item_ops",
+        "shopnova/scripts/seed_phase3.py:ensure_fulfillment_variants",
+        "shopnova/scripts/seed_phase3.py:ensure_transfer_configs"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1044",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "class",
+          "name": "SNStockTransferConfig",
+          "line": 5,
+          "path": "sn_stock_transfer_config.py",
+          "file": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py"
+        },
+        {
+          "kind": "method",
+          "name": "SNStockTransferConfig.validate",
+          "line": 6,
+          "path": "sn_stock_transfer_config.py",
+          "file": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py"
+        },
+        {
+          "kind": "class",
+          "name": "SNStockTransferRule",
+          "line": 5,
+          "path": "sn_stock_transfer_rule.py",
+          "file": "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py:SNStockTransferConfig",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py:SNStockTransferRule"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py:SNStockTransferConfig.validate"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1052",
+      "status": "draft",
+      "applicability": "APPLICABLE",
+      "scenario_class": "positive",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [
+        {
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/hooks.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        },
+        {
+          "path": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+          "repository": "shopnova",
+          "hash_scope": "local_source_tree_not_committed"
+        }
+      ],
+      "source_locations": [
+        {
+          "kind": "function",
+          "name": "render_header",
+          "line": 19,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_volume_share",
+          "line": 38,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "function",
+          "name": "render_empty",
+          "line": 65,
+          "path": "stock_item_ops.js",
+          "file": "shopnova/public/js/stock_item_ops.js"
+        },
+        {
+          "kind": "class",
+          "name": "SNStockItemOps",
+          "line": 5,
+          "path": "sn_stock_item_ops.py",
+          "file": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+        }
+      ],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "direct_and_transitive_dependencies_unconfirmed",
+        "relationship_types_unconfirmed",
+        "impacted_tests_unconfirmed",
+        "classes_and_functions_unconfirmed"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py:SNStockItemOps"
+      ],
+      "candidate_function_inventory": [
+        "shopnova/public/js/stock_item_ops.js:render_header",
+        "shopnova/public/js/stock_item_ops.js:render_volume_share",
+        "shopnova/public/js/stock_item_ops.js:render_empty"
+      ],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    },
+    {
+      "case_id": "SHN-1056",
+      "status": "draft",
+      "applicability": "NOT_APPLICABLE",
+      "scenario_class": "negative",
+      "label_source": "Existing #733 diagnostic file labels from ShopNova/ERPNext source review. Graphify, RAG, and LLM predictions were not used. Class/function inventories are independent AST/JS symbol extracts from the labeled files and are review candidates, not approved impacts.",
+      "expected_impacted_source_files": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": [],
+      "cross_repository_dependencies": [],
+      "relationship_types": [],
+      "supporting_file_paths": [],
+      "source_locations": [],
+      "expected_impacted_tests": [],
+      "missing_evidence": [
+        "reviewer_confirmation_of_no_code_surface"
+      ],
+      "reviewer_a": "",
+      "reviewer_b": "",
+      "dual_reviewed": false,
+      "acceptance_grade": false,
+      "candidate_class_inventory": [],
+      "candidate_function_inventory": [],
+      "expected_classes": [],
+      "expected_functions": [],
+      "expected_relationship_types": [],
+      "class_function_status": "unconfirmed_review_candidate"
+    }
+  ]
+}

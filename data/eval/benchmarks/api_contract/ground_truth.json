@@ -1,0 +1,866 @@
+{
+  "schema_version": "kernector.benchmarks.api_contract.v1",
+  "approval_status": "draft",
+  "dual_reviewed": false,
+  "acceptance_grade": false,
+  "frozen": false,
+  "dataset_id": "kernector.datasets.openapi.v1",
+  "dataset_version": "v1",
+  "requires_git_repository": false,
+  "note": "Historical public pairs remain single-author. Controlled mutations are not historical revisions. Private specification bodies are not committed.",
+  "historical_pairs": {
+    "dataset_id": "openapi_public_change_eval",
+    "dataset_version": "v1",
+    "label_source": "Independent YAML structure review of stored OpenAPI specs. Path/schema/parameter/required-list diffs and docs-stripped equality were inspected. oasdiff, Kernector, RAG, and LLM predictions were not used.",
+    "dual_reviewed": false,
+    "acceptance_grade": false,
+    "pairs": [
+      {
+        "pair_id": "openai-45a7d3cc-5b2ca280",
+        "expected_breaking": false,
+        "structural_change": true,
+        "independent_findings": [
+          "CreateImageEditRequest.required dropped mask; mask became optional",
+          "no path or schema removed"
+        ]
+      },
+      {
+        "pair_id": "openai-a27cad2f-d9c3021a",
+        "expected_breaking": true,
+        "structural_change": true,
+        "independent_findings": [
+          "removed paths /answers, /classifications, /engines, /engines/{engine_id}, /engines/{engine_id}/search",
+          "removed schemas CreateAnswerRequest, CreateAnswerResponse, CreateClassificationRequest, CreateClassificationResponse, CreateSearchRequest, CreateSearchResponse, Engine, ListEnginesResponse"
+        ]
+      },
+      {
+        "pair_id": "openai-0873050c-f66aba4f",
+        "expected_breaking": true,
+        "structural_change": true,
+        "independent_findings": [
+          "GET /agents/sessions dropped query parameter fleet_id"
+        ]
+      },
+      {
+        "pair_id": "openai-d79e72eb-84a02f9a",
+        "expected_breaking": false,
+        "structural_change": false,
+        "docs_stripped_equal": true,
+        "independent_findings": [
+          "docs-stripped YAML structures are equal; change is description-only"
+        ]
+      },
+      {
+        "pair_id": "openai-84a02f9a-bcebb19e",
+        "expected_breaking": false,
+        "structural_change": true,
+        "independent_findings": [
+          "added schemas first_id, has_more, last_id",
+          "additive optional parameters; no path or schema removed"
+        ]
+      }
+    ]
+  },
+  "no_change_pairs": [
+    {
+      "case_id": "no-change-openai_45a7d3cc4c6ea83ee8670c8335d4f89be35a9246",
+      "revision_kind": "no_change_identity_pair",
+      "expected_breaking": false,
+      "structural_change": false,
+      "expected_change_classification": "no_change",
+      "expected_changed_endpoint_or_schema": [],
+      "label_source": "Identity pair of a stored public spec with itself. oasdiff was not used.",
+      "status": "draft",
+      "dual_reviewed": false
+    },
+    {
+      "case_id": "no-change-openai_5b2ca2802bbe07c128d9ec1c4a6f9f5b3766201b",
+      "revision_kind": "no_change_identity_pair",
+      "expected_breaking": false,
+      "structural_change": false,
+      "expected_change_classification": "no_change",
+      "expected_changed_endpoint_or_schema": [],
+      "label_source": "Identity pair of a stored public spec with itself. oasdiff was not used.",
+      "status": "draft",
+      "dual_reviewed": false
+    },
+    {
+      "case_id": "no-change-openai_a27cad2f601ad3a91d13931dd8679c3042bbae94",
+      "revision_kind": "no_change_identity_pair",
+      "expected_breaking": false,
+      "structural_change": false,
+      "expected_change_classification": "no_change",
+      "expected_changed_endpoint_or_schema": [],
+      "label_source": "Identity pair of a stored public spec with itself. oasdiff was not used.",
+      "status": "draft",
+      "dual_reviewed": false
+    },
+    {
+      "case_id": "no-change-openai_d9c3021a243c502a902d71c88b60800151425bf7",
+      "revision_kind": "no_change_identity_pair",
+      "expected_breaking": false,
+      "structural_change": false,
+      "expected_change_classification": "no_change",
+      "expected_changed_endpoint_or_schema": [],
+      "label_source": "Identity pair of a stored public spec with itself. oasdiff was not used.",
+      "status": "draft",
+      "dual_reviewed": false
+    },
+    {
+      "case_id": "no-change-openai_0873050c19e6aa01ab8529c96108bfa97b86ecbb",
+      "revision_kind": "no_change_identity_pair",
+      "expected_breaking": false,
+      "structural_change": false,
+      "expected_change_classification": "no_change",
+      "expected_changed_endpoint_or_schema": [],
+      "label_source": "Identity pair of a stored public spec with itself. oasdiff was not used.",
+      "status": "draft",
+      "dual_reviewed": false
+    },
+    {
+      "case_id": "no-change-openai_f66aba4f16fbb060068e042110a01cc8e041545f",
+      "revision_kind": "no_change_identity_pair",
+      "expected_breaking": false,
+      "structural_change": false,
+      "expected_change_classification": "no_change",
+      "expected_changed_endpoint_or_schema": [],
+      "label_source": "Identity pair of a stored public spec with itself. oasdiff was not used.",
+      "status": "draft",
+      "dual_reviewed": false
+    },
+    {
+      "case_id": "no-change-openai_d79e72ebf4fc5aeb0c9e37cf9f883014d0e05c1a",
+      "revision_kind": "no_change_identity_pair",
+      "expected_breaking": false,
+      "structural_change": false,
+      "expected_change_classification": "no_change",
+      "expected_changed_endpoint_or_schema": [],
+      "label_source": "Identity pair of a stored public spec with itself. oasdiff was not used.",
+      "status": "draft",
+      "dual_reviewed": false
+    },
+    {
+      "case_id": "no-change-openai_84a02f9accbb47ea4a377d271406f0e571c64bcb",
+      "revision_kind": "no_change_identity_pair",
+      "expected_breaking": false,
+      "structural_change": false,
+      "expected_change_classification": "no_change",
+      "expected_changed_endpoint_or_schema": [],
+      "label_source": "Identity pair of a stored public spec with itself. oasdiff was not used.",
+      "status": "draft",
+      "dual_reviewed": false
+    },
+    {
+      "case_id": "no-change-openai_bcebb19ea6f419e0aa129b54b0ee1079017536e7",
+      "revision_kind": "no_change_identity_pair",
+      "expected_breaking": false,
+      "structural_change": false,
+      "expected_change_classification": "no_change",
+      "expected_changed_endpoint_or_schema": [],
+      "label_source": "Identity pair of a stored public spec with itself. oasdiff was not used.",
+      "status": "draft",
+      "dual_reviewed": false
+    }
+  ],
+  "controlled_mutations": [
+    {
+      "case_id": "private_spec_a-add-optional-path",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "endpoint_addition",
+      "coverage_class": "backward_compatible_addition",
+      "expected_breaking": false,
+      "expected_change_classification": "non_breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_a-remove-path",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "endpoint_removal",
+      "coverage_class": "endpoint_removal",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_a-add-optional-query-param",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "optional_parameter_addition",
+      "coverage_class": "backward_compatible_addition",
+      "expected_breaking": false,
+      "expected_change_classification": "non_breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_a-add-required-query-param",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "required_parameter_addition",
+      "coverage_class": "required_parameter_addition",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_a-remove-query-param",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "parameter_removal",
+      "coverage_class": "parameter_removal",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_a-add-optional-schema-property",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "optional_property_addition",
+      "coverage_class": "backward_compatible_addition",
+      "expected_breaking": false,
+      "expected_change_classification": "non_breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_a-add-required-schema-property",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "required_property_addition",
+      "coverage_class": "response_schema_change",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_a-remove-schema",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "schema_removal",
+      "coverage_class": "response_schema_change",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_a-change-property-type",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "type_change",
+      "coverage_class": "response_schema_change",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_a-restrict-enum",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "enum_restriction",
+      "coverage_class": "enum_restriction",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_a-add-enum-value",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "enum_addition",
+      "coverage_class": "backward_compatible_addition",
+      "expected_breaking": false,
+      "expected_change_classification": "non_breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_a-description-only",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "documentation_only",
+      "coverage_class": "documentation_only",
+      "expected_breaking": false,
+      "expected_change_classification": "non_breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_a-add-security-scheme",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "security_scheme_addition",
+      "coverage_class": "backward_compatible_addition",
+      "expected_breaking": false,
+      "expected_change_classification": "non_breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_a-require-security",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "authentication_requirement",
+      "coverage_class": "authentication_requirement",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_a-remove-response-200",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "response_schema_change",
+      "coverage_class": "response_schema_change",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_a-add-optional-header",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "optional_parameter_addition",
+      "coverage_class": "backward_compatible_addition",
+      "expected_breaking": false,
+      "expected_change_classification": "non_breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_a-add-required-header",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "required_parameter_addition",
+      "coverage_class": "required_parameter_addition",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_a-deprecate-operation",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "backward_compatible_addition",
+      "coverage_class": "backward_compatible_addition",
+      "expected_breaking": false,
+      "expected_change_classification": "non_breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_a-add-error-response",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "backward_compatible_addition",
+      "coverage_class": "backward_compatible_addition",
+      "expected_breaking": false,
+      "expected_change_classification": "non_breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-add-optional-path",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "endpoint_addition",
+      "coverage_class": "backward_compatible_addition",
+      "expected_breaking": false,
+      "expected_change_classification": "non_breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-remove-path",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "endpoint_removal",
+      "coverage_class": "endpoint_removal",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-add-optional-query-param",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "optional_parameter_addition",
+      "coverage_class": "backward_compatible_addition",
+      "expected_breaking": false,
+      "expected_change_classification": "non_breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-add-required-query-param",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "required_parameter_addition",
+      "coverage_class": "required_parameter_addition",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-remove-query-param",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "parameter_removal",
+      "coverage_class": "parameter_removal",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-add-optional-schema-property",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "optional_property_addition",
+      "coverage_class": "backward_compatible_addition",
+      "expected_breaking": false,
+      "expected_change_classification": "non_breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-add-required-schema-property",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "required_property_addition",
+      "coverage_class": "response_schema_change",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-remove-schema",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "schema_removal",
+      "coverage_class": "response_schema_change",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-change-property-type",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "type_change",
+      "coverage_class": "response_schema_change",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-restrict-enum",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "enum_restriction",
+      "coverage_class": "enum_restriction",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-add-enum-value",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "enum_addition",
+      "coverage_class": "backward_compatible_addition",
+      "expected_breaking": false,
+      "expected_change_classification": "non_breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-description-only",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "documentation_only",
+      "coverage_class": "documentation_only",
+      "expected_breaking": false,
+      "expected_change_classification": "non_breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-add-security-scheme",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "security_scheme_addition",
+      "coverage_class": "backward_compatible_addition",
+      "expected_breaking": false,
+      "expected_change_classification": "non_breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-require-security",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "authentication_requirement",
+      "coverage_class": "authentication_requirement",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-remove-response-200",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "response_schema_change",
+      "coverage_class": "response_schema_change",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-add-optional-header",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "optional_parameter_addition",
+      "coverage_class": "backward_compatible_addition",
+      "expected_breaking": false,
+      "expected_change_classification": "non_breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-add-required-header",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "required_parameter_addition",
+      "coverage_class": "required_parameter_addition",
+      "expected_breaking": true,
+      "expected_change_classification": "breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-deprecate-operation",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "backward_compatible_addition",
+      "coverage_class": "backward_compatible_addition",
+      "expected_breaking": false,
+      "expected_change_classification": "non_breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    },
+    {
+      "case_id": "private_spec_b-add-error-response",
+      "revision_kind": "controlled_mutation_of_authorized_private_spec",
+      "category": "backward_compatible_addition",
+      "coverage_class": "backward_compatible_addition",
+      "expected_breaking": false,
+      "expected_change_classification": "non_breaking",
+      "label_source": "Independent mutation intent recorded before oasdiff in the #733 controlled-change catalog. Labels were not taken from oasdiff output.",
+      "status": "draft",
+      "dual_reviewed": false,
+      "private_spec_body_committed": false,
+      "expected_changed_endpoint_or_schema": [],
+      "missing_evidence": [
+        "private specification bodies are local-only; exact endpoint or schema names require local review"
+      ]
+    }
+  ],
+  "label_independence": "Historical labels copied from independent YAML review. Controlled expected_breaking values come from mutation intent, not oasdiff.",
+  "historical_pair_expectations": [
+    {
+      "case_id": "openai-45a7d3cc-5b2ca280",
+      "revision_kind": "historical_public_revision_pair",
+      "expected_breaking": false,
+      "structural_change": true,
+      "expected_change_classification": "non_breaking",
+      "expected_changed_endpoint_or_schema": [
+        "CreateImageEditRequest.mask"
+      ],
+      "independent_findings": [
+        "CreateImageEditRequest.required dropped mask; mask became optional",
+        "no path or schema removed"
+      ],
+      "status": "draft",
+      "dual_reviewed": false,
+      "label_source": "Independent YAML structure review of stored OpenAPI specs. Path/schema/parameter/required-list diffs and docs-stripped equality were inspected. oasdiff, Kernector, RAG, and LLM predictions were not used."
+    },
+    {
+      "case_id": "openai-a27cad2f-d9c3021a",
+      "revision_kind": "historical_public_revision_pair",
+      "expected_breaking": true,
+      "structural_change": true,
+      "expected_change_classification": "breaking",
+      "expected_changed_endpoint_or_schema": [
+        "/answers",
+        "/classifications",
+        "/engines",
+        "/engines/{engine_id}",
+        "/engines/{engine_id}/search",
+        "Engine"
+      ],
+      "independent_findings": [
+        "removed paths /answers, /classifications, /engines, /engines/{engine_id}, /engines/{engine_id}/search",
+        "removed schemas CreateAnswerRequest, CreateAnswerResponse, CreateClassificationRequest, CreateClassificationResponse, CreateSearchRequest, CreateSearchResponse, Engine, ListEnginesResponse"
+      ],
+      "status": "draft",
+      "dual_reviewed": false,
+      "label_source": "Independent YAML structure review of stored OpenAPI specs. Path/schema/parameter/required-list diffs and docs-stripped equality were inspected. oasdiff, Kernector, RAG, and LLM predictions were not used."
+    },
+    {
+      "case_id": "openai-0873050c-f66aba4f",
+      "revision_kind": "historical_public_revision_pair",
+      "expected_breaking": true,
+      "structural_change": true,
+      "expected_change_classification": "breaking",
+      "expected_changed_endpoint_or_schema": [
+        "GET /agents/sessions fleet_id"
+      ],
+      "independent_findings": [
+        "GET /agents/sessions dropped query parameter fleet_id"
+      ],
+      "status": "draft",
+      "dual_reviewed": false,
+      "label_source": "Independent YAML structure review of stored OpenAPI specs. Path/schema/parameter/required-list diffs and docs-stripped equality were inspected. oasdiff, Kernector, RAG, and LLM predictions were not used."
+    },
+    {
+      "case_id": "openai-d79e72eb-84a02f9a",
+      "revision_kind": "historical_public_revision_pair",
+      "expected_breaking": false,
+      "structural_change": false,
+      "expected_change_classification": "documentation_only",
+      "expected_changed_endpoint_or_schema": [],
+      "independent_findings": [
+        "docs-stripped YAML structures are equal; change is description-only"
+      ],
+      "status": "draft",
+      "dual_reviewed": false,
+      "label_source": "Independent YAML structure review of stored OpenAPI specs. Path/schema/parameter/required-list diffs and docs-stripped equality were inspected. oasdiff, Kernector, RAG, and LLM predictions were not used."
+    },
+    {
+      "case_id": "openai-84a02f9a-bcebb19e",
+      "revision_kind": "historical_public_revision_pair",
+      "expected_breaking": false,
+      "structural_change": true,
+      "expected_change_classification": "non_breaking",
+      "expected_changed_endpoint_or_schema": [
+        "first_id",
+        "has_more",
+        "last_id"
+      ],
+      "independent_findings": [
+        "added schemas first_id, has_more, last_id",
+        "additive optional parameters; no path or schema removed"
+      ],
+      "status": "draft",
+      "dual_reviewed": false,
+      "label_source": "Independent YAML structure review of stored OpenAPI specs. Path/schema/parameter/required-list diffs and docs-stripped equality were inspected. oasdiff, Kernector, RAG, and LLM predictions were not used."
+    }
+  ]
+}

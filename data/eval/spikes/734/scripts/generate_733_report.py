@@ -36,7 +36,7 @@ from dashboard_733_standard import (  # noqa: E402
 OUT = SPIKE / "deliverables" / "733"
 COMP = SPIKE / "competitors"
 PUBLIC_OPENAPI_MANIFEST = (
-    REPO / "data" / "eval" / "datasets" / "openapi_public_change_eval" / "v1" / "manifest.json"
+    REPO / "data" / "eval" / "datasets" / "openapi" / "v1" / "manifest.json"
 )
 ARTIFACT_RELPATHS = {
     "README.md": "README.md",
@@ -2469,7 +2469,7 @@ def _oasdiff_rca_text() -> str:
     diagnosis = _rca_json("public_openapi_diagnosis.json")
     controlled = _rca_json("real_api_controlled_changes_summary.json")
     expected = _optional_json(
-        REPO / "data" / "eval" / "datasets" / "openapi_public_change_eval" / "v1" / "expected_results.json"
+        REPO / "data" / "eval" / "benchmarks" / "api_contract" / "v1" / "ground_truth.json"
     )
     expected_by_id = {
         pair.get("pair_id"): pair for pair in (expected.get("pairs") or [])

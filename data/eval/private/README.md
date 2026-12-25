@@ -29,4 +29,6 @@ data/eval/private/<name>/{corpus.json,dataset_meta.json}
 
 ## Fingerprint
 
-Use `contracts.dataset.dataset_fingerprint()` for reproducible aggregate digests in reports.
+Use `shared.loaders.dataset.dataset_fingerprint()` (or the #734 `contracts.dataset` shim) for reproducible aggregate digests in reports.
+
+Canonical private location after #758: `data/eval/datasets/private/`. This directory remains supported.

@@ -22,9 +22,12 @@ from application.rag_judge_policy import METRIC_IDS, PROMPT_VERSION
 from domain.models import AskResult
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SCHEMA_DIR = REPO_ROOT / "data" / "eval" / "schema"
-CASES_PATH = REPO_ROOT / "data" / "eval" / "cases.json"
-BASELINE_PATH = REPO_ROOT / "data" / "eval" / "baselines" / "rag-judge-baseline.json"
+SCHEMA_DIR = REPO_ROOT / "data" / "eval" / "shared" / "schemas"
+CASES_PATH = REPO_ROOT / "data" / "eval" / "benchmarks" / "rag" / "cases.json"
+GT_PATH = REPO_ROOT / "data" / "eval" / "benchmarks" / "rag" / "ground_truth.json"
+BASELINE_PATH = (
+    REPO_ROOT / "data" / "eval" / "benchmarks" / "rag" / "baselines" / "rag-judge-baseline.json"
+)
 
 
 def _registry() -> Registry:
@@ -150,13 +153,18 @@ def test_committed_baseline_matches_schema_and_is_unaccepted() -> None:
 
 def test_ask_cases_include_judge_extension_fields() -> None:
     payload = json.loads(CASES_PATH.read_text(encoding="utf-8"))
+    labels = {
+        item["id"]: item
+        for item in json.loads(GT_PATH.read_text(encoding="utf-8"))["cases"]
+    }
     validator = _validator("rag-judge-case-extension.json")
     ask_cases = [item for item in payload["cases"] if item["kind"] == "ask"]
     assert ask_cases
     for case in ask_cases:
+        gt = labels[case["id"]]
         extension = {
             "slice": case.get("slice", "core"),
-            "reference_answer": case["reference_answer"],
+            "reference_answer": gt["reference_answer"],
         }
         errors = list(validator.iter_errors(extension))
         assert not errors, f"{case['id']}: " + "; ".join(error.message for error in errors)

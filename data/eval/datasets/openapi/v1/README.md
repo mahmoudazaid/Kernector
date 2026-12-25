@@ -15,7 +15,7 @@ because those corpora have no same-contract OpenAPI revision pairs.
 
 ## Review status
 
-Expected results in `expected_results.json` come from independent YAML
+Expected results in [`../../../benchmarks/api_contract/v1/ground_truth.json`](../../../benchmarks/api_contract/v1/ground_truth.json) come from independent YAML
 structure review of the stored specs (path, schema, parameter, and
 required-list diffs, plus docs-stripped equality). They were not taken from
 oasdiff, Kernector, RAG, or LLM predictions.
@@ -32,5 +32,6 @@ consumer repositories were not independently pinned here.
 ## Files
 
 - `manifest.json` — pair identities, commits, timestamps, SHA-256 of specs
-- `expected_results.json` — independently reviewed expected breaking labels
+- `dataset_meta.json` — canonical dataset id, legacy path, and spec hashes
 - `specs/` — original OpenAPI YAML bytes named by commit
+- Ground truth: [`../../../benchmarks/api_contract/v1/ground_truth.json`](../../../benchmarks/api_contract/v1/ground_truth.json)

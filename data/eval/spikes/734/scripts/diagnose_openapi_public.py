@@ -35,7 +35,8 @@ from domain.contract_change.models import (  # noqa: E402
 from infrastructure.contract_change.spec_normalizer import OfflineSpecificationNormalizer  # noqa: E402
 from poc.config_d.runtime import build_product_callables, require_oasdiff_runtime  # noqa: E402
 
-DATASET = REPO / "data" / "eval" / "datasets" / "openapi_public_change_eval" / "v1"
+DATASET = REPO / "data" / "eval" / "datasets" / "openapi" / "v1"
+GROUND_TRUTH = REPO / "data" / "eval" / "benchmarks" / "api_contract" / "v1" / "ground_truth.json"
 DEFAULT_OUT = SPIKE_EVAL / ".run" / "phase3" / "t50u" / "openapi_public_diagnosis.json"
 
 
@@ -119,7 +120,7 @@ def diagnose_pairs(spec_rows: list[dict[str, Any]]) -> dict[str, Any]:
     manifest = json.loads((DATASET / "manifest.json").read_text(encoding="utf-8"))
     expected = {
         item["pair_id"]: item
-        for item in json.loads((DATASET / "expected_results.json").read_text(encoding="utf-8"))[
+        for item in json.loads(GROUND_TRUTH.read_text(encoding="utf-8"))[
             "pairs"
         ]
     }

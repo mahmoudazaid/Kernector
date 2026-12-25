@@ -1,0 +1,92 @@
+{
+  "schema_version": "kernector.benchmarks.api_contract.v1",
+  "approval_status": "draft",
+  "dual_reviewed": false,
+  "acceptance_grade": false,
+  "frozen": false,
+  "dataset_id": "kernector.datasets.openapi.v1",
+  "dataset_version": "v1",
+  "requires_git_repository": false,
+  "note": "Historical public pairs remain single-author. Controlled mutations are not historical revisions. Private specification bodies are not committed.",
+  "breaking_definition": "Independent compatibility expectation, not oasdiff severity",
+  "scenario_coverage": {
+    "endpoint_removal": [
+      "openai-a27cad2f-d9c3021a",
+      "private_spec_a-remove-path",
+      "private_spec_b-remove-path"
+    ],
+    "required_parameter_addition": [
+      "private_spec_a-add-required-query-param",
+      "private_spec_a-add-required-header",
+      "private_spec_b-add-required-query-param",
+      "private_spec_b-add-required-header"
+    ],
+    "parameter_removal": [
+      "openai-0873050c-f66aba4f",
+      "private_spec_a-remove-query-param",
+      "private_spec_b-remove-query-param"
+    ],
+    "response_schema_changes": [
+      "openai-a27cad2f-d9c3021a",
+      "private_spec_a-add-required-schema-property",
+      "private_spec_a-remove-schema",
+      "private_spec_a-change-property-type",
+      "private_spec_a-remove-response-200",
+      "private_spec_b-add-required-schema-property",
+      "private_spec_b-remove-schema",
+      "private_spec_b-change-property-type",
+      "private_spec_b-remove-response-200"
+    ],
+    "authentication_requirements": [
+      "private_spec_a-require-security",
+      "private_spec_b-require-security"
+    ],
+    "enum_restrictions": [
+      "private_spec_a-restrict-enum",
+      "private_spec_b-restrict-enum"
+    ],
+    "backward_compatible_additions": [
+      "openai-84a02f9a-bcebb19e",
+      "openai-45a7d3cc-5b2ca280",
+      "private_spec_a-add-optional-path",
+      "private_spec_a-add-optional-query-param",
+      "private_spec_a-add-optional-schema-property",
+      "private_spec_a-add-enum-value",
+      "private_spec_a-add-security-scheme",
+      "private_spec_a-add-optional-header",
+      "private_spec_a-deprecate-operation",
+      "private_spec_a-add-error-response",
+      "private_spec_b-add-optional-path",
+      "private_spec_b-add-optional-query-param",
+      "private_spec_b-add-optional-schema-property",
+      "private_spec_b-add-enum-value",
+      "private_spec_b-add-security-scheme",
+      "private_spec_b-add-optional-header",
+      "private_spec_b-deprecate-operation",
+      "private_spec_b-add-error-response"
+    ],
+    "documentation_only": [
+      "openai-d79e72eb-84a02f9a",
+      "private_spec_a-description-only",
+      "private_spec_b-description-only"
+    ],
+    "no_change": [
+      "no-change-openai_45a7d3cc4c6ea83ee8670c8335d4f89be35a9246",
+      "no-change-openai_5b2ca2802bbe07c128d9ec1c4a6f9f5b3766201b",
+      "no-change-openai_a27cad2f601ad3a91d13931dd8679c3042bbae94",
+      "no-change-openai_d9c3021a243c502a902d71c88b60800151425bf7",
+      "no-change-openai_0873050c19e6aa01ab8529c96108bfa97b86ecbb",
+      "no-change-openai_f66aba4f16fbb060068e042110a01cc8e041545f",
+      "no-change-openai_d79e72ebf4fc5aeb0c9e37cf9f883014d0e05c1a",
+      "no-change-openai_84a02f9accbb47ea4a377d271406f0e571c64bcb",
+      "no-change-openai_bcebb19ea6f419e0aa129b54b0ee1079017536e7"
+    ]
+  },
+  "scoring": {
+    "exclude_not_applicable_from_accuracy": true,
+    "exclude_invalid_openapi_pairs_from_accuracy": true,
+    "not_applicable_status": "NOT_APPLICABLE",
+    "accuracy_denominator": "OpenAPI-valid historical or no-change pairs plus EXECUTED controlled scenarios",
+    "note": "NOT_APPLICABLE scenarios and pairs with independently invalid OpenAPI specifications are excluded from breaking-change accuracy denominators."
+  }
+}

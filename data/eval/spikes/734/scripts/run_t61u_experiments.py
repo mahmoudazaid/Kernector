@@ -60,7 +60,10 @@ LABELS = (
     / "graphify"
     / "graphify_standalone_after_recovery_score.json"
 )
-PUBLIC = REPO / "data" / "eval" / "datasets" / "openapi_public_change_eval" / "v1"
+PUBLIC = REPO / "data" / "eval" / "datasets" / "openapi" / "v1"
+PUBLIC_GROUND_TRUTH = (
+    REPO / "data" / "eval" / "benchmarks" / "api_contract" / "v1" / "ground_truth.json"
+)
 CONTROLLED_SUMMARY = SPIKE_EVAL / ".run" / "phase3" / "t50u" / "real_api_controlled_changes_summary.json"
 PRIVATE_RAW = REPO / "data" / "eval" / "private" / "oie-orange-v1" / "raw"
 PRIVATE_CONTROLLED = REPO / "data" / "eval" / "private" / "oie-orange-v1" / "real_api_controlled_changes"
@@ -671,7 +674,7 @@ def run_oasdiff_variants() -> dict[str, Any]:
     manifest = json.loads((PUBLIC / "manifest.json").read_text(encoding="utf-8"))
     expected = {
         pair["pair_id"]: pair
-        for pair in json.loads((PUBLIC / "expected_results.json").read_text(encoding="utf-8")).get(
+        for pair in json.loads(PUBLIC_GROUND_TRUTH.read_text(encoding="utf-8")).get(
             "pairs"
         )
         or []

@@ -1,0 +1,69 @@
+{
+  "schema_version": "kernector.eval.v1",
+  "cases": [
+    {
+      "id": "single-source-retrieve",
+      "case_class": "single_source",
+      "kind": "retrieve",
+      "query": "exponential backoff jitter payment capture",
+      "k": 5
+    },
+    {
+      "id": "cross-source-retrieve",
+      "case_class": "cross_source",
+      "kind": "retrieve",
+      "query": "payment timeout",
+      "k": 5
+    },
+    {
+      "id": "irrelevant-ask",
+      "case_class": "irrelevant",
+      "kind": "ask",
+      "query": "xylophone nebula flamingo quantum",
+      "k": 5
+    },
+    {
+      "id": "conflicting-ask",
+      "case_class": "conflicting",
+      "kind": "ask",
+      "query": "inventory SLA stock reservation",
+      "k": 5
+    },
+    {
+      "id": "unknown-source-kind-ask",
+      "case_class": "unknown_source_kind",
+      "kind": "ask",
+      "query": "widget synchronizer handshake nonce",
+      "k": 5
+    },
+    {
+      "id": "citation-provenance-ask",
+      "case_class": "citation_provenance",
+      "kind": "ask",
+      "query": "exponential backoff jitter",
+      "k": 5
+    },
+    {
+      "id": "cross-source-ask",
+      "case_class": "cross_source",
+      "kind": "ask",
+      "query": "circuit breaker fallback queue",
+      "k": 5
+    },
+    {
+      "id": "sd-password-reset-ask",
+      "case_class": "single_source",
+      "kind": "ask",
+      "query": "one-time email code expires issued rejected",
+      "k": 5,
+      "slice": "software_delivery"
+    },
+    {
+      "id": "pack-off-risk",
+      "case_class": "pack_off",
+      "kind": "pack_off",
+      "query": "assess the risk of checkout",
+      "k": 5
+    }
+  ]
+}

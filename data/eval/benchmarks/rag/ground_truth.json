@@ -1,40 +1,34 @@
 {
   "schema_version": "kernector.eval.v1",
+  "label_source": "Existing #102/#106 committed case labels. No labels were generated.",
+  "approval_status": "committed_suite",
   "cases": [
     {
       "id": "single-source-retrieve",
-      "case_class": "single_source",
-      "kind": "retrieve",
-      "query": "exponential backoff jitter payment capture",
-      "k": 5,
-      "expected_source_ids": ["checkout-retry"]
+      "expected_source_ids": [
+        "checkout-retry"
+      ]
     },
     {
       "id": "cross-source-retrieve",
-      "case_class": "cross_source",
-      "kind": "retrieve",
-      "query": "payment timeout",
-      "k": 5,
-      "expected_source_ids": ["payment-timeout-a", "payment-timeout-b"]
+      "expected_source_ids": [
+        "payment-timeout-a",
+        "payment-timeout-b"
+      ]
     },
     {
       "id": "irrelevant-ask",
-      "case_class": "irrelevant",
-      "kind": "ask",
-      "query": "xylophone nebula flamingo quantum",
-      "k": 5,
       "expected_answer_mode": "insufficient",
       "expected_citations": [],
       "reference_answer": "The available knowledge is insufficient to answer this question."
     },
     {
       "id": "conflicting-ask",
-      "case_class": "conflicting",
-      "kind": "ask",
-      "query": "inventory SLA stock reservation",
-      "k": 5,
+      "expected_source_ids": [
+        "inventory-sla-fast",
+        "inventory-sla-slow"
+      ],
       "expected_answer_mode": "grounded",
-      "expected_source_ids": ["inventory-sla-fast", "inventory-sla-slow"],
       "expected_citations": [
         {
           "source_id": "inventory-sla-fast",
@@ -49,12 +43,10 @@
     },
     {
       "id": "unknown-source-kind-ask",
-      "case_class": "unknown_source_kind",
-      "kind": "ask",
-      "query": "widget synchronizer handshake nonce",
-      "k": 5,
+      "expected_source_ids": [
+        "widget-sync"
+      ],
       "expected_answer_mode": "grounded",
-      "expected_source_ids": ["widget-sync"],
       "expected_citations": [
         {
           "source_id": "widget-sync",
@@ -66,12 +58,10 @@
     },
     {
       "id": "citation-provenance-ask",
-      "case_class": "citation_provenance",
-      "kind": "ask",
-      "query": "exponential backoff jitter",
-      "k": 5,
+      "expected_source_ids": [
+        "checkout-retry"
+      ],
       "expected_answer_mode": "grounded",
-      "expected_source_ids": ["checkout-retry"],
       "expected_citations": [
         {
           "source_id": "checkout-retry",
@@ -83,12 +73,11 @@
     },
     {
       "id": "cross-source-ask",
-      "case_class": "cross_source",
-      "kind": "ask",
-      "query": "circuit breaker fallback queue",
-      "k": 5,
+      "expected_source_ids": [
+        "payment-timeout-a",
+        "payment-timeout-b"
+      ],
       "expected_answer_mode": "grounded",
-      "expected_source_ids": ["payment-timeout-a", "payment-timeout-b"],
       "expected_citations": [
         {
           "source_id": "payment-timeout-a",
@@ -103,13 +92,11 @@
     },
     {
       "id": "sd-password-reset-ask",
-      "case_class": "single_source",
-      "kind": "ask",
-      "slice": "software_delivery",
-      "query": "one-time email code expires issued rejected",
-      "k": 5,
+      "expected_source_ids": [
+        "password-reset-srs",
+        "password-reset-story"
+      ],
       "expected_answer_mode": "grounded",
-      "expected_source_ids": ["password-reset-srs", "password-reset-story"],
       "expected_citations": [
         {
           "source_id": "password-reset-srs",
@@ -123,13 +110,6 @@
         }
       ],
       "reference_answer": "The password reset email code is valid for 15 minutes after it is issued."
-    },
-    {
-      "id": "pack-off-risk",
-      "case_class": "pack_off",
-      "kind": "pack_off",
-      "query": "assess the risk of checkout",
-      "k": 5
     }
   ]
 }
