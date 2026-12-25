@@ -1,0 +1,76 @@
+{
+  "schema_version": "kernector.benchmarks.change_impact.v1",
+  "approval_status": "draft",
+  "dual_reviewed": false,
+  "frozen": false,
+  "gt_freeze_id": null,
+  "dataset_id": "kernector.datasets.shopnova.v1",
+  "dataset_version": "v1",
+  "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "dataset_integrity_status": "corpus_hash_drift_awaiting_reapproval",
+  "protocol": "docs/spikes/734-planning-time-change-impact/PROTOCOL.md",
+  "eligible_core_count": 0,
+  "required_eligible_core_floor": 30,
+  "note": "Candidate IDs reuse the #733/#734 ShopNova set. Cases are ineligible until verifiable historical snapshots exist. Eligibility gates were not relaxed.",
+  "benchmark_id": "kernector.benchmarks.change_impact.draft.v1",
+  "datasets": [
+    {
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "candidate_cases": 30,
+      "eligible_core": 0,
+      "status": "blocked_missing_historical_snapshots"
+    },
+    {
+      "dataset_id": "private",
+      "candidate_cases": 0,
+      "eligible_core": 0,
+      "status": "private_local_only",
+      "note": "Private planning-time cases stay gitignored and are not listed here."
+    }
+  ],
+  "split": {
+    "tuning_case_ids": [
+      "cia-SHN-187",
+      "cia-SHN-533",
+      "cia-SHN-337",
+      "cia-SHN-738",
+      "cia-SHN-508",
+      "cia-SHN-1012",
+      "cia-SHN-1013",
+      "cia-SHN-1014",
+      "cia-SHN-1023",
+      "cia-SHN-1024",
+      "cia-SHN-1025",
+      "cia-SHN-1026",
+      "cia-SHN-1027",
+      "cia-SHN-1028",
+      "cia-SHN-1030"
+    ],
+    "held_out_case_ids": [
+      "cia-SHN-1031",
+      "cia-SHN-1032",
+      "cia-SHN-1033",
+      "cia-SHN-1034",
+      "cia-SHN-1036",
+      "cia-SHN-1037",
+      "cia-SHN-1038",
+      "cia-SHN-1039",
+      "cia-SHN-1040",
+      "cia-SHN-1041",
+      "cia-SHN-1042",
+      "cia-SHN-1043",
+      "cia-SHN-1044",
+      "cia-SHN-1052",
+      "cia-SHN-1056"
+    ],
+    "labels_not_used_to_choose_split": true
+  },
+  "files": {
+    "README.md": "cd8e09b1ff89125d4324b9c8ecd5d8c563b01f9cac1641447ed51f4bf3742fa4",
+    "cases.json": "9ad031c0ecae7abcea4aab64dcd41888a9e23164b08cbc203415cd604e2591e3",
+    "eligibility.json": "864774ddf860bd6a3003efbf5d5b053076ad09e3a2f4086890156da25fe88b4f",
+    "ground_truth.json": "c5e0d343b56317357a9f7e994bf49c0e6da08d8c2eeecbd2d13eccb2a0c37eb6",
+    "review_worksheet.csv": "46089233f8093e403d3776b8c54b64ecfeed40399dae19cb923d8ccc29f01b56",
+    "rubric.json": "56bf9ed6a61c9d4a83ae4160eb43ca6cc5f8dcc131265a48a6044a2698e07364"
+  }
+}

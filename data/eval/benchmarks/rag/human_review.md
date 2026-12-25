@@ -2,7 +2,7 @@
 
 This file records the #106 Definition of Done live review. Pytest stays offline and must not fill this in.
 
-An accepted baseline may be created **only** from a reviewed live run. The committed placeholder in `baselines/rag-judge-baseline.json` is unaccepted until this review exists.
+An accepted baseline may be created **only** from a reviewed live run. The committed placeholder in `benchmarks/rag/baselines/rag-judge-baseline.json` is unaccepted until this review exists.
 
 ## Run
 

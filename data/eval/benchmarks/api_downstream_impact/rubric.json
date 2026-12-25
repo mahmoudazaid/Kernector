@@ -1,0 +1,8 @@
+{
+  "schema_version": "kernector.benchmarks.api_downstream_impact.v1",
+  "approval_status": "draft",
+  "dual_reviewed": false,
+  "frozen": false,
+  "note": "Downstream impact is not claimed when cross-source evidence is missing.",
+  "claim_rule": "Do not record an expected downstream impact without supporting evidence."
+}

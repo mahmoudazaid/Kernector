@@ -4,7 +4,7 @@ Reusable evaluation foundation for planning-time change impact.
 
 | Path | Role |
 | --- | --- |
-| `contracts/` | Case / evidence / GT / scoring / freeze / report / predictions schemas and loaders |
+| `contracts/` | Compatibility shims plus spike-owned `source_identity`, `competitor_matrix`, `manual_baseline`. Canonical reusable contracts live in [`../../shared/`](../../shared/). |
 | `cases/` | Eligible case definitions (prediction inputs only) |
 | `planning_time_evidence/` | Cut-off-bounded evidence packs |
 | `ground_truth/` | Dual-reviewed GT (adapters must not read) |
