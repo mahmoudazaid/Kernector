@@ -184,6 +184,22 @@ def _set_first_cia_times(
     _rebind_frozen_package_hashes(package)
 
 
+def _write_cia_package(
+    package: Path,
+    payload: dict[str, object],
+    *,
+    extra_document_fields: dict[str, object] | None = None,
+) -> None:
+    package.mkdir()
+    document: dict[str, object] = {
+        "schema_version": "kernector.benchmarks.change_impact.v1",
+        "cases": [payload],
+    }
+    if extra_document_fields:
+        document.update(extra_document_fields)
+    _write_json(package / "cases.json", document)
+
+
 def _cia_prediction_payload(
     *,
     snapshot_origin: object | None = "historical_revision",
@@ -1554,6 +1570,110 @@ class TestFinding4Leakage:
         cases = load_prediction_cases(EVAL_ROOT / "benchmarks" / "change_impact")
         assert cases
         assert cases[0]["planning_snapshot"] is None
+
+    @pytest.mark.parametrize(
+        ("snapshot_origin", "evaluation_mode"),
+        (
+            ("historical_revision", "acceptance"),
+            ("historical_revision", "exploratory"),
+            ("current_content", "exploratory"),
+        ),
+    )
+    def test_loader_accepts_snapshot_for_evaluation_mode(
+        self,
+        tmp_path: Path,
+        snapshot_origin: str,
+        evaluation_mode: str,
+    ) -> None:
+        package = tmp_path / "change_impact"
+        _write_cia_package(
+            package, _cia_prediction_payload(snapshot_origin=snapshot_origin)
+        )
+        cases = load_prediction_cases(package, evaluation_mode=evaluation_mode)
+        assert cases
+        snapshot = cases[0]["planning_snapshot"]
+        assert isinstance(snapshot, dict)
+        assert snapshot["snapshot_origin"] == snapshot_origin
+
+    def test_loader_rejects_current_content_in_acceptance_mode(
+        self, tmp_path: Path
+    ) -> None:
+        package = tmp_path / "change_impact"
+        _write_cia_package(
+            package, _cia_prediction_payload(snapshot_origin="current_content")
+        )
+        with pytest.raises(PackageValidationError, match="origin|historical|acceptance"):
+            load_prediction_cases(package, evaluation_mode="acceptance")
+
+    def test_loader_default_mode_rejects_current_content(self, tmp_path: Path) -> None:
+        package = tmp_path / "change_impact"
+        _write_cia_package(
+            package, _cia_prediction_payload(snapshot_origin="current_content")
+        )
+        with pytest.raises(PackageValidationError, match="origin|historical|acceptance"):
+            load_prediction_cases(package)
+
+    def test_loader_rejects_invalid_evaluation_mode(self, tmp_path: Path) -> None:
+        package = tmp_path / "change_impact"
+        _write_cia_package(
+            package, _cia_prediction_payload(snapshot_origin="historical_revision")
+        )
+        with pytest.raises(PackageValidationError, match="evaluation_mode"):
+            load_prediction_cases(package, evaluation_mode="draft")
+
+    @pytest.mark.parametrize("evaluation_mode", ("acceptance", "exploratory"))
+    def test_loader_rejects_nested_gold_labels_in_either_mode(
+        self, tmp_path: Path, evaluation_mode: str
+    ) -> None:
+        package = tmp_path / "change_impact"
+        payload = _cia_prediction_payload(snapshot_origin="historical_revision")
+        snapshot = payload["planning_snapshot"]
+        assert isinstance(snapshot, dict)
+        snapshot["ground_truth"] = {"expected_impacts": ["Y"]}
+        _write_cia_package(package, payload)
+        with pytest.raises(PackageValidationError, match="leaks|allow|nested|unknown"):
+            load_prediction_cases(package, evaluation_mode=evaluation_mode)
+
+    def test_loader_evaluation_mode_is_keyword_only(self) -> None:
+        signature = inspect.signature(load_prediction_cases)
+        parameter = signature.parameters["evaluation_mode"]
+        assert parameter.kind is inspect.Parameter.KEYWORD_ONLY
+        assert parameter.default == "acceptance"
+
+    def test_loader_ignores_dataset_metadata_evaluation_mode(
+        self, tmp_path: Path
+    ) -> None:
+        package = tmp_path / "change_impact"
+        _write_cia_package(
+            package,
+            _cia_prediction_payload(snapshot_origin="current_content"),
+            extra_document_fields={"evaluation_mode": "exploratory"},
+        )
+        with pytest.raises(PackageValidationError, match="origin|historical|acceptance"):
+            load_prediction_cases(package)
+        with pytest.raises(PackageValidationError, match="origin|historical|acceptance"):
+            load_prediction_cases(package, evaluation_mode="acceptance")
+
+    def test_package_validation_defaults_to_acceptance_origin_policy(
+        self, tmp_path: Path
+    ) -> None:
+        package = tmp_path / "change_impact"
+        _write_cia_package(
+            package, _cia_prediction_payload(snapshot_origin="current_content")
+        )
+        with pytest.raises(PackageValidationError, match="origin|historical|acceptance"):
+            assert_prediction_cases_have_no_labels(package)
+
+    def test_package_validation_forwards_exploratory_evaluation_mode(
+        self, tmp_path: Path
+    ) -> None:
+        package = tmp_path / "change_impact"
+        _write_cia_package(
+            package, _cia_prediction_payload(snapshot_origin="current_content")
+        )
+        assert_prediction_cases_have_no_labels(
+            package, evaluation_mode="exploratory"
+        )
 
     def test_prediction_loader_does_not_open_ground_truth(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

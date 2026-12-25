@@ -14,17 +14,22 @@ from shared.validation.prediction_schema import (
 )
 
 
-def load_prediction_cases(package_dir: Path) -> list[dict[str, Any]]:
+def load_prediction_cases(
+    package_dir: Path, *, evaluation_mode: str = "acceptance"
+) -> list[dict[str, Any]]:
     """Load prediction inputs without reading label files.
 
     Args:
         package_dir (Path): Benchmark package directory containing ``cases.json``.
+        evaluation_mode (str): ``acceptance`` or ``exploratory``. Keyword-only.
+            Defaults to ``acceptance`` so current-content snapshots fail closed.
 
     Returns:
         list[dict[str, Any]]: Case objects safe for prediction adapters.
 
     Raises:
-        PackageValidationError: If cases contain gold-label fields.
+        PackageValidationError: If cases contain gold-label fields, the snapshot
+            origin is invalid for the evaluation mode, or the mode is unknown.
         FileNotFoundError: If ``cases.json`` is missing.
     """
     cases_path = package_dir / "cases.json"
@@ -34,7 +39,10 @@ def load_prediction_cases(package_dir: Path) -> list[dict[str, Any]]:
     projected: list[dict[str, Any]] = []
     for item in records:
         assert_prediction_record_safe(
-            item, workload=workload, package_name=package_dir.name
+            item,
+            workload=workload,
+            package_name=package_dir.name,
+            evaluation_mode=evaluation_mode,
         )
         projected.append(project_prediction_record(item, workload=workload))
     return projected

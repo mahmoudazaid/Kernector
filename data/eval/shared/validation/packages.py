@@ -166,21 +166,30 @@ def assert_case_ground_truth_consistency(package_dir: Path) -> None:
         )
 
 
-def assert_prediction_cases_have_no_labels(package_dir: Path) -> None:
+def assert_prediction_cases_have_no_labels(
+    package_dir: Path, *, evaluation_mode: str = "acceptance"
+) -> None:
     """Fail if prediction inputs contain gold-label fields.
 
     Args:
         package_dir (Path): Benchmark package directory.
+        evaluation_mode (str): ``acceptance`` or ``exploratory``. Keyword-only.
+            Defaults to ``acceptance`` so current-content snapshots fail closed.
 
     Raises:
-        PackageValidationError: If a forbidden key is present on a case.
+        PackageValidationError: If a forbidden key is present on a case, the
+            snapshot origin is invalid for the evaluation mode, or the mode is
+            unknown.
     """
     cases = case_records(load_json(package_dir / "cases.json"))
     workload = workload_id_for(package_dir)
     for item in cases:
         try:
             assert_prediction_record_safe(
-                item, workload=workload, package_name=package_dir.name
+                item,
+                workload=workload,
+                package_name=package_dir.name,
+                evaluation_mode=evaluation_mode,
             )
         except PackageValidationError:
             raise
