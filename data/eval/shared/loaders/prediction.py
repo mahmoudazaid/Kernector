@@ -1,4 +1,4 @@
-"""Prediction-only loaders that never open ground-truth files."""
+"""Prediction-only loaders that never open label files."""
 
 from __future__ import annotations
 
@@ -6,16 +6,16 @@ import json
 from pathlib import Path
 from typing import Any
 
-from shared.validation.packages import (
-    PREDICTION_FORBIDDEN_KEYS,
-    PackageValidationError,
-    case_id_of,
-    case_records,
+from shared.validation.packages import case_records
+from shared.validation.prediction_schema import (
+    assert_prediction_record_safe,
+    project_prediction_record,
+    workload_id_for,
 )
 
 
 def load_prediction_cases(package_dir: Path) -> list[dict[str, Any]]:
-    """Load prediction inputs without reading ground truth.
+    """Load prediction inputs without reading label files.
 
     Args:
         package_dir (Path): Benchmark package directory containing ``cases.json``.
@@ -30,10 +30,11 @@ def load_prediction_cases(package_dir: Path) -> list[dict[str, Any]]:
     cases_path = package_dir / "cases.json"
     payload = json.loads(cases_path.read_text(encoding="utf-8"))
     records = case_records(payload)
+    workload = workload_id_for(package_dir)
+    projected: list[dict[str, Any]] = []
     for item in records:
-        leaked = PREDICTION_FORBIDDEN_KEYS.intersection(item)
-        if leaked:
-            raise PackageValidationError(
-                f"{package_dir.name}:{case_id_of(item)} leaks {sorted(leaked)}"
-            )
-    return records
+        assert_prediction_record_safe(
+            item, workload=workload, package_name=package_dir.name
+        )
+        projected.append(project_prediction_record(item, workload=workload))
+    return projected

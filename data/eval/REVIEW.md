@@ -13,9 +13,10 @@ PR: [#759](https://github.com/mahmoudazaid/Kernector/pull/759).
 | `draft` | Copied or prepared for human review. Not approved. |
 | `blocked_missing_evidence` | Required evidence is absent. Case stays ineligible. |
 | `dual_reviewed` | Two independent human reviewers recorded matching decisions. |
+| `approved` | Dual review plus owner approval and evidence-integrity gates passed. Freeze may follow. |
 | `frozen` | Owner-approved freeze after dual review and hash checks. |
 
-No current package is `dual_reviewed` or `frozen`.
+No current package is `dual_reviewed`, `approved`, or `frozen`.
 
 ## Required reviewers
 
@@ -47,8 +48,12 @@ A package may be frozen only when all of the following are true:
 - Required reviewers completed dual review.
 - Case IDs, dataset hashes, and provenance still match the reviewed bytes.
 - Eligibility and acceptance gates for that protocol are met.
-- ShopNova hash drift, if applicable, has explicit owner reapproval.
-- `gt_freeze_id` is assigned after those approvals.
+- ShopNova hash drift, if applicable, has explicit owner reapproval of the
+  observed corpus hash.
+- Distinct reviewer identities, recorded decisions, adjudication when
+  reviewers disagree, and owner approval are present.
+- `gt_freeze_id` is assigned only after those approvals. Draft packages
+  remain unapproved until that lifecycle completes.
 
 `require_approved_corpus` and the shared freeze contract still fail closed
 while `integrity_status` is `corpus_hash_drift_awaiting_reapproval`.
@@ -56,8 +61,10 @@ while `integrity_status` is `corpus_hash_drift_awaiting_reapproval`.
 ## Prediction isolation
 
 Prediction adapters load `cases.json` only, through
-`shared.loaders.prediction.load_prediction_cases`. Ground-truth files stay
-outside that path. Tuning and held-out IDs stay recorded on the package
+`shared.loaders.prediction.load_prediction_cases`. Workload allowlists and
+recursive gold-label checks reject nested leakage. Mutation identifiers that
+reveal expected answers are replaced with opaque prediction IDs. Label files
+stay outside that path. Tuning and held-out IDs stay recorded on the package
 manifest.
 
 ## Owner hash-drift approval

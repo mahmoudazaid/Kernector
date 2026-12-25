@@ -81,5 +81,12 @@
       "no-change-openai_84a02f9accbb47ea4a377d271406f0e571c64bcb",
       "no-change-openai_bcebb19ea6f419e0aa129b54b0ee1079017536e7"
     ]
+  },
+  "scoring": {
+    "exclude_not_applicable_from_accuracy": true,
+    "exclude_invalid_openapi_pairs_from_accuracy": true,
+    "not_applicable_status": "NOT_APPLICABLE",
+    "accuracy_denominator": "OpenAPI-valid historical or no-change pairs plus EXECUTED controlled scenarios",
+    "note": "NOT_APPLICABLE scenarios and pairs with independently invalid OpenAPI specifications are excluded from breaking-change accuracy denominators."
   }
 }

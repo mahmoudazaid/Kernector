@@ -15,35 +15,19 @@ from typing import Any, Iterable
 from shared.loaders.dataset import DRIFT_STATUS, EXPECTED_OBSERVED_SHA256
 from shared.schemas.freeze import FreezeContractError, validate_freeze_record
 from shared.scoring.scoring import MIN_CASES_FOR_GO
-
-
-class PackageValidationError(ValueError):
-    """Raised when a draft benchmark package fails a layout or gate check."""
-
-
-PREDICTION_FORBIDDEN_KEYS = frozenset(
-    {
-        "expected_source_ids",
-        "expected_answer_mode",
-        "expected_citations",
-        "expected_tool_result",
-        "reference_answer",
-        "required_facts",
-        "acceptable_inferences",
-        "unsupported_claims",
-        "expected_outcome",
-        "expected_human_labels",
-        "human_label_rationale",
-        "expected_files",
-        "expected_impacted_source_files",
-        "expected_impacted_work_items",
-        "expected_breaking",
-        "independent_findings",
-        "hit_count",
-        "hooks_retrieved",
-        "retrieved_expected_hits",
-    }
+from shared.validation.lifecycle import (
+    PackageValidationError,
+    assert_corpus_hash_integrity,
+    assert_package_lifecycle,
 )
+from shared.validation.prediction_schema import (
+    GOLD_LABEL_KEYS,
+    assert_prediction_record_safe,
+    workload_id_for,
+)
+
+
+PREDICTION_FORBIDDEN_KEYS = GOLD_LABEL_KEYS
 
 DRAFT_PACKAGE_DIRS = (
     "rag",
@@ -192,12 +176,16 @@ def assert_prediction_cases_have_no_labels(package_dir: Path) -> None:
         PackageValidationError: If a forbidden key is present on a case.
     """
     cases = case_records(load_json(package_dir / "cases.json"))
+    workload = workload_id_for(package_dir)
     for item in cases:
-        leaked = PREDICTION_FORBIDDEN_KEYS.intersection(item)
-        if leaked:
-            raise PackageValidationError(
-                f"{package_dir.name}:{case_id_of(item)} leaks {sorted(leaked)}"
+        try:
+            assert_prediction_record_safe(
+                item, workload=workload, package_name=package_dir.name
             )
+        except PackageValidationError:
+            raise
+        except Exception as exc:
+            raise PackageValidationError(str(exc)) from exc
 
 
 def assert_manifest_hashes(package_dir: Path) -> None:
@@ -278,7 +266,10 @@ def assert_expected_results_present(package_dir: Path) -> None:
 
 
 def assert_not_frozen_without_approval(package_dir: Path) -> None:
-    """Reject frozen or approved packages that lack dual review.
+    """Validate the draft -> dual-reviewed -> approved -> frozen lifecycle.
+
+    ``gt_freeze_id`` is allowed only after reviewer, adjudication, owner,
+    evidence, and corpus-integrity gates pass.
 
     Args:
         package_dir (Path): Benchmark package directory.
@@ -286,29 +277,15 @@ def assert_not_frozen_without_approval(package_dir: Path) -> None:
     Raises:
         PackageValidationError: If freeze or approval is claimed prematurely.
     """
-    for name in ("cases.json", "ground_truth.json", "manifest.json"):
-        payload = load_json(package_dir / name)
-        approval = str(payload.get("approval_status") or "")
-        frozen = payload.get("frozen") is True
-        dual = payload.get("dual_reviewed") is True
-        if frozen and not dual:
-            raise PackageValidationError(f"{package_dir}/{name} frozen without dual review")
-        if approval in {"approved", "frozen"} and not dual:
-            raise PackageValidationError(
-                f"{package_dir}/{name} approval_status={approval!r} without dual review"
-            )
-        if approval == "committed_suite" and frozen:
-            raise PackageValidationError(
-                f"{package_dir}/{name} committed_suite must not also claim freeze"
-            )
-        if payload.get("gt_freeze_id"):
-            raise PackageValidationError(
-                f"{package_dir}/{name} must not set gt_freeze_id before approval"
-            )
+    assert_package_lifecycle(package_dir)
 
 
 def assert_dataset_hash_refs(eval_root: Path) -> None:
-    """Check committed dataset hashes and ShopNova drift status.
+    """Check committed dataset hashes and recorded corpus integrity.
+
+    Observed ShopNova bytes must match ``dataset_meta.corpus_sha256``. An
+    approved corpus must also match ``approved_corpus_sha256``. Drift remains
+    a current unapproved state and is not a permanent validation requirement.
 
     Args:
         eval_root (Path): ``data/eval`` root.
@@ -318,11 +295,11 @@ def assert_dataset_hash_refs(eval_root: Path) -> None:
     """
     shopnova = eval_root / "datasets" / "shopnova" / "v1" / "corpus.json"
     rag = eval_root / "datasets" / "rag" / "v1" / "corpus.json"
-    if sha256_file(shopnova) != EXPECTED_OBSERVED_SHA256:
+    observed = sha256_file(shopnova)
+    if observed != EXPECTED_OBSERVED_SHA256:
         raise PackageValidationError("ShopNova corpus hash drifted from pin")
     meta = load_json(eval_root / "datasets" / "shopnova" / "v1" / "dataset_meta.json")
-    if meta.get("integrity_status") != DRIFT_STATUS:
-        raise PackageValidationError("ShopNova drift gate was cleared without reapproval")
+    assert_corpus_hash_integrity(meta, observed_sha256=observed)
     rag_meta = load_json(eval_root / "datasets" / "rag" / "v1" / "dataset_meta.json")
     if sha256_file(rag) != rag_meta.get("corpus_sha256"):
         raise PackageValidationError("RAG corpus hash does not match dataset_meta")

@@ -18,9 +18,9 @@ Passing JSON layout or unit tests does not mark a benchmark ready.
 | Judge calibration #599 | 30 | 30 | 0 | 0 | 0 | protocol target 800 | 770 cases, dual review | Review 30; request remaining cases |
 | Code dependencies | 30 candidates | 30 | 0 | 0 | 0 | classes/functions/deps unconfirmed | dependency edges, tests, dual review | Confirm file labels and inventories |
 | Change impact | 30 candidates | 30 | 0 | 0 | 0 | 30 | snapshots, cutoff, outcomes, reviewers | Provide historical snapshots; do not reconstruct |
-| API contract historical | 5 pairs | 5 | single-author #733 | 0 | 0 | dual review | second reviewer | Dual-review historical pairs |
-| API contract no-change | 9 identity pairs | 9 | 0 | 0 | 0 | dual review | dual review | Review identity pairs |
-| API contract controlled | 38 mutations | 38 | mutation intent | 0 | 0 | private bodies local-only | dual review | Review mutation intent; keep private specs local |
+| API contract historical | 5 pairs | 5 | single-author #733 | 0 | 0 | 4 pairs with invalid OpenAPI specs; dual review | independent OpenAPI validation, second reviewer | Dual-review; keep invalid pairs as validation-negative |
+| API contract no-change | 9 identity pairs | 9 | 0 | 0 | 0 | 7 identity pairs on invalid specs; dual review | independent OpenAPI validation, dual review | Review identity pairs; exclude invalid specs from accuracy |
+| API contract controlled | 38 candidates | 38 | mutation intent | 0 | 0 | 10 `NOT_APPLICABLE`; private bodies local-only | dual review | Review mutation intent; exclude `NOT_APPLICABLE` from accuracy |
 | API downstream impact | 52 rows | 52 | 0 | 0 | 0 | 52 | consumers and cross-source evidence | Bind real consumer evidence or keep NOT_APPLICABLE |
 
 ## Prioritized owner actions
@@ -30,7 +30,7 @@ Passing JSON layout or unit tests does not mark a benchmark ready.
 3. Assign two independent human reviewers for #734-governed packages. Do not simulate reviewers.
 4. Dual-review #599 RAG, test-design, and judge-calibration draft labels without regenerating answers.
 5. Confirm Graphify candidate file labels and decide class/function/dependency inventories independently of Graphify and Kernector outputs.
-6. Dual-review OpenAPI historical, no-change, and controlled-mutation labels. Keep private spec bodies local.
+6. Dual-review OpenAPI historical, no-change, and controlled-mutation labels. Keep private spec bodies local. Independent `openapi_spec_validator` results record 7 of 9 public specifications as invalid; those pairs stay validation-negative and out of breaking-change accuracy. Controlled-change applicability remains 38 candidate / 28 executed / 10 `NOT_APPLICABLE`.
 7. Supply API consumer and cross-source evidence before any downstream-impact claim.
 8. Decide whether judge calibration must reach the protocol target of 800 cases before freeze.
 9. Keep tuning and held-out IDs unchanged unless a new freeze is approved.

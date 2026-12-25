@@ -20,7 +20,7 @@ Draft packages are review candidates, not approved ground truth.
 | #599 judge-calibration draft package | `benchmarks/judge_calibration/` | 30 local cases. Protocol target remains 800. |
 | OpenAPI public specs | `datasets/openapi/v1/` | Copied from `feat/733-comparative-benchmark` without modifying that branch. |
 | OpenAPI expected labels | `benchmarks/api_contract/v1/ground_truth.json` | Copied from #733 `expected_results.json`. Review flags unchanged. |
-| API contract draft package | `benchmarks/api_contract/` | Historical 5 pairs, 9 identity no-change pairs, 38 controlled mutations. |
+| API contract draft package | `benchmarks/api_contract/` | Historical 5 pairs, 9 identity no-change pairs, 38 controlled mutations. Independent OpenAPI validation: 2 valid / 7 invalid public specs. Applicability: 38 candidate, 28 executed, 10 `NOT_APPLICABLE`. |
 | Graphify diagnostic draft labels | `benchmarks/code_dependencies/` | 30 #733 review candidates. Retrieval scores excluded. |
 | Change-impact draft candidates | `benchmarks/change_impact/` | 30 ShopNova IDs. Eligible core count 0. Snapshots not reconstructed. |
 | API downstream draft rows | `benchmarks/api_downstream_impact/` | 52 rows. All `NOT_APPLICABLE` pending consumer evidence. |
@@ -67,5 +67,5 @@ See [`HUMAN_REVIEW.md`](HUMAN_REVIEW.md) for the full matrix and owner actions.
 | Judge calibration | 30 | 30 | 0 | 0 | 0 | target 800 | 770 cases | Review 30; request remaining |
 | Code dependencies | 30 | 30 | 0 | 0 | 0 | inventories unconfirmed | deps, tests, review | Confirm labels independently |
 | Change impact | 30 | 30 | 0 | 0 | 0 | 30 | snapshots, cutoff, outcomes | Request historical evidence |
-| API contract | 5+9+38 | 52 | single-author historical | 0 | 0 | dual review | second reviewer | Dual-review pairs |
+| API contract | 5+9+38 | 52 | single-author historical | 0 | 0 | 7 invalid public specs; 10 `NOT_APPLICABLE` | second reviewer | Dual-review; exclude invalid and `NOT_APPLICABLE` from accuracy |
 | API downstream impact | 52 | 52 | 0 | 0 | 0 | 52 | consumer evidence | Keep NOT_APPLICABLE |
