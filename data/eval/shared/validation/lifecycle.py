@@ -13,7 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -141,7 +141,49 @@ def _parse_aware_timestamp(value: Any) -> datetime | None:
         return None
     if parsed.tzinfo is None:
         return None
-    return parsed
+    return parsed.astimezone(timezone.utc)
+
+
+def _assert_frozen_planning_snapshot(
+    *,
+    package_dir: Path,
+    case_id: str,
+    case_row: dict[str, Any],
+    snapshot: Any,
+) -> None:
+    case_cutoff = _parse_aware_timestamp(case_row.get("evidence_cutoff_at"))
+    if case_cutoff is None:
+        raise PackageValidationError(
+            f"{package_dir}:{case_id} freeze requires a timezone-aware evidence cutoff"
+        )
+    if not isinstance(snapshot, dict):
+        raise PackageValidationError(
+            f"{package_dir}:{case_id} freeze requires reconstructable planning snapshot"
+        )
+    snapshot_cutoff = _parse_aware_timestamp(snapshot.get("evidence_cutoff_at"))
+    revision_at = _parse_aware_timestamp(snapshot.get("revision_at"))
+    if snapshot_cutoff is None or revision_at is None:
+        raise PackageValidationError(
+            f"{package_dir}:{case_id} freeze requires timezone-aware snapshot cutoff "
+            "and revision timestamps"
+        )
+    if snapshot_cutoff != case_cutoff:
+        raise PackageValidationError(
+            f"{package_dir}:{case_id} case and snapshot evidence cutoffs are contradictory"
+        )
+    if revision_at > case_cutoff:
+        raise PackageValidationError(
+            f"{package_dir}:{case_id} snapshot revision occurs after the case evidence cutoff"
+        )
+    if not planning_snapshot_reconstructable(snapshot):
+        raise PackageValidationError(
+            f"{package_dir}:{case_id} freeze requires reconstructable planning snapshot"
+        )
+    origin = str(snapshot.get("snapshot_origin") or "").strip()
+    if origin != "historical_revision":
+        raise PackageValidationError(
+            f"{package_dir}:{case_id} freeze requires snapshot_origin historical_revision"
+        )
 
 
 def _assert_review_decision(decision: str, *, label: str, role: str) -> None:
@@ -570,19 +612,12 @@ def _assert_case_eligibility(
             continue
         case_row = case_rows[case_id]
         snapshot = case_row.get("planning_snapshot")
-        cutoff = case_row.get("evidence_cutoff_at") or (
-            snapshot.get("evidence_cutoff_at") if isinstance(snapshot, dict) else None
+        _assert_frozen_planning_snapshot(
+            package_dir=package_dir,
+            case_id=case_id,
+            case_row=case_row,
+            snapshot=snapshot,
         )
-        if not cutoff:
-            raise PackageValidationError(
-                f"{package_dir}:{case_id} freeze requires evidence cutoff"
-            )
-        if not isinstance(snapshot, dict) or not planning_snapshot_reconstructable(
-            snapshot
-        ):
-            raise PackageValidationError(
-                f"{package_dir}:{case_id} freeze requires reconstructable planning snapshot"
-            )
     return eligible_count
 
 

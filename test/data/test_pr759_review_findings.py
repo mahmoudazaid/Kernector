@@ -163,6 +163,52 @@ def _cia_snapshot(index: int) -> dict[str, str]:
         "planning_revision_id": f"rev-synthetic-{index}",
         "content_hash": f"{index:064x}",
         "revision_at": "2026-11-30T00:00:00Z",
+        "snapshot_origin": "historical_revision",
+    }
+
+
+def _set_first_cia_times(
+    package: Path,
+    *,
+    case_cutoff: object,
+    snapshot_cutoff: object,
+    revision_at: object,
+) -> None:
+    cases = load_json(package / "cases.json")
+    row = cases["cases"][0]
+    row["evidence_cutoff_at"] = case_cutoff
+    snapshot = row["planning_snapshot"]
+    snapshot["evidence_cutoff_at"] = snapshot_cutoff
+    snapshot["revision_at"] = revision_at
+    _write_json(package / "cases.json", cases)
+    _rebind_frozen_package_hashes(package)
+
+
+def _cia_prediction_payload(
+    *,
+    snapshot_origin: object | None = "historical_revision",
+    include_origin: bool = True,
+) -> dict[str, object]:
+    snapshot: dict[str, object] = {
+        "evidence_cutoff_at": "2026-12-01T00:00:00Z",
+        "planning_revision_id": "rev-1",
+        "content_hash": "d" * 64,
+        "revision_at": "2026-11-30T00:00:00Z",
+    }
+    if include_origin:
+        snapshot["snapshot_origin"] = snapshot_origin
+    return {
+        "case_id": "cia-1",
+        "core_dimensions": ["work_items", "requirements", "tests", "conflicts"],
+        "dataset_id": "kernector.datasets.shopnova.v1",
+        "dataset_sha256": SHOPNOVA_OBSERVED,
+        "dataset_version": "v1",
+        "evidence_cutoff_at": "2026-12-01T00:00:00Z",
+        "planning_snapshot": snapshot,
+        "source_id": "SHN-187",
+        "source_type": "user_story",
+        "split": "tuning",
+        "team_scope": "unknown",
     }
 
 
@@ -931,6 +977,122 @@ class TestFinding2Lifecycle:
         )
         assert_not_frozen_without_approval(package)
 
+    def test_revision_before_case_cutoff_is_accepted(self, tmp_path: Path) -> None:
+        package = _write_valid_frozen_package(
+            tmp_path,
+            package_name="change_impact",
+            case_count=30,
+            change_impact=True,
+        )
+        _set_first_cia_times(
+            package,
+            case_cutoff="2026-12-01T00:00:00Z",
+            snapshot_cutoff="2026-12-01T00:00:00Z",
+            revision_at="2026-11-30T00:00:00Z",
+        )
+        assert_not_frozen_without_approval(package)
+
+    def test_revision_equal_to_case_cutoff_is_accepted(self, tmp_path: Path) -> None:
+        package = _write_valid_frozen_package(
+            tmp_path,
+            package_name="change_impact",
+            case_count=30,
+            change_impact=True,
+        )
+        _set_first_cia_times(
+            package,
+            case_cutoff="2026-12-01T00:00:00Z",
+            snapshot_cutoff="2026-12-01T00:00:00Z",
+            revision_at="2026-12-01T00:00:00Z",
+        )
+        assert_not_frozen_without_approval(package)
+
+    def test_revision_after_case_cutoff_is_rejected(self, tmp_path: Path) -> None:
+        package = _write_valid_frozen_package(
+            tmp_path,
+            package_name="change_impact",
+            case_count=30,
+            change_impact=True,
+        )
+        _set_first_cia_times(
+            package,
+            case_cutoff="2026-12-01T00:00:00Z",
+            snapshot_cutoff="2026-12-01T00:00:00Z",
+            revision_at="2026-12-15T00:00:00Z",
+        )
+        with pytest.raises(PackageValidationError, match="cutoff|revision|after"):
+            assert_not_frozen_without_approval(package)
+
+    def test_contradictory_case_and_snapshot_cutoffs_are_rejected(
+        self, tmp_path: Path
+    ) -> None:
+        package = _write_valid_frozen_package(
+            tmp_path,
+            package_name="change_impact",
+            case_count=30,
+            change_impact=True,
+        )
+        _set_first_cia_times(
+            package,
+            case_cutoff="2026-12-01T00:00:00Z",
+            snapshot_cutoff="2026-12-02T00:00:00Z",
+            revision_at="2026-11-30T00:00:00Z",
+        )
+        with pytest.raises(PackageValidationError, match="cutoff|contradict|consistent"):
+            assert_not_frozen_without_approval(package)
+
+    def test_missing_or_invalid_cutoff_timestamps_are_rejected(
+        self, tmp_path: Path
+    ) -> None:
+        for index, (case_cutoff, snapshot_cutoff, revision_at) in enumerate(
+            (
+                (None, "2026-12-01T00:00:00Z", "2026-11-30T00:00:00Z"),
+                ("2026-12-01T00:00:00Z", None, "2026-11-30T00:00:00Z"),
+                ("not-a-timestamp", "2026-12-01T00:00:00Z", "2026-11-30T00:00:00Z"),
+                ("2026-12-01T00:00:00", "2026-12-01T00:00:00Z", "2026-11-30T00:00:00Z"),
+                ("2026-12-01T00:00:00Z", "2026-12-01T00:00:00Z", "2026-11-30T00:00:00"),
+            )
+        ):
+            mutated = _write_valid_frozen_package(
+                tmp_path / f"invalid-{index}",
+                package_name="change_impact",
+                case_count=30,
+                change_impact=True,
+            )
+            _set_first_cia_times(
+                mutated,
+                case_cutoff=case_cutoff,
+                snapshot_cutoff=snapshot_cutoff,
+                revision_at=revision_at,
+            )
+            with pytest.raises(
+                PackageValidationError, match="cutoff|timestamp|timezone|missing"
+            ):
+                assert_not_frozen_without_approval(mutated)
+
+    def test_freeze_rejects_missing_or_current_content_snapshot_origin(
+        self, tmp_path: Path
+    ) -> None:
+        for index, origin in enumerate((None, "current_content")):
+            package = _write_valid_frozen_package(
+                tmp_path / f"origin-{index}",
+                package_name="change_impact",
+                case_count=30,
+                change_impact=True,
+            )
+            cases = load_json(package / "cases.json")
+            snapshot = cases["cases"][0]["planning_snapshot"]
+            if origin is None:
+                snapshot.pop("snapshot_origin", None)
+            else:
+                snapshot["snapshot_origin"] = origin
+            _write_json(package / "cases.json", cases)
+            _rebind_frozen_package_hashes(package)
+            with pytest.raises(
+                PackageValidationError, match="origin|historical_revision"
+            ):
+                assert_not_frozen_without_approval(package)
+
     def test_cross_file_approval_status_must_match(self, tmp_path: Path) -> None:
         package = _approved_lifecycle_package(tmp_path)
         manifest = load_json(package / "manifest.json")
@@ -1313,27 +1475,80 @@ class TestFinding4Leakage:
     def test_valid_planning_snapshot_is_accepted(self) -> None:
         from shared.validation.prediction_schema import assert_prediction_record_safe
 
-        payload = {
-            "case_id": "cia-1",
-            "core_dimensions": ["work_items", "requirements", "tests", "conflicts"],
-            "dataset_id": "kernector.datasets.shopnova.v1",
-            "dataset_sha256": SHOPNOVA_OBSERVED,
-            "dataset_version": "v1",
-            "evidence_cutoff_at": "2026-12-01T00:00:00Z",
-            "planning_snapshot": {
-                "evidence_cutoff_at": "2026-12-01T00:00:00Z",
-                "planning_revision_id": "rev-1",
-                "content_hash": "d" * 64,
-                "revision_at": "2026-11-30T00:00:00Z",
-            },
-            "source_id": "SHN-187",
-            "source_type": "user_story",
-            "split": "tuning",
-            "team_scope": "unknown",
-        }
         assert_prediction_record_safe(
-            payload, workload="change_impact", package_name="change_impact"
+            _cia_prediction_payload(),
+            workload="change_impact",
+            package_name="change_impact",
         )
+
+    def test_snapshot_origin_allowlist_matches_733_policy(self) -> None:
+        from shared.validation.prediction_schema import ALLOWED_SNAPSHOT_ORIGINS
+
+        assert ALLOWED_SNAPSHOT_ORIGINS == frozenset(
+            {"historical_revision", "current_content"}
+        )
+
+    def test_valid_historical_snapshot_is_accepted(self) -> None:
+        from shared.validation.prediction_schema import assert_prediction_record_safe
+
+        assert_prediction_record_safe(
+            _cia_prediction_payload(snapshot_origin="historical_revision"),
+            workload="change_impact",
+            package_name="change_impact",
+        )
+
+    def test_current_content_snapshot_in_exploratory_mode_is_accepted(self) -> None:
+        from shared.validation.prediction_schema import assert_prediction_record_safe
+
+        assert_prediction_record_safe(
+            _cia_prediction_payload(snapshot_origin="current_content"),
+            workload="change_impact",
+            package_name="change_impact",
+            evaluation_mode="exploratory",
+        )
+
+    def test_current_content_snapshot_in_acceptance_mode_is_rejected(self) -> None:
+        from shared.validation.prediction_schema import assert_prediction_record_safe
+
+        with pytest.raises(PackageValidationError, match="origin|historical|acceptance"):
+            assert_prediction_record_safe(
+                _cia_prediction_payload(snapshot_origin="current_content"),
+                workload="change_impact",
+                package_name="change_impact",
+                evaluation_mode="acceptance",
+            )
+
+    def test_unknown_snapshot_origin_is_rejected(self) -> None:
+        from shared.validation.prediction_schema import assert_prediction_record_safe
+
+        with pytest.raises(PackageValidationError, match="snapshot_origin"):
+            assert_prediction_record_safe(
+                _cia_prediction_payload(snapshot_origin="fabricated"),
+                workload="change_impact",
+                package_name="change_impact",
+            )
+
+    def test_missing_snapshot_origin_is_rejected_for_acceptance(self) -> None:
+        from shared.validation.prediction_schema import assert_prediction_record_safe
+
+        with pytest.raises(PackageValidationError, match="snapshot_origin"):
+            assert_prediction_record_safe(
+                _cia_prediction_payload(include_origin=False),
+                workload="change_impact",
+                package_name="change_impact",
+            )
+
+    def test_nested_gold_labels_in_historical_snapshot_are_rejected(self) -> None:
+        from shared.validation.prediction_schema import assert_prediction_record_safe
+
+        payload = _cia_prediction_payload(snapshot_origin="historical_revision")
+        snapshot = payload["planning_snapshot"]
+        assert isinstance(snapshot, dict)
+        snapshot["ground_truth"] = {"expected_impacts": ["Y"]}
+        with pytest.raises(PackageValidationError, match="leaks|allow|nested|unknown"):
+            assert_prediction_record_safe(
+                payload, workload="change_impact", package_name="change_impact"
+            )
 
     def test_null_planning_snapshot_remains_valid(self) -> None:
         cases = load_prediction_cases(EVAL_ROOT / "benchmarks" / "change_impact")

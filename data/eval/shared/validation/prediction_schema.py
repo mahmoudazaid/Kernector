@@ -150,8 +150,11 @@ PLANNING_SNAPSHOT_FIELDS = frozenset(
         "planning_revision_id",
         "content_hash",
         "revision_at",
+        "snapshot_origin",
     }
 )
+ALLOWED_SNAPSHOT_ORIGINS = frozenset({"historical_revision", "current_content"})
+ALLOWED_EVALUATION_MODES = frozenset({"exploratory", "acceptance"})
 
 OPAQUE_ID_WORKLOADS = frozenset({"api_contract", "api_downstream_impact"})
 
@@ -216,7 +219,11 @@ def _assert_primitive_list(
 
 
 def _assert_planning_snapshot(
-    value: Any, *, package_name: str, case_id: str
+    value: Any,
+    *,
+    package_name: str,
+    case_id: str,
+    evaluation_mode: str,
 ) -> None:
     if value is None:
         return
@@ -236,10 +243,26 @@ def _assert_planning_snapshot(
                 f"{package_name}:{case_id} planning_snapshot.{key} is nested "
                 "or unknown"
             )
+    origin = str(value.get("snapshot_origin") or "").strip()
+    if origin not in ALLOWED_SNAPSHOT_ORIGINS:
+        raise PackageValidationError(
+            f"{package_name}:{case_id} snapshot_origin must be historical_revision "
+            "or current_content"
+        )
+    if evaluation_mode == "acceptance" and origin != "historical_revision":
+        raise PackageValidationError(
+            f"{package_name}:{case_id} acceptance requires a historical_revision "
+            "planning snapshot"
+        )
 
 
 def _assert_nested_schema(
-    record: dict[str, Any], *, workload: str, package_name: str, case_id: str
+    record: dict[str, Any],
+    *,
+    workload: str,
+    package_name: str,
+    case_id: str,
+    evaluation_mode: str,
 ) -> None:
     list_fields = WORKLOAD_STRING_LIST_FIELDS.get(workload, frozenset())
     for field, value in record.items():
@@ -250,7 +273,10 @@ def _assert_nested_schema(
             continue
         if workload == "change_impact" and field == "planning_snapshot":
             _assert_planning_snapshot(
-                value, package_name=package_name, case_id=case_id
+                value,
+                package_name=package_name,
+                case_id=case_id,
+                evaluation_mode=evaluation_mode,
             )
             continue
         if not _is_primitive(value):
@@ -260,7 +286,11 @@ def _assert_nested_schema(
 
 
 def assert_prediction_record_safe(
-    record: dict[str, Any], *, workload: str, package_name: str
+    record: dict[str, Any],
+    *,
+    workload: str,
+    package_name: str,
+    evaluation_mode: str = "acceptance",
 ) -> None:
     """Fail closed on nested gold labels or fields outside the workload schema.
 
@@ -268,10 +298,17 @@ def assert_prediction_record_safe(
         record (dict[str, Any]): Prediction case object.
         workload (str): Workload schema key.
         package_name (str): Package name for error messages.
+        evaluation_mode (str): ``acceptance`` or ``exploratory``. Defaults to
+            ``acceptance`` so current-content snapshots fail closed.
 
     Raises:
-        PackageValidationError: If labels leak or unknown fields are present.
+        PackageValidationError: If labels leak, unknown fields are present, or
+            the snapshot origin is invalid for the evaluation mode.
     """
+    if evaluation_mode not in ALLOWED_EVALUATION_MODES:
+        raise PackageValidationError(
+            f"{package_name} unknown evaluation_mode {evaluation_mode!r}"
+        )
     allowed = WORKLOAD_ALLOWED_FIELDS.get(workload)
     if allowed is None:
         raise PackageValidationError(f"{package_name} has no prediction input schema")
@@ -283,7 +320,11 @@ def assert_prediction_record_safe(
             f"{package_name}:{case_id} fields not in allowlist {extra}"
         )
     _assert_nested_schema(
-        record, workload=workload, package_name=package_name, case_id=case_id
+        record,
+        workload=workload,
+        package_name=package_name,
+        case_id=case_id,
+        evaluation_mode=evaluation_mode,
     )
 
 
