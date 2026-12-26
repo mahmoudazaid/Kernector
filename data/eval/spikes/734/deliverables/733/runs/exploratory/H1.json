@@ -3,15 +3,246 @@
   "availability": "available",
   "cases": [
     {
-      "baseline_revision_id": "rev_cce14aa0cbdb443cb811ed39df0e6e0c",
-      "candidate_revision_id": "rev_1317dcb7c03f4808b20dbf53982ee2c7",
+      "baseline_revision_id": "rev_0363b9ef6328461aa1471cac02931553",
+      "candidate_revision_id": "rev_e8f27ddb19f44884a7fa79ec0f6da9e6",
+      "case_id": "SHN-187",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": true,
+      "elapsed_ms": 39260,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 127,
+      "impact_count": 3,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": null,
+      "candidate_revision_id": null,
+      "case_id": "SHN-533",
+      "change_ids": null,
+      "citations_valid": null,
+      "elapsed_ms": 28941,
+      "error": "citation validation required for confirmed Config H1 findings",
+      "fail_closed": true,
+      "finding_count": null,
+      "graphify_hit_count": null,
+      "impact_count": null,
+      "ok": false,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_c95a52f0ba6047b88303fbe2dab14bf3",
+      "candidate_revision_id": "rev_6763e5dde3ba4d6fa3958d7defc40740",
+      "case_id": "SHN-337",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": null,
+      "elapsed_ms": 28521,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 247,
+      "impact_count": 0,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_683c9171b88d45caab375c259f8b1493",
+      "candidate_revision_id": "rev_816b080cca874a8bbe42aa8f4356fe9b",
+      "case_id": "SHN-738",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": null,
+      "elapsed_ms": 39903,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 74,
+      "impact_count": 0,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": null,
+      "candidate_revision_id": null,
+      "case_id": "SHN-508",
+      "change_ids": null,
+      "citations_valid": null,
+      "elapsed_ms": 39536,
+      "error": "citation validation required for confirmed Config H1 findings",
+      "fail_closed": true,
+      "finding_count": null,
+      "graphify_hit_count": null,
+      "impact_count": null,
+      "ok": false,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": null,
+      "candidate_revision_id": null,
+      "case_id": "SHN-1012",
+      "change_ids": null,
+      "citations_valid": null,
+      "elapsed_ms": 66256,
+      "error": "citation validation required for confirmed Config H1 findings",
+      "fail_closed": true,
+      "finding_count": null,
+      "graphify_hit_count": null,
+      "impact_count": null,
+      "ok": false,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": null,
+      "candidate_revision_id": null,
+      "case_id": "SHN-1013",
+      "change_ids": null,
+      "citations_valid": null,
+      "elapsed_ms": 57396,
+      "error": "citation validation required for confirmed Config H1 findings",
+      "fail_closed": true,
+      "finding_count": null,
+      "graphify_hit_count": null,
+      "impact_count": null,
+      "ok": false,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": null,
+      "candidate_revision_id": null,
+      "case_id": "SHN-1014",
+      "change_ids": null,
+      "citations_valid": null,
+      "elapsed_ms": 43466,
+      "error": "citation validation required for confirmed Config H1 findings",
+      "fail_closed": true,
+      "finding_count": null,
+      "graphify_hit_count": null,
+      "impact_count": null,
+      "ok": false,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": null,
+      "candidate_revision_id": null,
+      "case_id": "SHN-1023",
+      "change_ids": null,
+      "citations_valid": null,
+      "elapsed_ms": 65410,
+      "error": "citation validation required for confirmed Config H1 findings",
+      "fail_closed": true,
+      "finding_count": null,
+      "graphify_hit_count": null,
+      "impact_count": null,
+      "ok": false,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": null,
+      "candidate_revision_id": null,
+      "case_id": "SHN-1024",
+      "change_ids": null,
+      "citations_valid": null,
+      "elapsed_ms": 64132,
+      "error": "citation validation required for confirmed Config H1 findings",
+      "fail_closed": true,
+      "finding_count": null,
+      "graphify_hit_count": null,
+      "impact_count": null,
+      "ok": false,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_7a282a355ed1406b9af7434fc1154967",
+      "candidate_revision_id": "rev_062160cf926e485aa610c9b4c74c2264",
+      "case_id": "SHN-1025",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": null,
+      "elapsed_ms": 56232,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 1276,
+      "impact_count": 0,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_dcedb04e7f724d668042a2a902704450",
+      "candidate_revision_id": "rev_e191b6e5bf9944359fd25b823c0325d6",
+      "case_id": "SHN-1026",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": true,
+      "elapsed_ms": 65437,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 124,
+      "impact_count": 2,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_bb936f95007142ef81bdea7b50b15d62",
+      "candidate_revision_id": "rev_1e07cc705f144b2d8ca03f773e8cbe9a",
+      "case_id": "SHN-1027",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": null,
+      "elapsed_ms": 59026,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 105,
+      "impact_count": 0,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_8880e11ed6414594b762ea3969062521",
+      "candidate_revision_id": "rev_6dbeef83aa714e4ab36416265d051845",
+      "case_id": "SHN-1028",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": true,
+      "elapsed_ms": 27418,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 111,
+      "impact_count": 3,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_6fe2083f760e4efa867a5ad0eef49e26",
+      "candidate_revision_id": "rev_837cc89079dc492ab1fd842b0d355acc",
       "case_id": "SHN-1030",
       "change_ids": [
         "api-version-changed",
         "endpoint-added"
       ],
       "citations_valid": null,
-      "elapsed_ms": 75065,
+      "elapsed_ms": 58802,
       "error": null,
       "fail_closed": null,
       "finding_count": 2,
@@ -21,19 +252,268 @@
       "outcome": null
     },
     {
-      "baseline_revision_id": "rev_aaf8ea58afcf46138278f08f4f1b7c3e",
-      "candidate_revision_id": "rev_0ed4a5d1fd6f4674b276229d5c9b6083",
-      "case_id": "SHN-187",
+      "baseline_revision_id": "rev_6b1c8ed042e24be385c05535c0f592cd",
+      "candidate_revision_id": "rev_334301c39d7444008c6f13f3bf960f06",
+      "case_id": "SHN-1031",
       "change_ids": [
         "api-version-changed",
         "endpoint-added"
       ],
       "citations_valid": null,
-      "elapsed_ms": 26750,
+      "elapsed_ms": 28524,
       "error": null,
       "fail_closed": null,
       "finding_count": 2,
-      "graphify_hit_count": 127,
+      "graphify_hit_count": 65,
+      "impact_count": 0,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_182f5449e315462d99ae38883c19dac6",
+      "candidate_revision_id": "rev_cf4066af19054c929bc85e96cf87af37",
+      "case_id": "SHN-1032",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": null,
+      "elapsed_ms": 128925,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 140,
+      "impact_count": 0,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_aebed1888e5c40dfa8574558a28bc277",
+      "candidate_revision_id": "rev_5b5b04c4ec4344a9b63ca4b5cd18a95b",
+      "case_id": "SHN-1033",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": true,
+      "elapsed_ms": 65882,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 126,
+      "impact_count": 3,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_9f355f73cc704439bc00d92dcecc94ad",
+      "candidate_revision_id": "rev_9447ef425b8545ec931440a3f6f9085e",
+      "case_id": "SHN-1034",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": true,
+      "elapsed_ms": 24361,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 126,
+      "impact_count": 3,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_8835732b51a64ad28f0d6dcd470240a9",
+      "candidate_revision_id": "rev_55835323651c49359036fd786ad91521",
+      "case_id": "SHN-1036",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": null,
+      "elapsed_ms": 39644,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 111,
+      "impact_count": 0,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_3aaf6b2fa55c4131967d80e431c791be",
+      "candidate_revision_id": "rev_9eb9ef3d0e14461ca429f1607edb722c",
+      "case_id": "SHN-1037",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": null,
+      "elapsed_ms": 33400,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 108,
+      "impact_count": 0,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_358542e61a2b409b8fd2e0e772f41597",
+      "candidate_revision_id": "rev_20860e6eba8a4b128af8f65e5418042f",
+      "case_id": "SHN-1038",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": null,
+      "elapsed_ms": 61320,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 112,
+      "impact_count": 0,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_9fc15b1690c443d19ac657a6d21a1b14",
+      "candidate_revision_id": "rev_3ad28494d7ab48bf955e7b6f8b1f12d3",
+      "case_id": "SHN-1039",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": null,
+      "elapsed_ms": 35194,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 113,
+      "impact_count": 0,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_13f71cf964204c379d42faecea501e83",
+      "candidate_revision_id": "rev_559f2dcc41b3404788650f668647bf00",
+      "case_id": "SHN-1040",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": true,
+      "elapsed_ms": 77748,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 128,
+      "impact_count": 1,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_2cb83e3cf47b4cda94d6d4fbcfb64618",
+      "candidate_revision_id": "rev_e4863e02a899411cb555d23f61265740",
+      "case_id": "SHN-1041",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": true,
+      "elapsed_ms": 64066,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 115,
+      "impact_count": 1,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": null,
+      "candidate_revision_id": null,
+      "case_id": "SHN-1042",
+      "change_ids": null,
+      "citations_valid": null,
+      "elapsed_ms": 37235,
+      "error": "citation validation required for confirmed Config H1 findings",
+      "fail_closed": true,
+      "finding_count": null,
+      "graphify_hit_count": null,
+      "impact_count": null,
+      "ok": false,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_192b41cc4f5945c7b34b07e844dd8e09",
+      "candidate_revision_id": "rev_6c0d9ca9b48c4ae28609d70875d1c56d",
+      "case_id": "SHN-1043",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": null,
+      "elapsed_ms": 50281,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 102,
+      "impact_count": 0,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_4c7cb04aba2d461db42cc052e595434b",
+      "candidate_revision_id": "rev_785dce037dc747bcb0b0403faf072487",
+      "case_id": "SHN-1044",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": true,
+      "elapsed_ms": 131161,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 59,
+      "impact_count": 1,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_20b8028d8b2d4550ab4f8e1262da450f",
+      "candidate_revision_id": "rev_96cba6b4c420420dbf153a79ec419565",
+      "case_id": "SHN-1052",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": null,
+      "elapsed_ms": 52158,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 114,
+      "impact_count": 0,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": "rev_b5da6a6c5f114a72b586e9f311e77f32",
+      "candidate_revision_id": "rev_3d626d683693492e95e847a3b87b3e0e",
+      "case_id": "SHN-1056",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": null,
+      "elapsed_ms": 34420,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 179,
       "impact_count": 0,
       "ok": true,
       "outcome": null
@@ -48,16 +528,16 @@
   "f1": null,
   "finding_count": 2,
   "label": "runtime_hybrid_not_dataset_benchmark",
-  "latency_p50_ms": 50907.5,
-  "latency_p95_ms": 72649.2,
+  "latency_p50_ms": 51219.5,
+  "latency_p95_ms": 105895.3,
   "measured": true,
   "mode": "exploratory",
   "notes": "Runtime hybrid on a pets fixture pair labeled runtime_not_dataset. ShopNova and private corpora have zero same-contract OpenAPI revision pairs. Precision/Recall/F1 remain null.",
   "precision": null,
   "recall": null,
-  "sample_size": 2,
+  "sample_size": 30,
   "shopnova_applicable_pairs": 0,
   "status": "exploratory_runtime_hybrid",
-  "successful_cases": 2,
+  "successful_cases": 22,
   "workspace_reused": true
 }

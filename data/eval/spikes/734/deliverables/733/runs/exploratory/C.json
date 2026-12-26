@@ -7,7 +7,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 17036.7,
+      "graphify_elapsed_ms": 19612.9,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -16,7 +16,7 @@
       "graphify_hit_count": 127,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1311,
+      "latency_ms": 1744,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -32,8 +32,8 @@
       },
       "shopnova_source_hit_count": 48,
       "status": "ok",
-      "token_total": 4793,
-      "wall_ms": 18875
+      "token_total": 4761,
+      "wall_ms": 21896
     },
     {
       "case_id": "SHN-533",
@@ -41,7 +41,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 17451.1,
+      "graphify_elapsed_ms": 20447.4,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -50,7 +50,7 @@
       "graphify_hit_count": 107,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1511,
+      "latency_ms": 1504,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -66,8 +66,8 @@
       },
       "shopnova_source_hit_count": 43,
       "status": "ok",
-      "token_total": 5005,
-      "wall_ms": 19385
+      "token_total": 4977,
+      "wall_ms": 22468
     },
     {
       "case_id": "SHN-337",
@@ -75,7 +75,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 16694.0,
+      "graphify_elapsed_ms": 19904.8,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -84,7 +84,7 @@
       "graphify_hit_count": 247,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1013,
+      "latency_ms": 1506,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -100,8 +100,8 @@
       },
       "shopnova_source_hit_count": 26,
       "status": "ok",
-      "token_total": 4940,
-      "wall_ms": 18336
+      "token_total": 5082,
+      "wall_ms": 22079
     },
     {
       "case_id": "SHN-738",
@@ -109,7 +109,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 16247.0,
+      "graphify_elapsed_ms": 18806.9,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -118,7 +118,7 @@
       "graphify_hit_count": 74,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1206,
+      "latency_ms": 1065,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -134,8 +134,8 @@
       },
       "shopnova_source_hit_count": 22,
       "status": "ok",
-      "token_total": 4900,
-      "wall_ms": 17852
+      "token_total": 4822,
+      "wall_ms": 20342
     },
     {
       "case_id": "SHN-508",
@@ -143,7 +143,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 16361.3,
+      "graphify_elapsed_ms": 18885.5,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -152,7 +152,7 @@
       "graphify_hit_count": 294,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1557,
+      "latency_ms": 1997,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -168,8 +168,8 @@
       },
       "shopnova_source_hit_count": 30,
       "status": "ok",
-      "token_total": 4822,
-      "wall_ms": 18314
+      "token_total": 4841,
+      "wall_ms": 21671
     },
     {
       "case_id": "SHN-1012",
@@ -177,7 +177,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 16160.9,
+      "graphify_elapsed_ms": 18600.8,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -186,7 +186,7 @@
       "graphify_hit_count": 114,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1325,
+      "latency_ms": 1145,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -202,8 +202,8 @@
       },
       "shopnova_source_hit_count": 48,
       "status": "ok",
-      "token_total": 5086,
-      "wall_ms": 17902
+      "token_total": 4979,
+      "wall_ms": 20236
     },
     {
       "case_id": "SHN-1013",
@@ -211,7 +211,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 16478.2,
+      "graphify_elapsed_ms": 18399.6,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -220,7 +220,7 @@
       "graphify_hit_count": 96,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 695,
+      "latency_ms": 1272,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -236,8 +236,8 @@
       },
       "shopnova_source_hit_count": 24,
       "status": "ok",
-      "token_total": 4922,
-      "wall_ms": 17597
+      "token_total": 4926,
+      "wall_ms": 20155
     },
     {
       "case_id": "SHN-1014",
@@ -245,7 +245,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 17286.2,
+      "graphify_elapsed_ms": 19554.9,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -254,7 +254,7 @@
       "graphify_hit_count": 98,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1341,
+      "latency_ms": 1830,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -270,8 +270,8 @@
       },
       "shopnova_source_hit_count": 27,
       "status": "ok",
-      "token_total": 5117,
-      "wall_ms": 19178
+      "token_total": 5122,
+      "wall_ms": 21828
     },
     {
       "case_id": "SHN-1023",
@@ -279,7 +279,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 16865.4,
+      "graphify_elapsed_ms": 18777.0,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -288,7 +288,7 @@
       "graphify_hit_count": 118,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1206,
+      "latency_ms": 1466,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -304,8 +304,8 @@
       },
       "shopnova_source_hit_count": 42,
       "status": "ok",
-      "token_total": 4972,
-      "wall_ms": 18483
+      "token_total": 4964,
+      "wall_ms": 20702
     },
     {
       "case_id": "SHN-1024",
@@ -313,7 +313,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 16975.6,
+      "graphify_elapsed_ms": 18330.6,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -322,7 +322,7 @@
       "graphify_hit_count": 137,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1417,
+      "latency_ms": 2555,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -338,8 +338,8 @@
       },
       "shopnova_source_hit_count": 37,
       "status": "ok",
-      "token_total": 5187,
-      "wall_ms": 18829
+      "token_total": 5149,
+      "wall_ms": 21516
     },
     {
       "case_id": "SHN-1025",
@@ -347,7 +347,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 16669.4,
+      "graphify_elapsed_ms": 20067.6,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -356,7 +356,7 @@
       "graphify_hit_count": 1276,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1249,
+      "latency_ms": 2452,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -372,8 +372,8 @@
       },
       "shopnova_source_hit_count": 25,
       "status": "ok",
-      "token_total": 4946,
-      "wall_ms": 18555
+      "token_total": 5161,
+      "wall_ms": 23109
     },
     {
       "case_id": "SHN-1026",
@@ -381,7 +381,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 17042.4,
+      "graphify_elapsed_ms": 20345.2,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -390,7 +390,7 @@
       "graphify_hit_count": 124,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1309,
+      "latency_ms": 1620,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -406,8 +406,8 @@
       },
       "shopnova_source_hit_count": 38,
       "status": "ok",
-      "token_total": 4965,
-      "wall_ms": 18972
+      "token_total": 5026,
+      "wall_ms": 22698
     },
     {
       "case_id": "SHN-1027",
@@ -415,7 +415,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 19814.7,
+      "graphify_elapsed_ms": 20879.1,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -424,7 +424,7 @@
       "graphify_hit_count": 105,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 612,
+      "latency_ms": 1448,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -440,8 +440,8 @@
       },
       "shopnova_source_hit_count": 36,
       "status": "ok",
-      "token_total": 4868,
-      "wall_ms": 21058
+      "token_total": 4976,
+      "wall_ms": 23073
     },
     {
       "case_id": "SHN-1028",
@@ -449,7 +449,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 18670.4,
+      "graphify_elapsed_ms": 23251.2,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -458,7 +458,7 @@
       "graphify_hit_count": 111,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1410,
+      "latency_ms": 2187,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -474,8 +474,8 @@
       },
       "shopnova_source_hit_count": 35,
       "status": "ok",
-      "token_total": 5033,
-      "wall_ms": 20702
+      "token_total": 4928,
+      "wall_ms": 26182
     },
     {
       "case_id": "SHN-1030",
@@ -483,7 +483,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 16830.1,
+      "graphify_elapsed_ms": 17886.3,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source"
@@ -491,7 +491,7 @@
       "graphify_hit_count": 102,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1074,
+      "latency_ms": 3235,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -507,8 +507,8 @@
       },
       "shopnova_source_hit_count": 0,
       "status": "ok",
-      "token_total": 5388,
-      "wall_ms": 18343
+      "token_total": 5422,
+      "wall_ms": 21540
     },
     {
       "case_id": "SHN-1031",
@@ -516,7 +516,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 16580.9,
+      "graphify_elapsed_ms": 17282.5,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source"
@@ -524,7 +524,7 @@
       "graphify_hit_count": 65,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 6041,
+      "latency_ms": 5668,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -540,8 +540,8 @@
       },
       "shopnova_source_hit_count": 0,
       "status": "ok",
-      "token_total": 4946,
-      "wall_ms": 23054
+      "token_total": 5026,
+      "wall_ms": 23432
     },
     {
       "case_id": "SHN-1032",
@@ -549,7 +549,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 17626.9,
+      "graphify_elapsed_ms": 17190.3,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -558,7 +558,7 @@
       "graphify_hit_count": 140,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 992,
+      "latency_ms": 1508,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -574,8 +574,8 @@
       },
       "shopnova_source_hit_count": 41,
       "status": "ok",
-      "token_total": 5014,
-      "wall_ms": 19126
+      "token_total": 4995,
+      "wall_ms": 19128
     },
     {
       "case_id": "SHN-1033",
@@ -583,7 +583,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 18557.8,
+      "graphify_elapsed_ms": 16685.0,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -592,7 +592,7 @@
       "graphify_hit_count": 126,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1544,
+      "latency_ms": 2212,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -608,8 +608,8 @@
       },
       "shopnova_source_hit_count": 30,
       "status": "ok",
-      "token_total": 4956,
-      "wall_ms": 21266
+      "token_total": 5023,
+      "wall_ms": 20580
     },
     {
       "case_id": "SHN-1034",
@@ -617,7 +617,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 17744.3,
+      "graphify_elapsed_ms": 16638.5,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -626,7 +626,7 @@
       "graphify_hit_count": 126,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1487,
+      "latency_ms": 2467,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -642,8 +642,8 @@
       },
       "shopnova_source_hit_count": 30,
       "status": "ok",
-      "token_total": 5029,
-      "wall_ms": 19862
+      "token_total": 5049,
+      "wall_ms": 19639
     },
     {
       "case_id": "SHN-1036",
@@ -651,7 +651,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 18033.2,
+      "graphify_elapsed_ms": 17135.5,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -660,7 +660,7 @@
       "graphify_hit_count": 111,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 2211,
+      "latency_ms": 3374,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -676,8 +676,8 @@
       },
       "shopnova_source_hit_count": 40,
       "status": "ok",
-      "token_total": 4946,
-      "wall_ms": 20660
+      "token_total": 5065,
+      "wall_ms": 20857
     },
     {
       "case_id": "SHN-1037",
@@ -685,7 +685,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 18147.2,
+      "graphify_elapsed_ms": 17185.7,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -694,7 +694,7 @@
       "graphify_hit_count": 108,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1140,
+      "latency_ms": 1720,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -710,8 +710,8 @@
       },
       "shopnova_source_hit_count": 42,
       "status": "ok",
-      "token_total": 5017,
-      "wall_ms": 19745
+      "token_total": 4862,
+      "wall_ms": 19269
     },
     {
       "case_id": "SHN-1038",
@@ -719,7 +719,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 18203.0,
+      "graphify_elapsed_ms": 18150.5,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -728,7 +728,7 @@
       "graphify_hit_count": 112,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1483,
+      "latency_ms": 1671,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -744,8 +744,8 @@
       },
       "shopnova_source_hit_count": 40,
       "status": "ok",
-      "token_total": 5037,
-      "wall_ms": 20260
+      "token_total": 4925,
+      "wall_ms": 20207
     },
     {
       "case_id": "SHN-1039",
@@ -753,7 +753,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 19135.8,
+      "graphify_elapsed_ms": 18029.5,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -762,7 +762,7 @@
       "graphify_hit_count": 113,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 2209,
+      "latency_ms": 1035,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -778,8 +778,8 @@
       },
       "shopnova_source_hit_count": 41,
       "status": "ok",
-      "token_total": 5018,
-      "wall_ms": 21982
+      "token_total": 4932,
+      "wall_ms": 19442
     },
     {
       "case_id": "SHN-1040",
@@ -787,7 +787,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 17589.8,
+      "graphify_elapsed_ms": 17564.9,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -796,7 +796,7 @@
       "graphify_hit_count": 128,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 821,
+      "latency_ms": 1509,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -813,7 +813,7 @@
       "shopnova_source_hit_count": 39,
       "status": "ok",
       "token_total": 4898,
-      "wall_ms": 18988
+      "wall_ms": 19442
     },
     {
       "case_id": "SHN-1041",
@@ -821,7 +821,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 17149.6,
+      "graphify_elapsed_ms": 17570.1,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -830,7 +830,7 @@
       "graphify_hit_count": 115,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1749,
+      "latency_ms": 1191,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -846,8 +846,8 @@
       },
       "shopnova_source_hit_count": 20,
       "status": "ok",
-      "token_total": 4999,
-      "wall_ms": 19468
+      "token_total": 4906,
+      "wall_ms": 19305
     },
     {
       "case_id": "SHN-1042",
@@ -855,7 +855,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 16012.8,
+      "graphify_elapsed_ms": 16778.8,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -864,7 +864,7 @@
       "graphify_hit_count": 102,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1415,
+      "latency_ms": 2412,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -880,8 +880,8 @@
       },
       "shopnova_source_hit_count": 16,
       "status": "ok",
-      "token_total": 5037,
-      "wall_ms": 18031
+      "token_total": 5046,
+      "wall_ms": 19768
     },
     {
       "case_id": "SHN-1043",
@@ -889,7 +889,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 16120.3,
+      "graphify_elapsed_ms": 17001.6,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -898,7 +898,7 @@
       "graphify_hit_count": 102,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1311,
+      "latency_ms": 2226,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -914,8 +914,8 @@
       },
       "shopnova_source_hit_count": 16,
       "status": "ok",
-      "token_total": 5040,
-      "wall_ms": 18035
+      "token_total": 5034,
+      "wall_ms": 19768
     },
     {
       "case_id": "SHN-1044",
@@ -923,7 +923,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 17044.9,
+      "graphify_elapsed_ms": 18017.5,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -932,7 +932,7 @@
       "graphify_hit_count": 59,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 807,
+      "latency_ms": 1543,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -948,8 +948,8 @@
       },
       "shopnova_source_hit_count": 14,
       "status": "ok",
-      "token_total": 5045,
-      "wall_ms": 18354
+      "token_total": 5073,
+      "wall_ms": 19917
     },
     {
       "case_id": "SHN-1052",
@@ -957,7 +957,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 17096.8,
+      "graphify_elapsed_ms": 17902.8,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -966,7 +966,7 @@
       "graphify_hit_count": 114,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1644,
+      "latency_ms": 1708,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -982,8 +982,8 @@
       },
       "shopnova_source_hit_count": 44,
       "status": "ok",
-      "token_total": 5133,
-      "wall_ms": 19175
+      "token_total": 5083,
+      "wall_ms": 19992
     },
     {
       "case_id": "SHN-1056",
@@ -991,7 +991,7 @@
       "claim_citation_total": 0,
       "claim_citation_valid": 0,
       "error": null,
-      "graphify_elapsed_ms": 16166.4,
+      "graphify_elapsed_ms": 16965.2,
       "graphify_graphs": [
         "erpnext_source",
         "frappe_source",
@@ -1000,7 +1000,7 @@
       "graphify_hit_count": 179,
       "graphify_only_retrieval": true,
       "impact_count": 0,
-      "latency_ms": 1303,
+      "latency_ms": 1291,
       "no_assemble_rag": true,
       "outcome": "legitimate_abstention",
       "query_truncated": false,
@@ -1016,8 +1016,8 @@
       },
       "shopnova_source_hit_count": 46,
       "status": "ok",
-      "token_total": 5110,
-      "wall_ms": 17902
+      "token_total": 5125,
+      "wall_ms": 18627
     }
   ],
   "chat_model": "deepseek/deepseek-v4.1-flash",
@@ -1038,10 +1038,10 @@
   ],
   "indexed_documents": 589,
   "label": "exploratory_graphify_askknowledge_not_acceptance",
-  "latency_avg_ms": 1479.8,
-  "latency_p50_ms": 1318.0,
-  "latency_p95_ms": 2210.1,
-  "mean_graphify_elapsed_ms": 17259.8,
+  "latency_avg_ms": 1952.0,
+  "latency_p50_ms": 1689.5,
+  "latency_p95_ms": 3311.4,
+  "mean_graphify_elapsed_ms": 18461.6,
   "mean_graphify_hits": 161.0,
   "measured": true,
   "mode": "exploratory",
@@ -1077,8 +1077,8 @@
     "valid_model_response": 30,
     "valid_prediction_with_impacts": 0
   },
-  "total_tokens": 150169,
-  "wall_p50_ms": 18980.0,
-  "wall_p95_ms": 21659.8,
+  "total_tokens": 150178,
+  "wall_p50_ms": 20461.0,
+  "wall_p95_ms": 23286.7,
   "workspace_reused": true
 }

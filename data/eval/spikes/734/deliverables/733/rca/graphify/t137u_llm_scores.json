@@ -1,0 +1,541 @@
+{
+  "acceptance_grade": false,
+  "acceptance_status": "INCONCLUSIVE",
+  "c_h2_fallback": {
+    "C": {
+      "embedder_calls_total": 0,
+      "rag_fallback_used_cases": 0,
+      "retrieval_probe_cases": 30,
+      "retriever_classes": [
+        "GraphifyEvidenceRetriever"
+      ],
+      "silent_rag_fallback": false,
+      "vector_store_calls_total": 0
+    },
+    "H2": {
+      "embedder_calls_total": 0,
+      "rag_fallback_used_cases": 0,
+      "retrieval_probe_cases": 30,
+      "retriever_classes": [
+        "GraphifyEvidenceRetriever"
+      ],
+      "silent_rag_fallback": false,
+      "vector_store_calls_total": 0
+    }
+  },
+  "chat_model": "deepseek/deepseek-v4.1-flash",
+  "config_a_retrieval_limitation": {
+    "held_out_f1_not_comparable_to_graphify_file_retrieval": true,
+    "retrieved_code_file_count_case0": 5,
+    "retrieved_code_file_count_present": true,
+    "unique_source_files_are_jira_ids": true
+  },
+  "configs": {
+    "A": {
+      "acceptance_grade": false,
+      "chat_model": "deepseek/deepseek-v4.1-flash",
+      "finding_count_total": null,
+      "generated_at": "2026-12-25T19:52:18.363728Z",
+      "held_out_retrieval": {
+        "acceptance_grade": false,
+        "applicable_cases": 13,
+        "dual_reviewed": false,
+        "f1": 0.0,
+        "false_negative": 34,
+        "false_positive": 10,
+        "mean_hit_count": 0.667,
+        "precision": 0.0,
+        "recall": 0.0,
+        "true_positive": 0
+      },
+      "impact_prediction": {
+        "abstention_rate": 0.5,
+        "acceptance_f1": null,
+        "acceptance_grade": false,
+        "acceptance_precision": null,
+        "acceptance_recall": null,
+        "case_citation_applicable": 15,
+        "case_citation_valid": 3,
+        "citation_accuracy": 0.2833333333333333,
+        "citation_validation_failure": 12,
+        "claim_citation_total": 60,
+        "claim_citation_valid": 17,
+        "invalid_model_response": 0,
+        "invalid_response_rate": 0.0,
+        "legitimate_abstention": 15,
+        "mean_latency_ms": 1438.2,
+        "sample_size": 30,
+        "successful_cases": 30,
+        "total_impacts": 60,
+        "valid_prediction_with_impacts": 3
+      },
+      "mean_graphify_hits": null,
+      "rag_fallback": {
+        "embedder_calls_total": null,
+        "rag_fallback_used_cases": 0,
+        "retrieval_probe_cases": 0,
+        "retriever_classes": [],
+        "silent_rag_fallback": false,
+        "vector_store_calls_total": null
+      },
+      "retrieval": {
+        "acceptance_grade": false,
+        "applicable_cases": 27,
+        "dual_reviewed": false,
+        "f1": 0.0,
+        "false_negative": 88,
+        "false_positive": 46,
+        "mean_hit_count": 1.533,
+        "precision": 0.0,
+        "recall": 0.0,
+        "true_positive": 0
+      },
+      "sample_unique_source_files": [
+        "shopnova-eval/SHN:SHN-187",
+        "shopnova-eval/SHN:SHN-352",
+        "shopnova-eval/SHN:SHN-502",
+        "shopnova-eval/SHN:SHN-503"
+      ],
+      "status": "MEASURED",
+      "tokens": {
+        "completion_tokens": 7044,
+        "cost_basis": "openrouter_catalog_prompt_completion_rates",
+        "estimated_cost_usd": 0.020673,
+        "prompt_tokens": 127054,
+        "total_tokens": 134098
+      }
+    },
+    "B": {
+      "acceptance_grade": false,
+      "chat_model": "deepseek/deepseek-v4.1-flash",
+      "finding_count_total": null,
+      "generated_at": "2026-12-25T20:59:00.016138Z",
+      "held_out_retrieval": {
+        "acceptance_grade": false,
+        "applicable_cases": 13,
+        "dual_reviewed": false,
+        "f1": 0.0812,
+        "false_negative": 9,
+        "false_positive": 557,
+        "mean_hit_count": 45.467,
+        "precision": 0.043,
+        "recall": 0.7353,
+        "true_positive": 25
+      },
+      "impact_prediction": {
+        "abstention_rate": 0.4666666666666667,
+        "acceptance_f1": null,
+        "acceptance_grade": false,
+        "acceptance_precision": null,
+        "acceptance_recall": null,
+        "case_citation_applicable": 16,
+        "case_citation_valid": 5,
+        "citation_accuracy": 0.49122807017543857,
+        "citation_validation_failure": 11,
+        "claim_citation_total": 57,
+        "claim_citation_valid": 28,
+        "invalid_model_response": 0,
+        "invalid_response_rate": 0.0,
+        "legitimate_abstention": 14,
+        "mean_latency_ms": 1556.1,
+        "sample_size": 30,
+        "successful_cases": 30,
+        "total_impacts": 57,
+        "valid_prediction_with_impacts": 5
+      },
+      "mean_graphify_hits": 161.0,
+      "rag_fallback": {
+        "embedder_calls_total": null,
+        "rag_fallback_used_cases": 0,
+        "retrieval_probe_cases": 0,
+        "retriever_classes": [],
+        "silent_rag_fallback": false,
+        "vector_store_calls_total": null
+      },
+      "retrieval": {
+        "acceptance_grade": false,
+        "applicable_cases": 27,
+        "dual_reviewed": false,
+        "f1": 0.0537,
+        "false_negative": 18,
+        "false_positive": 2447,
+        "mean_hit_count": 87.6,
+        "precision": 0.0278,
+        "recall": 0.7955,
+        "true_positive": 70
+      },
+      "sample_unique_source_files": null,
+      "status": "MEASURED",
+      "tokens": {
+        "completion_tokens": 6887,
+        "cost_basis": "openrouter_catalog_prompt_completion_rates",
+        "estimated_cost_usd": 0.019794,
+        "prompt_tokens": 121008,
+        "total_tokens": 127895
+      }
+    },
+    "C": {
+      "acceptance_grade": false,
+      "chat_model": "deepseek/deepseek-v4.1-flash",
+      "finding_count_total": null,
+      "generated_at": "2026-12-25T21:09:29.218452Z",
+      "held_out_retrieval": {
+        "acceptance_grade": false,
+        "applicable_cases": 13,
+        "dual_reviewed": false,
+        "f1": 0.0812,
+        "false_negative": 9,
+        "false_positive": 557,
+        "mean_hit_count": 45.467,
+        "precision": 0.043,
+        "recall": 0.7353,
+        "true_positive": 25
+      },
+      "impact_prediction": {
+        "abstention_rate": 1.0,
+        "acceptance_f1": null,
+        "acceptance_grade": false,
+        "acceptance_precision": null,
+        "acceptance_recall": null,
+        "case_citation_applicable": 0,
+        "case_citation_valid": 0,
+        "citation_accuracy": null,
+        "citation_validation_failure": 0,
+        "claim_citation_total": 0,
+        "claim_citation_valid": 0,
+        "invalid_model_response": 0,
+        "invalid_response_rate": 0.0,
+        "legitimate_abstention": 30,
+        "mean_latency_ms": 1952.0,
+        "sample_size": 30,
+        "successful_cases": 30,
+        "total_impacts": 0,
+        "valid_prediction_with_impacts": 0
+      },
+      "mean_graphify_hits": 161.0,
+      "rag_fallback": {
+        "embedder_calls_total": 0,
+        "rag_fallback_used_cases": 0,
+        "retrieval_probe_cases": 30,
+        "retriever_classes": [
+          "GraphifyEvidenceRetriever"
+        ],
+        "silent_rag_fallback": false,
+        "vector_store_calls_total": 0
+      },
+      "retrieval": {
+        "acceptance_grade": false,
+        "applicable_cases": 27,
+        "dual_reviewed": false,
+        "f1": 0.0537,
+        "false_negative": 18,
+        "false_positive": 2447,
+        "mean_hit_count": 87.6,
+        "precision": 0.0278,
+        "recall": 0.7955,
+        "true_positive": 70
+      },
+      "sample_unique_source_files": null,
+      "status": "MEASURED",
+      "tokens": {
+        "completion_tokens": 4610,
+        "cost_basis": "openrouter_catalog_prompt_completion_rates",
+        "estimated_cost_usd": 0.021644,
+        "prompt_tokens": 145568,
+        "total_tokens": 150178
+      }
+    },
+    "E": {
+      "acceptance_grade": false,
+      "chat_model": "deepseek/deepseek-v4.1-flash",
+      "finding_count_total": 34,
+      "generated_at": "2026-12-25T21:32:57.334368Z",
+      "held_out_retrieval": null,
+      "impact_prediction": {
+        "abstention_rate": 0.43333333333333335,
+        "acceptance_f1": null,
+        "acceptance_grade": false,
+        "acceptance_precision": null,
+        "acceptance_recall": null,
+        "case_citation_applicable": null,
+        "case_citation_valid": null,
+        "citation_accuracy": null,
+        "citation_validation_failure": 0,
+        "claim_citation_total": 0,
+        "claim_citation_valid": 0,
+        "invalid_model_response": 0,
+        "invalid_response_rate": 0.0,
+        "legitimate_abstention": 13,
+        "mean_latency_ms": 45322.9,
+        "sample_size": 30,
+        "successful_cases": 17,
+        "total_impacts": 11,
+        "valid_prediction_with_impacts": null
+      },
+      "mean_graphify_hits": null,
+      "rag_fallback": {
+        "embedder_calls_total": null,
+        "rag_fallback_used_cases": 0,
+        "retrieval_probe_cases": 0,
+        "retriever_classes": [],
+        "silent_rag_fallback": false,
+        "vector_store_calls_total": null
+      },
+      "retrieval": null,
+      "sample_unique_source_files": null,
+      "status": "MEASURED",
+      "tokens": {
+        "completion_tokens": null,
+        "cost_basis": "openrouter_catalog_prompt_completion_rates",
+        "estimated_cost_usd": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    "H1": {
+      "acceptance_grade": false,
+      "chat_model": "deepseek/deepseek-v4.1-flash",
+      "finding_count_total": 44,
+      "generated_at": "2026-12-25T22:22:35.966253Z",
+      "held_out_retrieval": null,
+      "impact_prediction": {
+        "abstention_rate": 0.4666666666666667,
+        "acceptance_f1": null,
+        "acceptance_grade": false,
+        "acceptance_precision": null,
+        "acceptance_recall": null,
+        "case_citation_applicable": null,
+        "case_citation_valid": null,
+        "citation_accuracy": null,
+        "citation_validation_failure": 0,
+        "claim_citation_total": 0,
+        "claim_citation_valid": 0,
+        "invalid_model_response": 0,
+        "invalid_response_rate": 0.0,
+        "legitimate_abstention": 14,
+        "mean_latency_ms": 53468.5,
+        "sample_size": 30,
+        "successful_cases": 22,
+        "total_impacts": 17,
+        "valid_prediction_with_impacts": null
+      },
+      "mean_graphify_hits": 125.5,
+      "rag_fallback": {
+        "embedder_calls_total": null,
+        "rag_fallback_used_cases": 0,
+        "retrieval_probe_cases": 0,
+        "retriever_classes": [],
+        "silent_rag_fallback": false,
+        "vector_store_calls_total": null
+      },
+      "retrieval": null,
+      "sample_unique_source_files": null,
+      "status": "MEASURED",
+      "tokens": {
+        "completion_tokens": null,
+        "cost_basis": "openrouter_catalog_prompt_completion_rates",
+        "estimated_cost_usd": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    "H2": {
+      "acceptance_grade": false,
+      "chat_model": "deepseek/deepseek-v4.1-flash",
+      "finding_count_total": 60,
+      "generated_at": "2026-12-25T22:33:23.428378Z",
+      "held_out_retrieval": null,
+      "impact_prediction": {
+        "abstention_rate": 1.0,
+        "acceptance_f1": null,
+        "acceptance_grade": false,
+        "acceptance_precision": null,
+        "acceptance_recall": null,
+        "case_citation_applicable": null,
+        "case_citation_valid": null,
+        "citation_accuracy": null,
+        "citation_validation_failure": 0,
+        "claim_citation_total": 0,
+        "claim_citation_valid": 0,
+        "invalid_model_response": 0,
+        "invalid_response_rate": 0.0,
+        "legitimate_abstention": 30,
+        "mean_latency_ms": 19910.6,
+        "sample_size": 30,
+        "successful_cases": 30,
+        "total_impacts": 0,
+        "valid_prediction_with_impacts": null
+      },
+      "mean_graphify_hits": 161.0,
+      "rag_fallback": {
+        "embedder_calls_total": 0,
+        "rag_fallback_used_cases": 0,
+        "retrieval_probe_cases": 30,
+        "retriever_classes": [
+          "GraphifyEvidenceRetriever"
+        ],
+        "silent_rag_fallback": false,
+        "vector_store_calls_total": 0
+      },
+      "retrieval": null,
+      "sample_unique_source_files": null,
+      "status": "MEASURED",
+      "tokens": {
+        "completion_tokens": null,
+        "cost_basis": "openrouter_catalog_prompt_completion_rates",
+        "estimated_cost_usd": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    }
+  },
+  "embedding_model": "qwen/qwen3-embedding-8b",
+  "generated_at": "2026-12-25T22:35:33.743373Z",
+  "note": "Diagnostic scores only. Acceptance P/R/F1 remain null. Config A held-out F1 0.0 is a path-identity measurement limitation, not proven zero code retrieval.",
+  "provider": "openrouter",
+  "run_id": "733-t137u-post-merge",
+  "run_label": "t137u",
+  "GV7": {
+    "acceptance_grade": false,
+    "chat_model": "deepseek/deepseek-v4.1-flash",
+    "finding_count_total": null,
+    "generated_at": "2026-12-25T20:59:00.016138Z",
+    "held_out_retrieval": {
+      "acceptance_grade": false,
+      "applicable_cases": 13,
+      "dual_reviewed": false,
+      "f1": 0.0812,
+      "false_negative": 9,
+      "false_positive": 557,
+      "mean_hit_count": 45.467,
+      "precision": 0.043,
+      "recall": 0.7353,
+      "true_positive": 25
+    },
+    "impact_prediction": {
+      "abstention_rate": 0.4666666666666667,
+      "acceptance_f1": null,
+      "acceptance_grade": false,
+      "acceptance_precision": null,
+      "acceptance_recall": null,
+      "case_citation_applicable": 16,
+      "case_citation_valid": 5,
+      "citation_accuracy": 0.49122807017543857,
+      "citation_validation_failure": 11,
+      "claim_citation_total": 57,
+      "claim_citation_valid": 28,
+      "invalid_model_response": 0,
+      "invalid_response_rate": 0.0,
+      "legitimate_abstention": 14,
+      "mean_latency_ms": 1556.1,
+      "sample_size": 30,
+      "successful_cases": 30,
+      "total_impacts": 57,
+      "valid_prediction_with_impacts": 5
+    },
+    "mean_graphify_hits": 161.0,
+    "rag_fallback": {
+      "embedder_calls_total": null,
+      "rag_fallback_used_cases": 0,
+      "retrieval_probe_cases": 0,
+      "retriever_classes": [],
+      "silent_rag_fallback": false,
+      "vector_store_calls_total": null
+    },
+    "retrieval": {
+      "acceptance_grade": false,
+      "applicable_cases": 27,
+      "dual_reviewed": false,
+      "f1": 0.0537,
+      "false_negative": 18,
+      "false_positive": 2447,
+      "mean_hit_count": 87.6,
+      "precision": 0.0278,
+      "recall": 0.7955,
+      "true_positive": 70
+    },
+    "sample_unique_source_files": null,
+    "status": "MEASURED",
+    "tokens": {
+      "completion_tokens": 6887,
+      "cost_basis": "openrouter_catalog_prompt_completion_rates",
+      "estimated_cost_usd": 0.019794,
+      "prompt_tokens": 121008,
+      "total_tokens": 127895
+    }
+  },
+  "GV8": {
+    "acceptance_grade": false,
+    "chat_model": "deepseek/deepseek-v4.1-flash",
+    "finding_count_total": null,
+    "generated_at": "2026-12-25T19:52:18.363728Z",
+    "held_out_retrieval": {
+      "acceptance_grade": false,
+      "applicable_cases": 13,
+      "dual_reviewed": false,
+      "f1": 0.0,
+      "false_negative": 34,
+      "false_positive": 10,
+      "mean_hit_count": 0.667,
+      "precision": 0.0,
+      "recall": 0.0,
+      "true_positive": 0
+    },
+    "impact_prediction": {
+      "abstention_rate": 0.5,
+      "acceptance_f1": null,
+      "acceptance_grade": false,
+      "acceptance_precision": null,
+      "acceptance_recall": null,
+      "case_citation_applicable": 15,
+      "case_citation_valid": 3,
+      "citation_accuracy": 0.2833333333333333,
+      "citation_validation_failure": 12,
+      "claim_citation_total": 60,
+      "claim_citation_valid": 17,
+      "invalid_model_response": 0,
+      "invalid_response_rate": 0.0,
+      "legitimate_abstention": 15,
+      "mean_latency_ms": 1438.2,
+      "sample_size": 30,
+      "successful_cases": 30,
+      "total_impacts": 60,
+      "valid_prediction_with_impacts": 3
+    },
+    "mean_graphify_hits": null,
+    "rag_fallback": {
+      "embedder_calls_total": null,
+      "rag_fallback_used_cases": 0,
+      "retrieval_probe_cases": 0,
+      "retriever_classes": [],
+      "silent_rag_fallback": false,
+      "vector_store_calls_total": null
+    },
+    "retrieval": {
+      "acceptance_grade": false,
+      "applicable_cases": 27,
+      "dual_reviewed": false,
+      "f1": 0.0,
+      "false_negative": 88,
+      "false_positive": 46,
+      "mean_hit_count": 1.533,
+      "precision": 0.0,
+      "recall": 0.0,
+      "true_positive": 0
+    },
+    "sample_unique_source_files": [
+      "shopnova-eval/SHN:SHN-187",
+      "shopnova-eval/SHN:SHN-352",
+      "shopnova-eval/SHN:SHN-502",
+      "shopnova-eval/SHN:SHN-503"
+    ],
+    "status": "MEASURED",
+    "tokens": {
+      "completion_tokens": 7044,
+      "cost_basis": "openrouter_catalog_prompt_completion_rates",
+      "estimated_cost_usd": 0.020673,
+      "prompt_tokens": 127054,
+      "total_tokens": 134098
+    }
+  }
+}

@@ -23,8 +23,10 @@
     "t81u semantic extraction did not recover the six missing required edges; coverage remains 5/11",
     "t81u documented native agent workflow scored below GV3; Graphify remains DEFER",
     "t103u DeepSeek rerun measured Config A/B/C/E/H1/H2; Graphify-primary Config C produced 0 impacts",
+    "t137u post-merge DeepSeek rerun measured Config A/B/C/E/H1/H2; Graphify-primary Config C produced 0 impacts",
     "t81u owner hash approval pending; dual-review worksheets remain header-only",
-    "t103u native Graphify DeepSeek-via-OpenRouter is NOT_SUPPORTED; GV1 LLM-free baseline retained"
+    "t103u native Graphify DeepSeek-via-OpenRouter is NOT_SUPPORTED; GV1 LLM-free baseline retained",
+    "t137u native Graphify official Ollama backend uses qwen2.5-coder:7b; OpenRouter is NOT_SUPPORTED"
   ],
   "status": "INCONCLUSIVE"
 }

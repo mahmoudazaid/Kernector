@@ -73,7 +73,7 @@ def test_generator_is_byte_identical_across_two_runs() -> None:
     assert proc.returncode == 0, proc.stderr + proc.stdout
     assert not (OUT / "shopnova_benchmark_dashboard.html").exists()
     html = (OUT / "comparative_dashboard.html").read_text(encoding="utf-8")
-    assert "citations=35/76" in html or "35/76" in html
+    assert "citations=17/60" in html or "17/60" in html
     assert "citations=4/82" not in html
 
 

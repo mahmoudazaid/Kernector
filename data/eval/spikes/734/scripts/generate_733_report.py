@@ -359,13 +359,18 @@ def _pct(value: Any) -> str:
 def _t61u_variant_row(variant: str) -> dict[str, Any]:
     """Build one G1-G6 diagnostic comparison row from committed RCA scores.
 
+    Prefers post-merge t137u scores when present and keeps t61u scores as the
+    historical fallback.
+
     Args:
         variant (str): Variant identifier such as ``g3``.
 
     Returns:
         dict[str, Any]: Compact diagnostic metrics for dashboard tables.
     """
-    score = _rca_json(f"t61u_{variant}_score.json")
+    score = _rca_json(f"t137u_{variant}_score.json") or _rca_json(
+        f"t61u_{variant}_score.json"
+    )
     resources = _rca_json("t61u_graphify_resources.json").get(variant.upper()) or {}
     retrieval = score.get("retrieval") or {}
     selected = score.get("selected") or {}
@@ -593,17 +598,24 @@ def _t61u_architecture_matrix() -> dict[str, Any]:
             f"{_pct(g1.get('held_out_retrieval_precision'))}. Graphify-primary "
             "exploratory impacts remain 0. "
             + (
-                "t103u DeepSeek Config C produced 0 impacts on 30/30 cases "
-                "without silent RAG fallback. Native Graphify DeepSeek via "
-                "OpenRouter is NOT_SUPPORTED."
-                if _t103u_summary()
+                "t137u post-merge DeepSeek Config C produced 0 impacts on "
+                "30/30 cases without silent RAG fallback. Native Graphify "
+                "DeepSeek via OpenRouter is NOT_SUPPORTED. Official native "
+                "Graphify backend is Ollama qwen2.5-coder:7b."
+                if _t137u_summary()
                 else (
-                    "t81u A/B/C/H1/H2 LLM reruns are blocked because OpenRouter "
-                    "chat for the frozen model returned HTTP 403 Terms of Service."
-                    if _t81u_summary()
+                    "t103u DeepSeek Config C produced 0 impacts on 30/30 cases "
+                    "without silent RAG fallback. Native Graphify DeepSeek via "
+                    "OpenRouter is NOT_SUPPORTED."
+                    if _t103u_summary()
                     else (
-                        "Downstream Graphify value on A/B/C/H1/H2 was not rerun "
-                        "because OPENROUTER_API_KEY is unset."
+                        "t81u A/B/C/H1/H2 LLM reruns are blocked because OpenRouter "
+                        "chat for the frozen model returned HTTP 403 Terms of Service."
+                        if _t81u_summary()
+                        else (
+                            "Downstream Graphify value on A/B/C/H1/H2 was not rerun "
+                            "because OPENROUTER_API_KEY is unset."
+                        )
                     )
                 )
             )
@@ -751,6 +763,73 @@ def _t103u_summary() -> dict[str, Any]:
     return _rca_json("t103u_summary.json")
 
 
+def _t137u_summary() -> dict[str, Any]:
+    """Load the persisted post-merge t137u DeepSeek rerun summary.
+
+    Returns:
+        dict[str, Any]: Summary payload, or an empty dict when missing.
+    """
+    return _rca_json("t137u_summary.json")
+
+
+def _t137u_validation() -> dict[str, Any]:
+    """Return compact post-merge t137u findings for the Graphify tab.
+
+    Returns:
+        dict[str, Any]: DeepSeek rerun scores, native Graphify, and blockers.
+    """
+    summary = _t137u_summary()
+    llm = _rca_json("t137u_llm_scores.json")
+    native = _rca_json("t137u_native_graphify.json")
+    competitors = _rca_json("t137u_competitor_status.json")
+    return {
+        "run_label": "t137u",
+        "benchmark_config_id": summary.get("benchmark_config_id"),
+        "chat_model": summary.get("chat_model"),
+        "historical_chat_model": summary.get("historical_chat_model"),
+        "embedding_model": summary.get("embedding_model"),
+        "provider": summary.get("provider"),
+        "investigation_completed": summary.get("investigation_completed"),
+        "acceptance_status": summary.get("acceptance_status") or "INCONCLUSIVE",
+        "graphify_decision": summary.get("graphify_decision"),
+        "oasdiff_decision": summary.get("oasdiff_decision"),
+        "rag_decision": summary.get("rag_decision"),
+        "combined_architecture_decision": summary.get(
+            "combined_architecture_decision"
+        ),
+        "graphrag_approach": summary.get("graphrag_approach") or "INCONCLUSIVE",
+        "gv7_status": summary.get("gv7_status"),
+        "gv8_status": summary.get("gv8_status"),
+        "gv1_status": summary.get("gv1_status"),
+        "gv2_deepseek_openrouter": summary.get("gv2_deepseek_openrouter"),
+        "native_graphify": native,
+        "g1_g6_scores": {
+            f"G{i}": (
+                (_rca_json(f"t137u_g{i}_score.json") or {}).get("held_out_retrieval")
+                or {}
+            )
+            for i in range(1, 7)
+        },
+        "oasdiff_historical_score": _rca_json("t137u_oasdiff_historical_score.json"),
+        "oasdiff_identity_score": _rca_json("t137u_oasdiff_identity_score.json"),
+        "oasdiff_controlled_score": _rca_json("t137u_oasdiff_controlled_score.json"),
+        "llm_scores": {
+            "GV7": (llm.get("GV7") or {}),
+            "GV8": (llm.get("GV8") or {}),
+            "configs": llm.get("configs") or {},
+            "c_h2_fallback": llm.get("c_h2_fallback") or summary.get("c_h2_fallback"),
+        },
+        "competitors": competitors,
+        "config_g_blocker": _rca_json("t137u_config_g_blocker.json"),
+        "comparison": summary.get("comparison"),
+        "citation_validation_weakened": False,
+        "production_graphify_implemented": False,
+        "remaining_blockers": summary.get("remaining_blockers"),
+        "recommendation_note": summary.get("recommendation_note"),
+        "acceptance_grade": False,
+    }
+
+
 def _t103u_validation() -> dict[str, Any]:
     """Return compact t103u DeepSeek findings for the Graphify tab.
 
@@ -894,6 +973,7 @@ def _t81u_previous_versus_current() -> str:
         f"t81u Graphify decision: {summary.get('graphify_decision')}. "
         f"Acceptance remains {summary.get('acceptance_status')}."
         + _t103u_previous_versus_current()
+        + _t137u_previous_versus_current()
     )
 
 
@@ -928,6 +1008,132 @@ def _t103u_previous_versus_current() -> str:
         f"t103u Graphify decision: {summary.get('graphify_decision')}. "
         f"oasdiff decision: {summary.get('oasdiff_decision')}. "
         f"Acceptance remains {summary.get('acceptance_status')}."
+    )
+
+
+def _t137u_previous_versus_current() -> str:
+    """Compare t103u DeepSeek reruns with the post-merge t137u measurements.
+
+    Returns:
+        str: t137u previous-versus-current diagnostic summary.
+    """
+    summary = _t137u_summary()
+    if not summary:
+        return ""
+    comparison = summary.get("comparison") or {}
+    return (
+        " t137u post-merge DeepSeek chat_model="
+        f"{summary.get('chat_model')}; embeddings="
+        f"{summary.get('embedding_model')}. "
+        f"Config A held-out retrieval F1="
+        f"{_na(comparison.get('config_a_held_out_retrieval_f1'))} "
+        f"(catalog identifiers, not code files); impacts="
+        f"{_na(comparison.get('config_a_total_impacts'))}. "
+        f"Config B held-out retrieval F1="
+        f"{_na(comparison.get('config_b_held_out_retrieval_f1'))}; impacts="
+        f"{_na(comparison.get('config_b_total_impacts'))}; "
+        f"mean Graphify hits="
+        f"{_na(comparison.get('config_b_mean_graphify_hits'))}. "
+        f"Config C held-out retrieval F1="
+        f"{_na(comparison.get('config_c_held_out_retrieval_f1'))}; impacts="
+        f"{_na(comparison.get('config_c_total_impacts'))}; "
+        f"silent RAG fallback={_na(comparison.get('config_c_silent_rag_fallback'))}. "
+        f"Config E successful cases="
+        f"{_na(comparison.get('config_e_successful_cases'))}. "
+        f"Config H1 successful cases="
+        f"{_na(comparison.get('config_h1_successful_cases'))}. "
+        f"Config H2 impacts="
+        f"{_na(comparison.get('config_h2_total_impacts'))}; "
+        f"silent RAG fallback={_na(comparison.get('config_h2_silent_rag_fallback'))}. "
+        f"Native Graphify GV1 held-out F1="
+        f"{_na(comparison.get('native_graphify_gv1_held_out_retrieval_f1'))}. "
+        f"GV2 DeepSeek-via-OpenRouter="
+        f"{summary.get('gv2_deepseek_openrouter')}. "
+        f"t137u Graphify decision: {summary.get('graphify_decision')}. "
+        f"oasdiff decision: {summary.get('oasdiff_decision')}. "
+        f"Acceptance remains {summary.get('acceptance_status')}."
+    )
+
+
+def _t137u_rca_appendix() -> str:
+    """Summarize the post-merge t137u DeepSeek reruns for RCA text.
+
+    Returns:
+        str: RCA appendix, or an empty string when t137u artifacts are missing.
+    """
+    summary = _t137u_summary()
+    if not summary:
+        return ""
+    comparison = summary.get("comparison") or {}
+    return "\n".join(
+        [
+            "",
+            "t137u post-merge DeepSeek OpenRouter rerun:",
+            f"Chat model {summary.get('chat_model')}; embeddings "
+            f"{summary.get('embedding_model')}. Historical GPT-5-mini and t103u "
+            "DeepSeek results remain archived.",
+            f"GV7 status={summary.get('gv7_status')}; "
+            f"GV8 status={summary.get('gv8_status')}.",
+            f"Config A exploratory impacts="
+            f"{_na(comparison.get('config_a_total_impacts'))}; "
+            f"held-out retrieval F1="
+            f"{_na(comparison.get('config_a_held_out_retrieval_f1'))} because "
+            "Normal RAG unique files are catalog identifiers, not code paths.",
+            f"Config B exploratory impacts="
+            f"{_na(comparison.get('config_b_total_impacts'))}; "
+            f"held-out retrieval F1="
+            f"{_na(comparison.get('config_b_held_out_retrieval_f1'))}; "
+            f"mean Graphify hits="
+            f"{_na(comparison.get('config_b_mean_graphify_hits'))}.",
+            f"Config C exploratory impacts="
+            f"{_na(comparison.get('config_c_total_impacts'))}; "
+            f"silent RAG fallback="
+            f"{_na(comparison.get('config_c_silent_rag_fallback'))}.",
+            f"Config E successful cases="
+            f"{_na(comparison.get('config_e_successful_cases'))}; impacts="
+            f"{_na(comparison.get('config_e_total_impacts'))}.",
+            f"Config H1 successful cases="
+            f"{_na(comparison.get('config_h1_successful_cases'))}; impacts="
+            f"{_na(comparison.get('config_h1_total_impacts'))}.",
+            f"Config H2 successful cases="
+            f"{_na(comparison.get('config_h2_successful_cases'))}; impacts="
+            f"{_na(comparison.get('config_h2_total_impacts'))}; findings="
+            f"{_na(comparison.get('config_h2_finding_count_total'))}; "
+            f"silent RAG fallback="
+            f"{_na(comparison.get('config_h2_silent_rag_fallback'))}.",
+            f"Native Graphify DeepSeek-via-OpenRouter="
+            f"{summary.get('gv2_deepseek_openrouter')}. "
+            "Official native Graphify backend is Ollama qwen2.5-coder:7b. "
+            "ShopNova code-only extract MEASURED 173 nodes / 237 edges; "
+            "official qwen semantic extract MEASURED 179 nodes / 241 edges "
+            "with hooks.py edges 0 and JS-to-Python edges 0. "
+            "ShopNova SNChannelMetric inherits a stub Document with empty "
+            "source; merged graphs have no directed path to "
+            "frappe/model/document.py. Native MCP stdio MEASURED. "
+            "Official ERPNext qwen extract MEASURED 38047 nodes / 105289 edges "
+            "with erpnext/hooks.py degree 0, JS-to-Python edges 0, and 463/496 "
+            "semantic files producing no nodes after NUM_CTX truncation. "
+            "Native ERPNext MCP query/affected/get_node MEASURED the same "
+            "hooks.py isolation. Official Frappe qwen extract MEASURED 53426 "
+            "nodes / 133237 edges; code-only extract MEASURED 53334 nodes / "
+            "133237 edges. Native Frappe CLI and MCP resolve Document at "
+            "frappe/model/document.py:422. frappe/hooks.py Degree 5 remains "
+            "import/test/rationale edges, not hook-registry fan-out. Official "
+            "extracts record 0 JS/TS-to-Python edges; the 6 prior "
+            "frappe_source edges bind python-socketio imports to socketio.js "
+            "and TypeScript JSON imports to .py files. Semantic qwen extract "
+            "added 92 nodes and 0 edges over code-only after truncation. "
+            "Native GraphRAG remains NOT_SUPPORTED_AS_CLI_COMMAND.",
+            "Retrieval quality is reported separately from impact prediction. "
+            "Acceptance P/R/F1 stay null.",
+            f"t137u Graphify decision: {summary.get('graphify_decision')}. "
+            f"oasdiff decision: {summary.get('oasdiff_decision')}. "
+            f"RAG decision: {summary.get('rag_decision')}. "
+            f"Combined architecture: {summary.get('combined_architecture_decision')}. "
+            f"GraphRAG approach: {summary.get('graphrag_approach')}. "
+            f"Acceptance remains {summary.get('acceptance_status')}.",
+            str(summary.get("recommendation_note") or ""),
+        ]
     )
 
 
@@ -2019,10 +2225,12 @@ def _t76u_experiment_rows() -> list[dict[str, Any]]:
         status = block.get("status") or (
             "BLOCKED" if ident in {"GV7", "GV8"} and not retrieval else "diagnostic"
         )
-        t103u_llm = _rca_json("t103u_llm_scores.json")
-        t103u_block = (t103u_llm.get(ident) or {}) if ident in {"GV7", "GV8"} else {}
-        if str(t103u_block.get("status") or "") == "MEASURED":
-            retrieval = t103u_block.get("held_out_retrieval") or retrieval
+        current_llm = _rca_json("t137u_llm_scores.json") or _rca_json(
+            "t103u_llm_scores.json"
+        )
+        current_block = (current_llm.get(ident) or {}) if ident in {"GV7", "GV8"} else {}
+        if str(current_block.get("status") or "") == "MEASURED":
+            retrieval = current_block.get("held_out_retrieval") or retrieval
             status = "MEASURED"
         rows.append(
             {
@@ -2199,6 +2407,9 @@ def _t76u_rca_appendix() -> str:
     t103u = _t103u_rca_appendix()
     if t103u:
         appendix = appendix + "\n" + t103u
+    t137u = _t137u_rca_appendix()
+    if t137u:
+        appendix = appendix + "\n" + t137u
     return appendix
 
 
@@ -3020,11 +3231,21 @@ def build_artifacts() -> dict[str, Any]:
                 if _t103u_summary()
                 else "t81u LLM rerun of A/B/C/H1/H2 blocked: frozen openai/gpt-5-mini chat HTTP 403 Terms of Service"
             ),
+            (
+                "t137u post-merge DeepSeek rerun measured Config A/B/C/E/H1/H2; Graphify-primary Config C produced 0 impacts"
+                if _t137u_summary()
+                else "t137u post-merge DeepSeek rerun pending"
+            ),
             "t81u owner hash approval pending; dual-review worksheets remain header-only",
             (
                 "t103u native Graphify DeepSeek-via-OpenRouter is NOT_SUPPORTED; GV1 LLM-free baseline retained"
                 if _t103u_summary()
                 else "t81u GV7/GV8 remained blocked pending a working chat model"
+            ),
+            (
+                "t137u native Graphify official Ollama backend uses qwen2.5-coder:7b; OpenRouter is NOT_SUPPORTED"
+                if _t137u_summary()
+                else "t137u native Graphify qwen extract pending"
             ),
         ],
     }
@@ -3130,6 +3351,19 @@ def build_artifacts() -> dict[str, Any]:
         ),
         "architectural_complexity": (
             (
+                "t137u current Graphify decision: "
+                f"{(_t137u_summary() or {}).get('graphify_decision') or 'DEFER'}. "
+                "t137u current oasdiff decision: "
+                f"{(_t137u_summary() or {}).get('oasdiff_decision') or 'IMPROVE'}. "
+                "t137u RAG decision: "
+                f"{(_t137u_summary() or {}).get('rag_decision') or 'RETAIN'}. "
+                "t137u combined architecture: "
+                f"{(_t137u_summary() or {}).get('combined_architecture_decision') or 'RETAIN'}. "
+                "GraphRAG approach remains "
+                f"{(_t137u_summary() or {}).get('graphrag_approach') or 'INCONCLUSIVE'}. "
+            )
+            if _t137u_summary()
+            else (
                 "t103u current Graphify decision: "
                 f"{(_t103u_summary() or {}).get('graphify_decision') or 'DEFER'}. "
                 "t103u current oasdiff decision: "
@@ -3263,6 +3497,7 @@ def build_artifacts() -> dict[str, Any]:
     dashboard["graphify_native_investigation"] = _t76u_native_investigation()
     dashboard["graphify_t81u_validation"] = _t81u_validation()
     dashboard["graphify_t103u_validation"] = _t103u_validation()
+    dashboard["graphify_t137u_validation"] = _t137u_validation()
     dashboard["oasdiff_rca"] = _oasdiff_rca_text()
     dashboard["citation_grounding_diagnostics"] = {
         "A": {
@@ -3377,6 +3612,21 @@ def build_artifacts() -> dict[str, Any]:
     dashboard["graphify_variant_comparison"] = _t61u_variant_comparison()
     dashboard["graphify_versus_deterministic"] = _t61u_graphify_vs_deterministic()
     dashboard["oasdiff_variant_comparison"] = _t61u_oasdiff_comparison()
+    dashboard["t137u_oasdiff_diagnostics"] = {
+        "historical": _rca_json("t137u_oasdiff_historical_score.json"),
+        "identity": _rca_json("t137u_oasdiff_identity_score.json"),
+        "controlled": _rca_json("t137u_oasdiff_controlled_score.json"),
+        "invalid_inclusive_diagnostic": _rca_json(
+            "t137u_oasdiff_historical_score_invalid_inclusive.json"
+        ),
+        "note": (
+            "t137u independent oasdiff diagnostics. Historical accuracy uses "
+            "only independently valid pairs. Identity diffs and NOT_APPLICABLE "
+            "mutations are excluded from breaking-change accuracy. "
+            "Invalid-inclusive n=5 is diagnostic, not accuracy. "
+            "Contract-change detection is not consumer or test impact."
+        ),
+    }
     dashboard["oasdiff_classification_improvements"] = (
         _t61u_oasdiff_classification_improvements()
     )
@@ -3547,8 +3797,11 @@ def build_artifacts() -> dict[str, Any]:
             "classification remain insufficient for production integration. "
             "oasdiff decision: IMPROVE for evaluation mapping; production ADR "
             "0021 mapper stays unchanged.\n"
-            "- Can external tools reproduce Kernector? Unmeasured. Config G is "
-            "fail-closed; competitor hands-on is INCONCLUSIVE.\n"
+            "- Can external tools reproduce Kernector? Config G remains "
+            "fail-closed. Hands-on competitor probes: F6 Bump.sh and F13 "
+            "SonarQube MEASURED; F1/F3/F4/F5/F8/F11/F12 BLOCKED_NO_ACCESS; "
+            "F2/F7/F9 FAILED_EXECUTION; F10 NOT_APPLICABLE. Impact scores "
+            "stay INCONCLUSIVE.\n"
             "- Minimum effective architecture: retain existing RAG (Config A). "
             "Do not combine Graphify and oasdiff in production from current "
             "diagnostic evidence.\n"
@@ -3620,6 +3873,10 @@ def build_artifacts() -> dict[str, Any]:
     if t103u_summary.get("generated_at"):
         report_summary["generated_at"] = t103u_summary.get("generated_at")
         report_summary["run_label"] = t103u_summary.get("run_label") or "t103u"
+    t137u_summary = _t137u_summary()
+    if t137u_summary.get("generated_at"):
+        report_summary["generated_at"] = t137u_summary.get("generated_at")
+        report_summary["run_label"] = t137u_summary.get("run_label") or "t137u"
     enrich_dashboard(
         dashboard,
         commit_sha=commit,

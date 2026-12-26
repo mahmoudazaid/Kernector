@@ -1,0 +1,85 @@
+{
+  "label": "diagnostic_invalid_inclusive_not_accuracy",
+  "dual_reviewed": false,
+  "acceptance_grade": false,
+  "excluded": "4 of 5 historical pairs include independently invalid OpenAPI specs; excluded from accuracy",
+  "note": "Invalid-inclusive diagnostic of independent `oasdiff breaking` on all 5 historical pairs. HUMAN_REVIEW: 4 of 5 pairs have independently invalid OpenAPI specs and are excluded from breaking-change accuracy. Do not treat this n=5 score as accuracy.",
+  "metrics": {
+    "tp": 1,
+    "fp": 0,
+    "tn": 3,
+    "fn": 1,
+    "accuracy": 0.8,
+    "precision": 1.0,
+    "recall": 0.5,
+    "f1": 0.6666666666666666,
+    "sample_size": 5
+  },
+  "pairs": [
+    {
+      "pair_id": "openai-45a7d3cc-5b2ca280",
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "breaking_len": 0,
+      "structural_change": true,
+      "diff_empty": false,
+      "diff_keys": [
+        "components",
+        "extensions",
+        "paths"
+      ]
+    },
+    {
+      "pair_id": "openai-a27cad2f-d9c3021a",
+      "expected_breaking": true,
+      "predicted_breaking": false,
+      "breaking_len": 0,
+      "structural_change": true,
+      "diff_empty": false,
+      "diff_keys": [
+        "components",
+        "extensions",
+        "info",
+        "paths"
+      ]
+    },
+    {
+      "pair_id": "openai-0873050c-f66aba4f",
+      "expected_breaking": true,
+      "predicted_breaking": true,
+      "breaking_len": 1,
+      "structural_change": true,
+      "diff_empty": false,
+      "diff_keys": [
+        "paths"
+      ]
+    },
+    {
+      "pair_id": "openai-d79e72eb-84a02f9a",
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "breaking_len": 0,
+      "structural_change": false,
+      "diff_empty": false,
+      "diff_keys": [
+        "components",
+        "paths"
+      ]
+    },
+    {
+      "pair_id": "openai-84a02f9a-bcebb19e",
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "breaking_len": 0,
+      "structural_change": true,
+      "diff_empty": false,
+      "diff_keys": [
+        "components",
+        "paths"
+      ]
+    }
+  ],
+  "excluded_from_breaking_accuracy": true,
+  "reason": "4 of 5 historical pairs include independently invalid OpenAPI specs",
+  "accuracy_eligible": false
+}

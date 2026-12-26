@@ -289,12 +289,13 @@ def test_t76u_native_workflow_investigation_is_on_canonical_dashboard() -> None:
     assert measured["GV7"]["f1"] == 0.0812
     assert measured["GV8"]["status"] == "MEASURED"
     assert measured["GV8"]["f1"] == 0.0
-    assert data["header"]["run_id"].startswith("733-t103u-")
+    assert data["header"]["run_id"].startswith("733-t137u-")
     assert data["decisions"]["graphify"]["decision"] == "DEFER"
     assert "Official Graphify versus Kernector usage" in html
     assert "t76u Graphify native workflow" in html
     assert "t81u remaining Graphify validation" in html
     assert "t103u DeepSeek OpenRouter rerun" in html
+    assert "t137u post-merge DeepSeek OpenRouter rerun" in html
     assert "Architecture decision: IMPROVE." in html
     assert "/Users/" not in html
     assert "data/eval/private/" not in html
@@ -320,7 +321,7 @@ def test_t81u_remaining_validation_is_on_canonical_dashboard() -> None:
         assert validation.get("semantic_recovered_required_edges") == []
     if validation.get("graphify_decision"):
         assert validation["graphify_decision"] in DECISIONS
-        assert data["header"]["run_id"].startswith("733-t103u-")
+        assert data["header"]["run_id"].startswith("733-t137u-")
     assert "t81u remaining Graphify validation" in html
     assert "Architecture decision: IMPROVE." in html
     assert "/Users/" not in html
@@ -350,10 +351,48 @@ def test_t103u_deepseek_rerun_is_on_canonical_dashboard() -> None:
     gpt5 = OUT / "history" / "previous_runs" / "733-gpt5mini-historical-llm" / "A.json"
     historical = json.loads(gpt5.read_text(encoding="utf-8"))
     assert historical.get("chat_model") == "openai/gpt-5-mini"
-    assert data["header"]["run_id"].startswith("733-t103u-")
+    assert data["header"]["run_id"].startswith("733-t137u-")
     assert "t103u DeepSeek OpenRouter rerun" in html
     assert "deepseek/deepseek-v4.1-flash" in html
     assert "Architecture decision: IMPROVE." in html
     assert "Architecture decision: REASSESS." in html
     assert "/Users/" not in html
     assert "data/eval/private/" not in html
+
+
+def test_t137u_post_merge_rerun_is_on_canonical_dashboard() -> None:
+    _run_generator()
+    html = _html()
+    data = _embedded_data(html)
+    validation = data["graphify_t137u_validation"]
+    assert validation["run_label"] == "t137u"
+    assert validation["chat_model"] == "deepseek/deepseek-v4.1-flash"
+    assert validation["historical_chat_model"] == "openai/gpt-5-mini"
+    assert validation["embedding_model"] == "qwen/qwen3-embedding-8b"
+    assert validation["acceptance_status"] == "INCONCLUSIVE"
+    assert validation["graphify_decision"] == "DEFER"
+    assert validation["oasdiff_decision"] == "IMPROVE"
+    assert validation["rag_decision"] == "RETAIN"
+    assert validation["combined_architecture_decision"] == "RETAIN"
+    assert validation["gv7_status"] == "MEASURED"
+    assert validation["gv8_status"] == "MEASURED"
+    assert validation["gv2_deepseek_openrouter"] == "NOT_SUPPORTED"
+    assert validation["acceptance_grade"] is False
+    comparison = validation.get("comparison") or {}
+    assert comparison.get("config_c_total_impacts") == 0
+    assert comparison.get("config_c_silent_rag_fallback") is False
+    assert comparison.get("config_h2_total_impacts") == 0
+    a_run = json.loads((OUT / "runs" / "exploratory" / "A.json").read_text(encoding="utf-8"))
+    assert a_run.get("chat_model") == "deepseek/deepseek-v4.1-flash"
+    assert data["header"]["run_id"].startswith("733-t137u-")
+    assert "t137u post-merge DeepSeek OpenRouter rerun" in html
+    assert "qwen/qwen3-embedding-8b" in html
+    assert "Architecture decision: IMPROVE." in html
+    assert "Architecture decision: REASSESS." in html
+    assert "/Users/" not in html
+    assert "data/eval/private/" not in html
+    competitors_page = html[html.find('id="competitors"') : html.find('id="datasets"')]
+    assert "t137u competitor execution status" in competitors_page
+    assert "FAILED_EXECUTION" in competitors_page
+    assert "BLOCKED_NO_ACCESS" in competitors_page
+    assert "bump-cli" in competitors_page

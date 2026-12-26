@@ -8,11 +8,11 @@ measured_benchmark_results remains not_executed.
 
 ## Measured Kernector exploratory results
 
-- Kernector — Baseline RAG executed 30 ShopNova cases: claim citations 35/76, tokens 137048, cost null.
+- Kernector — Baseline RAG executed 30 ShopNova cases: claim citations 17/60, tokens 134098, cost null.
 - Kernector — Graphify-Assisted RAG executed 30 ShopNova cases with mean Graphify hits 161.0.
 - Kernector — Graphify-Primary Retrieval executed 30 ShopNova Graphify-primary cases. Private corpus Graphify-primary coverage stays in local reports.
 - oasdiff — Standalone API Change Detection and Kernector — oasdiff + AI + Cross-Source Evidence ran runtime probes only; dataset revision pairs were unavailable.
-- Kernector — RAG + Graphify + oasdiff and Kernector — Graphify-primary + oasdiff runtime sample sizes 2 / 2.
+- Kernector — RAG + Graphify + oasdiff and Kernector — Graphify-primary + oasdiff runtime sample sizes 30 / 30.
 - External Toolchain — Graphify + Claude Code + Jira MCP and External Toolchain + oasdiff were not executed. Claude Code CLI is missing and the live adapter is fail-closed.
 
 ## Where Kernector currently stands versus competitors

@@ -1,0 +1,46 @@
+{
+  "label": "diagnostic_not_acceptance_grade",
+  "dual_reviewed": false,
+  "acceptance_grade": false,
+  "generated_at": "2026-12-25T20:59:57.070154Z",
+  "excluded": "4 of 5 historical pairs include independently invalid OpenAPI specs (HUMAN_REVIEW / openapi_public_diagnosis.json); excluded from accuracy",
+  "excluded_pair_ids": [
+    "openai-a27cad2f-d9c3021a",
+    "openai-0873050c-f66aba4f",
+    "openai-d79e72eb-84a02f9a",
+    "openai-84a02f9a-bcebb19e"
+  ],
+  "eligible_pair_ids": [
+    "openai-45a7d3cc-5b2ca280"
+  ],
+  "note": "Independent `oasdiff breaking` classification on the only historical pair whose baseline and candidate specs are independently valid. Dual review still missing; not acceptance-grade. Invalid-inclusive n=5 diagnostic is archived separately.",
+  "metrics": {
+    "tp": 0,
+    "fp": 0,
+    "tn": 1,
+    "fn": 0,
+    "accuracy": 1.0,
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "sample_size": 1,
+    "positive_labels": 0,
+    "f1_note": "No eligible historical pair has expected_breaking true; F1 is undefined, not zero."
+  },
+  "pairs": [
+    {
+      "pair_id": "openai-45a7d3cc-5b2ca280",
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "breaking_len": 0,
+      "structural_change": true,
+      "diff_empty": false,
+      "diff_keys": [
+        "components",
+        "extensions",
+        "paths"
+      ]
+    }
+  ],
+  "invalid_inclusive_diagnostic_path": "oasdiff_historical_score_invalid_inclusive.json"
+}

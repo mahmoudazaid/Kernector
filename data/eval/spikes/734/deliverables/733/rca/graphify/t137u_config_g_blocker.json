@@ -1,0 +1,31 @@
+{
+  "config": "G",
+  "variant": "G+oasdiff",
+  "status": "BLOCKED",
+  "measured": false,
+  "simulated": false,
+  "generated_at": "2026-12-25T21:00:36.791481Z",
+  "required_session": {
+    "graphify_mcp": {
+      "available_binary": "graphify-mcp present locally",
+      "recorded_claude_code_session": false
+    },
+    "claude_code": {
+      "cli_on_path": false,
+      "recorded_session": false
+    },
+    "jira_mcp": {
+      "jira_cli_on_path": false,
+      "cursor_user_jira_mcp_is_not_config_g": true,
+      "recorded_session": false
+    }
+  },
+  "blocker": "Config G requires a recorded native Graphify MCP + Claude Code + Jira MCP session. Claude Code CLI is not installed, jira CLI is not on PATH, and no authorized recorded session exists. Cursor Jira MCP is not a Config G session. Results were not simulated.",
+  "attempted_execution": [
+    "command -v claude -> missing",
+    "command -v jira -> missing",
+    ".venv/bin/graphify-mcp present locally",
+    "config_g stub remains fail-closed"
+  ],
+  "minimum_unblock": "Install/authorize Claude Code, connect official Graphify MCP and Jira MCP, record a pinned session with prompt hashes, then rerun Config G and G+oasdiff on the same ShopNova cases."
+}

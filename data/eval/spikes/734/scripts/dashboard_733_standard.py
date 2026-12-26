@@ -1141,7 +1141,11 @@ def enrich_dashboard(
         "recall": None,
         "f1": None,
         "changes_introduced": (
-            "t103u DeepSeek OpenRouter rerun of Config A/B/C/E/H1/H2; native "
+            "t137u post-merge DeepSeek OpenRouter rerun of Config A/B/C/E/H1/H2; "
+            "native Graphify official Ollama backend qwen2.5-coder:7b; "
+            "DeepSeek-via-OpenRouter reported as NOT_SUPPORTED"
+            if str(summary.get("run_label") or "") == "t137u"
+            else "t103u DeepSeek OpenRouter rerun of Config A/B/C/E/H1/H2; native "
             "Graphify DeepSeek-via-OpenRouter reported as NOT_SUPPORTED"
             if str(summary.get("run_label") or "") == "t103u"
             else "t81u remaining Graphify validation; semantic construction, documented "

@@ -527,6 +527,8 @@ def _section_bodies(data: dict[str, Any]) -> dict[str, str]:
         + _render_value(data.get("graphify_t81u_validation"))
         + "<h3>t103u DeepSeek OpenRouter rerun</h3>"
         + _render_value(data.get("graphify_t103u_validation"))
+        + "<h3>t137u post-merge DeepSeek OpenRouter rerun</h3>"
+        + _render_value(data.get("graphify_t137u_validation"))
         + "<h3>Graphify truncation analysis</h3>"
         + _render_value(data.get("graphify_truncation_analysis")),
         "sec-graphify-rca": _render_value(data.get("graphify_rca")),
@@ -536,6 +538,8 @@ def _section_bodies(data: dict[str, Any]) -> dict[str, str]:
         + _render_value(data.get("deh_comparison"))
         + "<h3>Native oasdiff versus Kernector integration</h3>"
         + _render_value(data.get("oasdiff_variant_comparison"))
+        + "<h3>t137u independent oasdiff diagnostics</h3>"
+        + _render_value(data.get("t137u_oasdiff_diagnostics"))
         + "</div>",
         "sec-openapi": '<div data-dataset="public_openapi">'
         + _render_value(data.get("openapi_normalization"))
@@ -588,6 +592,10 @@ def _section_bodies(data: dict[str, Any]) -> dict[str, str]:
         "sec-heatmap": "<h3>Competitor capability heatmap</h3>"
         + "<h3>Full feature matrix</h3>"
         + _render_heatmap(data)
+        + "<h3>t137u competitor execution status</h3>"
+        + _render_value(
+            (data.get("graphify_t137u_validation") or {}).get("competitors")
+        )
         + "<h3>Cross-source impact detection</h3>"
         + _render_value(data.get("cross_source_impact"))
         + _render_value(data.get("competitive_differentiation"))

@@ -1,0 +1,16 @@
+{
+  "label": "diagnostic_not_acceptance_grade",
+  "dual_reviewed": false,
+  "acceptance_grade": false,
+  "gt_status": "draft",
+  "identity_gt_cases": 9,
+  "identity_gt_invalid_specs_per_human_review": 7,
+  "executed_self_diffs": 10,
+  "unique_specs": 9,
+  "all_exit_0": true,
+  "all_empty_or_no_diff": true,
+  "false_positives": 0,
+  "false_negatives": 0,
+  "note": "Identity diffs of stored public specs against themselves. GT remains draft and not dual-reviewed. HUMAN_REVIEW records 7 identity pairs on independently invalid OpenAPI specs; those stay validation-negative and are excluded from breaking-change accuracy. Identity no-change is not API-contract accuracy.",
+  "excluded_from_breaking_accuracy": true
+}

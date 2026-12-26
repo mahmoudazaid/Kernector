@@ -21,12 +21,20 @@ POST_RECOVERY = PHASE3 / "post_recovery"
 T50U = PHASE3 / "t50u"
 T81U = PHASE3 / "t81u"
 T103U = PHASE3 / "t103u"
+T137U = PHASE3 / "t137u"
 OUT = SPIKE / "deliverables" / "733" / "runs" / "exploratory"
 
 
 def _prefer_run_artifact(filename: str) -> Path | None:
-    """Prefer t103u DeepSeek reruns, then t81u, t50u, post-recovery, then post_fix."""
-    for root in (T103U, T81U, T50U, POST_RECOVERY, POST_FIX, PHASE3):
+    """Prefer the post-merge t137u DeepSeek reruns, then earlier local runs.
+
+    Args:
+        filename (str): Artifact file name under a phase-3 run directory.
+
+    Returns:
+        Path | None: First existing matching artifact, or None.
+    """
+    for root in (T137U, T103U, T81U, T50U, POST_RECOVERY, POST_FIX, PHASE3):
         path = root / filename
         if path.is_file():
             return path
@@ -304,14 +312,16 @@ def sanitize() -> dict[str, str]:
         dict[str, str]: Config id to overlay path.
     """
     written: dict[str, str] = {}
+    a_t137u = T137U / "config_a.json"
     a_t103u = T103U / "config_a.json"
     a_current = T50U / "config_a_shopnova_sole_target_complete.json"
-    # Prefer t103u DeepSeek baseline, then current sole-target A, then fair post_fix.
+    # Prefer post-merge t137u, then t103u DeepSeek, then sole-target A, then post_fix.
     a_postfix = POST_FIX / "config_a_shopnova.json"
     a_raw_path = _prefer_run_artifact("config_a_raw.json")
     replay_path = _prefer_run_artifact("config_a_citation_replay.json")
-    if a_t103u.is_file():
-        payload = _read(a_t103u)
+    a_deepseek = a_t137u if a_t137u.is_file() else a_t103u
+    if a_deepseek.is_file():
+        payload = _read(a_deepseek)
         if len(payload.get("cases") or []) >= 30:
             overlay = _overlay_bc("A", payload)
             overlay["notes"] = (
@@ -391,7 +401,7 @@ def sanitize() -> dict[str, str]:
         if path is None:
             continue
         overlay = _overlay_runtime(config, _read(path))
-        if path.parent == T103U:
+        if path.parent in {T137U, T103U}:
             overlay["chat_model"] = overlay.get("chat_model") or (
                 "deepseek/deepseek-v4.1-flash"
             )
