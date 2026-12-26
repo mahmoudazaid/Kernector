@@ -1,0 +1,94 @@
+{
+  "a_h2_matrix_rerun": false,
+  "acceptance_status": "INCONCLUSIVE",
+  "combined_architecture_decision": "DEFER",
+  "config_c_mean_graphify_hits": 161.0,
+  "config_c_rag_fallback_used_cases": 0,
+  "config_c_total_impacts": 0,
+  "evaluation_layers": {
+    "L1": {
+      "framework_relationship_coverage": 1.0,
+      "l3_penalized": false,
+      "layer": "L1",
+      "nodes": {
+        "f1": 0.888888888888889,
+        "false_negative": 1,
+        "false_positive": 0,
+        "precision": 1.0,
+        "recall": 0.8,
+        "true_positive": 4
+      },
+      "note": "Graph construction scores nodes, relationships, and framework coverage.",
+      "relationships": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "true_positive": 4
+      }
+    },
+    "L2": {
+      "false_negatives_scored": false,
+      "false_positives_scored": false,
+      "files": null,
+      "l2_success_is_l3_capability": false,
+      "l3_penalized": false,
+      "layer": "L2",
+      "note": "Code-dependency retrieval scores files, classes, functions, and relationships. Missing L3 evidence is not an L2 failure.",
+      "recall_at_k": null,
+      "relationships": null,
+      "status": "incomplete_labels",
+      "symbols": null
+    },
+    "L3": {
+      "api_consumers": null,
+      "l2_success_is_l3_capability": false,
+      "layer": "L3",
+      "missing_evidence": [
+        "planning_snapshot_not_recoverable",
+        "independent_jira_requirement_test_citations",
+        "missing_from_shopnova_corpus"
+      ],
+      "note": "Planning-time downstream impact scores requirements, Jira items, tests, API consumers, and cross-source evidence. L2 success is not L3 capability.",
+      "requirements": null,
+      "status": "blocked_missing_evidence",
+      "tests": null,
+      "work_items": null
+    },
+    "do_not_penalize_l2_for_missing_l3": true,
+    "l2_success_is_not_l3_capability": true,
+    "note": "L2 labels remain proposed pending owner review, so L2 is not scored as false positives or false negatives. L2 success would not be L3 capability."
+  },
+  "generated_at": "2026-12-26T15:00:00+02:00",
+  "graphify_decision": "DEFER",
+  "ground_truth_frozen": false,
+  "jira_claim_from_code_evidence_rejected": true,
+  "llm_rerun": false,
+  "next_comparative_benchmark_readiness": "NOT_READY. REVIEW_READY packets await independent human review. ShopNova hash drift, historical planning snapshots, API consumer traceability, and Ground Truth freeze remain owner decisions. Do not rerun the complete A-H2 matrix until those approvals exist.",
+  "review_readiness": {
+    "api_downstream_not_applicable": 52,
+    "change_impact_blocked_missing_evidence": 30,
+    "code_dependency_cases": 30,
+    "code_dependency_direct_relationships_confirmed": 27,
+    "code_dependency_direct_relationships_incomplete": 13,
+    "dual_reviewed": false,
+    "fabricated_reviewers": false,
+    "frozen": false,
+    "independent_reviewers_available": false,
+    "owner_decisions": [
+      "Reapprove or reject the ShopNova corpus hash drift.",
+      "Review code-dependency reference labels independently of Graphify and Kernector predictions.",
+      "Provide genuine historical planning snapshots for change-impact cases. Do not reconstruct snapshots from current tickets.",
+      "Dual-review API contract classifications and keep invalid OpenAPI specifications out of accuracy scoring.",
+      "Bind API consumer and test traceability, or keep downstream impact NOT_APPLICABLE.",
+      "Freeze Ground Truth only after dual review, hash reapproval, and owner approval. Do not freeze automatically."
+    ],
+    "prediction_cases_unchanged": true,
+    "review_status": "REVIEW_READY",
+    "split_ids_unchanged": true
+  },
+  "review_status": "REVIEW_READY",
+  "run_label": "t153u",
+  "valid_code_claim_survived_corrected_contract": true
+}

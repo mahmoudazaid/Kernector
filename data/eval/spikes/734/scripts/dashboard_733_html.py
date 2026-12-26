@@ -527,6 +527,11 @@ def _section_bodies(data: dict[str, Any]) -> dict[str, str]:
         + _render_value(data.get("graphify_native_investigation"))
         + "<h3>t143u current Graphify diagnostics</h3>"
         + _render_value(data.get("graphify_t143u_current"))
+        + "<h3>t153u current evidence-contract diagnostics</h3>"
+        + "<p>t153u diagnostics are separated from historical and t143u "
+        "file-retrieval measurements. L2 code-dependency success is not L3 "
+        "planning-time capability.</p>"
+        + _render_value(data.get("t153u_evidence_diagnostics"))
         + "<h3>Graphify truncation analysis</h3>"
         + _render_value(data.get("graphify_truncation_analysis")),
         "sec-graphify-rca": _render_value(data.get("graphify_rca")),
@@ -561,6 +566,8 @@ def _section_bodies(data: dict[str, Any]) -> dict[str, str]:
         "sec-cite": '<div data-dataset="shopnova">'
         + "<h3>Citation-grounding diagnostics</h3>"
         + _render_value(data.get("citation_grounding_diagnostics"))
+        + "<h3>t153u current evidence-contract diagnostics</h3>"
+        + _render_value(data.get("t153u_evidence_diagnostics"))
         + _render_value(data.get("citation_grounding_replay"))
         + _render_value(data.get("citation_grounding_prompt_only_a"))
         + _render_value(data.get("citation_grounding_catalog_a"))
@@ -584,6 +591,10 @@ def _section_bodies(data: dict[str, Any]) -> dict[str, str]:
         + _render_value(
             (data.get("graphify_t137u_validation") or {}).get("competitors")
         )
+        + "<h3>t143u targeted Graphify diagnostics</h3>"
+        + "<p>t143u file-retrieval diagnostics are historical relative to "
+        "t153u evidence-contract diagnostics.</p>"
+        + _render_value(data.get("graphify_t143u_current"))
         + _render_history(data),
         "sec-scenarios": '<div data-dataset="shopnova">'
         + _render_value(data.get("scenario_level_results"))

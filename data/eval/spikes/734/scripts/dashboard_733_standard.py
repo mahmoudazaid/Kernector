@@ -1141,7 +1141,10 @@ def enrich_dashboard(
         "recall": None,
         "f1": None,
         "changes_introduced": (
-            "t143u targeted Graphify, oasdiff, Ground Truth, and dashboard "
+            "t153u evaluation-only code-dependency evidence correction and "
+            "Ground Truth REVIEW_READY packets; LLM configurations were not rerun"
+            if str(summary.get("run_label") or "") == "t153u"
+            else "t143u targeted Graphify, oasdiff, Ground Truth, and dashboard "
             "improvements; LLM configurations were not rerun"
             if str(summary.get("run_label") or "") == "t143u"
             else "t137u post-merge DeepSeek OpenRouter rerun of Config A/B/C/E/H1/H2; "
@@ -1232,7 +1235,11 @@ def current_results_manifest(dashboard: dict[str, Any]) -> dict[str, Any]:
         "dataset_sha256": (dashboard.get("graphify_t143u_current") or {}).get(
             "dataset_sha256"
         ),
-        "configuration": "t143u targeted diagnostics; last-measured t137u LLM scores historical",
+        "configuration": (
+            "t153u evidence-contract diagnostics; t143u Graphify file-retrieval "
+            "scores remain labeled current for those measurements; last-measured "
+            "t137u LLM scores historical"
+        ),
         "tool_version": {
             "graphify": "0.9.130",
             "oasdiff": "tufin/oasdiff:v1.44.0",
@@ -1318,7 +1325,7 @@ def validate_report_consistency(
     if "Citation validity is not impact-detection accuracy" not in html:
         raise ValueError("dashboard must distinguish citation validity from impact detection")
     run_id = str((dashboard.get("header") or {}).get("run_id") or "")
-    if run_id.startswith("733-t143u-"):
+    if run_id.startswith("733-t143u-") or run_id.startswith("733-t153u-"):
         graphify_page = html[html.find('id="graphify"') : html.find('id="oasdiff"')]
         history_page = html[html.find('id="history"') : html.find('id="decision"')]
         if "t137u post-merge DeepSeek OpenRouter rerun" in graphify_page:

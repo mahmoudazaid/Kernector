@@ -810,6 +810,15 @@ def _t143u_summary() -> dict[str, Any]:
     return _rca_json("t143u_summary.json")
 
 
+def _t153u_summary() -> dict[str, Any]:
+    """Load the persisted t153u evidence-contract diagnostic summary.
+
+    Returns:
+        dict[str, Any]: Summary payload, or an empty dict when missing.
+    """
+    return _rca_json("t153u_summary.json")
+
+
 def _t137u_validation() -> dict[str, Any]:
     """Return compact post-merge t137u findings for the Graphify tab.
 
@@ -3444,6 +3453,7 @@ def build_artifacts() -> dict[str, Any]:
                 "t143u current oasdiff decision: IMPROVE. "
                 "t143u RAG decision: RETAIN. "
                 "t143u combined architecture: DEFER. "
+                "t153u evidence-contract diagnostics are current and evaluation-only. "
                 "GraphRAG approach remains INCONCLUSIVE. "
                 "Historical t137u combined architecture RETAIN is recorded only "
                 "in History."
@@ -3669,6 +3679,40 @@ def build_artifacts() -> dict[str, Any]:
             "ground-truth Precision. Validator must not be weakened to inflate scores."
         ),
     }
+    t153u = _t153u_summary()
+    dashboard["t153u_evidence_diagnostics"] = {
+        "run_label": t153u.get("run_label") or "t153u",
+        "generated_at": t153u.get("generated_at"),
+        "evaluation_mode": "TARGETED_DIAGNOSTIC",
+        "evidence_category": "DIAGNOSTIC",
+        "review_status": t153u.get("review_status"),
+        "ground_truth_frozen": t153u.get("ground_truth_frozen"),
+        "llm_rerun": t153u.get("llm_rerun"),
+        "a_h2_matrix_rerun": t153u.get("a_h2_matrix_rerun"),
+        "config_c_total_impacts": t153u.get("config_c_total_impacts"),
+        "config_c_mean_graphify_hits": t153u.get("config_c_mean_graphify_hits"),
+        "valid_code_claim_survived_corrected_contract": t153u.get(
+            "valid_code_claim_survived_corrected_contract"
+        ),
+        "jira_claim_from_code_evidence_rejected": t153u.get(
+            "jira_claim_from_code_evidence_rejected"
+        ),
+        "root_cause": _rca_json("t153u_config_c_root_cause.json"),
+        "citation_diagnostics": _rca_json("t153u_citation_diagnostics.json"),
+        "review_readiness": _rca_json("t153u_review_readiness.json"),
+        "evaluation_layers": t153u.get("evaluation_layers"),
+        "next_comparative_benchmark_readiness": t153u.get(
+            "next_comparative_benchmark_readiness"
+        ),
+        "note": (
+            "t153u current evidence-contract diagnostics are separate from "
+            "historical t143u Graphify file-retrieval measurements. Config C "
+            "zero impacts originate from the incompatible production "
+            "evidence/prediction contract. Valid code-dependency claims can "
+            "survive the evaluation-only contract. L2 success is not L3 "
+            "capability. Ground Truth remains unfrozen at REVIEW_READY."
+        ),
+    } if t153u else {}
     diagnosis = _rca_json("public_openapi_diagnosis.json")
     controlled = _rca_json("real_api_controlled_changes_summary.json")
     t143u_controlled = _rca_json("t143u_oasdiff_controlled_score.json")
@@ -4189,6 +4233,10 @@ def build_artifacts() -> dict[str, Any]:
     if t143u_summary.get("generated_at"):
         report_summary["generated_at"] = t143u_summary.get("generated_at")
         report_summary["run_label"] = t143u_summary.get("run_label") or "t143u"
+    t153u_summary = _t153u_summary()
+    if t153u_summary.get("generated_at"):
+        report_summary["generated_at"] = t153u_summary.get("generated_at")
+        report_summary["run_label"] = t153u_summary.get("run_label") or "t153u"
     enrich_dashboard(
         dashboard,
         commit_sha=commit,

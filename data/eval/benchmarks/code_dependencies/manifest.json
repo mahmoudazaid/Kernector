@@ -1,39 +1,32 @@
 {
-  "schema_version": "kernector.benchmarks.code_dependencies.v1",
-  "approval_status": "draft",
-  "dual_reviewed": false,
-  "frozen": false,
   "acceptance_grade": false,
+  "approval_status": "draft",
+  "benchmark_id": "kernector.benchmarks.code_dependencies.draft.v1",
   "dataset_id": "kernector.datasets.shopnova.v1",
-  "dataset_version": "v1",
   "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "dataset_version": "v1",
+  "dual_reviewed": false,
+  "files": {
+    "README.md": "ca3b8654a799b12432d032ddc4f76c24ba3ba7f68628ad64f1289fe9ae284fda",
+    "cases.json": "dfc691066dfe19af90804da45c4946e6953df14a196630b2f7dcc14cb2e225e4",
+    "ground_truth.json": "c1489c59fa1dd53616b921e984b22e2c0f038d0998cd6fe7e61eea9473f37ad5",
+    "review_worksheet.csv": "d064c0a7e99aa06bbbc88b2e093b768e2c4f909f11564723b91e68528734438a",
+    "rubric.json": "2e57a62d62ce75961133ef77639b799d9658ccc89c9f645fce6e6929a076b94f"
+  },
+  "frozen": false,
+  "note": "Draft review candidates only. Graphify retrieval scoring stays separate from end-to-end impact scoring. Shared retrieval comparisons must match equivalent file-path evidence entities and the same source access.",
+  "retrieval_scores_excluded": true,
+  "schema_version": "kernector.benchmarks.code_dependencies.v1",
   "source_branch": "feat/733-comparative-benchmark",
   "source_commit": "140a0d60621b969c24dc0f31837f3ee35b8be65d",
   "source_labels_path": "data/eval/spikes/734/deliverables/733/rca/graphify/graphify_standalone_after_score.json",
   "source_labels_sha256": "618095aaecc02cbc613188e1cde02c90ce988600d5093aaef8ce8370f7a26a84",
-  "retrieval_scores_excluded": true,
-  "note": "Draft review candidates only. Graphify retrieval scoring stays separate from end-to-end impact scoring. Shared retrieval comparisons must match equivalent file-path evidence entities and the same source access.",
-  "benchmark_id": "kernector.benchmarks.code_dependencies.draft.v1",
+  "source_roots": {
+    "erpnext": "local ERPNext app tree (not committed)",
+    "shopnova": "local ShopNova app tree (not committed)"
+  },
   "split": {
-    "policy": "First 15 ShopNova case IDs are tuning; remaining 15 are held-out.",
-    "labels_not_used_to_choose_split": true,
-    "tuning_case_ids": [
-      "SHN-187",
-      "SHN-533",
-      "SHN-337",
-      "SHN-738",
-      "SHN-508",
-      "SHN-1012",
-      "SHN-1013",
-      "SHN-1014",
-      "SHN-1023",
-      "SHN-1024",
-      "SHN-1025",
-      "SHN-1026",
-      "SHN-1027",
-      "SHN-1028",
-      "SHN-1030"
-    ],
+    "acceptance_grade": false,
     "held_out_case_ids": [
       "SHN-1031",
       "SHN-1032",
@@ -51,17 +44,24 @@
       "SHN-1052",
       "SHN-1056"
     ],
-    "acceptance_grade": false
-  },
-  "source_roots": {
-    "shopnova": "local ShopNova app tree (not committed)",
-    "erpnext": "local ERPNext app tree (not committed)"
-  },
-  "files": {
-    "README.md": "56be88152b5e478f4c356a54ae6a3de5eb1002c9770298c109f88d3cdf44e57a",
-    "cases.json": "dfc691066dfe19af90804da45c4946e6953df14a196630b2f7dcc14cb2e225e4",
-    "ground_truth.json": "64550f0ccbe52358352e8ca577c94483e8c0cddfd93a8e59cbb7582c251ecde8",
-    "review_worksheet.csv": "06e496b4c3e56a3bc62cf0ef4197b4a88cbfad738d4352eac588b879f4df6bd0",
-    "rubric.json": "2e57a62d62ce75961133ef77639b799d9658ccc89c9f645fce6e6929a076b94f"
+    "labels_not_used_to_choose_split": true,
+    "policy": "First 15 ShopNova case IDs are tuning; remaining 15 are held-out.",
+    "tuning_case_ids": [
+      "SHN-187",
+      "SHN-533",
+      "SHN-337",
+      "SHN-738",
+      "SHN-508",
+      "SHN-1012",
+      "SHN-1013",
+      "SHN-1014",
+      "SHN-1023",
+      "SHN-1024",
+      "SHN-1025",
+      "SHN-1026",
+      "SHN-1027",
+      "SHN-1028",
+      "SHN-1030"
+    ]
   }
 }

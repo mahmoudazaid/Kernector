@@ -1,10 +1,10 @@
-benchmark,case_id,split,review_status,eligible,missing_evidence,reviewer_a,reviewer_a_decision,reviewer_b,reviewer_b_decision,disagreement_notes,adjudicator,adjudication_decision
-rag.102_106,single-source-retrieve,,committed_suite,,,,,,,,,
-rag.102_106,cross-source-retrieve,,committed_suite,,,,,,,,,
-rag.102_106,irrelevant-ask,,committed_suite,,,,,,,,,
-rag.102_106,conflicting-ask,,committed_suite,,,,,,,,,
-rag.102_106,unknown-source-kind-ask,,committed_suite,,,,,,,,,
-rag.102_106,citation-provenance-ask,,committed_suite,,,,,,,,,
-rag.102_106,cross-source-ask,,committed_suite,,,,,,,,,
-rag.102_106,sd-password-reset-ask,,committed_suite,,,,,,,,,
-rag.102_106,pack-off-risk,,committed_suite,,,,,,,,,
+benchmark,case_id,split,review_status,eligible,missing_evidence,reviewer_a,reviewer_a_decision,reviewer_b,reviewer_b_decision,disagreement_notes,adjudicator,adjudication_decision,Review item,Evidence,Proposed label,Reviewer 1,Reviewer 2,Disagreement,Owner decision,Status
+rag.102_106,single-source-retrieve,,committed_suite,,,,,,,,,,single-source-retrieve,,committed_suite,,,,,committed_suite
+rag.102_106,cross-source-retrieve,,committed_suite,,,,,,,,,,cross-source-retrieve,,committed_suite,,,,,committed_suite
+rag.102_106,irrelevant-ask,,committed_suite,,,,,,,,,,irrelevant-ask,,committed_suite,,,,,committed_suite
+rag.102_106,conflicting-ask,,committed_suite,,,,,,,,,,conflicting-ask,,committed_suite,,,,,committed_suite
+rag.102_106,unknown-source-kind-ask,,committed_suite,,,,,,,,,,unknown-source-kind-ask,,committed_suite,,,,,committed_suite
+rag.102_106,citation-provenance-ask,,committed_suite,,,,,,,,,,citation-provenance-ask,,committed_suite,,,,,committed_suite
+rag.102_106,cross-source-ask,,committed_suite,,,,,,,,,,cross-source-ask,,committed_suite,,,,,committed_suite
+rag.102_106,sd-password-reset-ask,,committed_suite,,,,,,,,,,sd-password-reset-ask,,committed_suite,,,,,committed_suite
+rag.102_106,pack-off-risk,,committed_suite,,,,,,,,,,pack-off-risk,,committed_suite,,,,,committed_suite

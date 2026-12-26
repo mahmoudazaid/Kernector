@@ -22,3 +22,5 @@ Negative cases `SHN-1030`, `SHN-1031`, and `SHN-1056` are `NOT_APPLICABLE`.
 Cross-component cases are `SHN-187`, `SHN-533`, and `SHN-337`.
 
 This directory is not a completed benchmark. Ground truth remains unfrozen pending owner review.
+
+t153u review packets are REVIEW_READY. Independent human reviewers are unavailable. Ground truth remains unfrozen.

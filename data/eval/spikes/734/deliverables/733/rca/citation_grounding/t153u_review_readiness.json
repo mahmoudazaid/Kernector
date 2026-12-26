@@ -1,0 +1,22 @@
+{
+  "api_downstream_not_applicable": 52,
+  "change_impact_blocked_missing_evidence": 30,
+  "code_dependency_cases": 30,
+  "code_dependency_direct_relationships_confirmed": 27,
+  "code_dependency_direct_relationships_incomplete": 13,
+  "dual_reviewed": false,
+  "fabricated_reviewers": false,
+  "frozen": false,
+  "independent_reviewers_available": false,
+  "owner_decisions": [
+    "Reapprove or reject the ShopNova corpus hash drift.",
+    "Review code-dependency reference labels independently of Graphify and Kernector predictions.",
+    "Provide genuine historical planning snapshots for change-impact cases. Do not reconstruct snapshots from current tickets.",
+    "Dual-review API contract classifications and keep invalid OpenAPI specifications out of accuracy scoring.",
+    "Bind API consumer and test traceability, or keep downstream impact NOT_APPLICABLE.",
+    "Freeze Ground Truth only after dual review, hash reapproval, and owner approval. Do not freeze automatically."
+  ],
+  "prediction_cases_unchanged": true,
+  "review_status": "REVIEW_READY",
+  "split_ids_unchanged": true
+}

@@ -1,0 +1,18 @@
+{
+  "classes": {
+    "evidence_after_cutoff": "Evidence revision is after the cutoff.",
+    "invalid_citation_identifier": "Citation identifier does not resolve.",
+    "legitimate_abstention": "Config C abstains on L3 Jira/requirement/test dimensions when independent citations are absent.",
+    "missing_cross_source_relationship": "Cross-source claims require verified relationships across sources.",
+    "missing_evidence": "Confirmed claims require evidence_refs.",
+    "missing_source_provenance": "Source file is not independently readable.",
+    "self_citation": "Sole self-citation is rejected.",
+    "unauthorized_source_reference": "Workspace, project, or caller authorization failed.",
+    "unsupported_evidence_type": "Production contract cannot accept code_dependency impacts.",
+    "unsupported_impact_claim": "Citation does not support the claimed kind or target. Code evidence cannot independently validate Jira or test claims.",
+    "unverified_relationship": "Graphify-reported relationships remain candidates until source confirmation."
+  },
+  "do_not_accept_every_rejected_citation": true,
+  "generated_at": "2026-12-26T15:00:00+02:00",
+  "run_label": "t153u"
+}

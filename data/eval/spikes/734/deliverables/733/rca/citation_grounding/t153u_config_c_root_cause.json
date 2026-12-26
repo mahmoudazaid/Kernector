@@ -1,0 +1,38 @@
+{
+  "config_c_zero_impact_origin": "incompatible_evidence_and_prediction_contract",
+  "generated_at": "2026-12-26T15:00:00+02:00",
+  "graphify_retrieval_empty": false,
+  "legitimate_l3_abstention_remains": true,
+  "not_graphify_zero_hits": true,
+  "path": [
+    "Graphify retrieval succeeds",
+    "merge_graphify_citation_evidence indexes IDs with empty supports",
+    "citation catalog cannot support Jira, requirement, or test claims",
+    "Config C prompt instructs abstention when no catalog entry supports those kinds",
+    "LLM emits empty impacts and legitimate CORE_DIMENSIONS abstention",
+    "validate_prediction rejects unknown kinds including code_dependency",
+    "empty impacts yield citations_valid None and claim totals 0"
+  ],
+  "primary_cause": "Production ALLOWED_IMPACT_KINDS cannot express code-dependency claims. Graphify identifiers are indexed with empty supports_kinds and cannot support Jira, requirement, or test claims. Config C therefore abstains on CORE_DIMENSIONS despite Graphify hits.",
+  "replay": {
+    "a_h2_matrix_rerun": false,
+    "case_count": 30,
+    "claim_citation_total": 0,
+    "config_c_shn187": {
+      "graphify_hit_count": 127,
+      "impact_count": 0,
+      "outcome": "legitimate_abstention",
+      "rag_fallback_used": false
+    },
+    "config_h2_rag_fallback_used_cases": 0,
+    "config_h2_total_impacts": 0,
+    "legitimate_abstention_cases": 30,
+    "llm_rerun": false,
+    "mean_graphify_hits": 161.0,
+    "rag_fallback_used_cases": 0,
+    "residual_rag_cases": 0,
+    "source_run": "t137u",
+    "total_impacts": 0
+  },
+  "run_label": "t153u"
+}

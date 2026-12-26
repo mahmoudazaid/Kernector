@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from contracts.cases import ALLOWED_IMPACT_KINDS
+from poc.relationship_registry import canonicalize_relationship, relationship_supported
 
 EVAL_CODE_DEPENDENCY_KIND = "code_dependency"
 _REQUIRED_FIELDS = (
@@ -25,6 +26,25 @@ _REQUIRED_FIELDS = (
     "graph_path",
     "provenance",
     "supporting_references",
+)
+_EVAL_CONTRACT_FIELDS = (
+    "repository",
+    "revision",
+    "source_file",
+    "target_file",
+    "source_symbol",
+    "target_symbol",
+    "relationship",
+    "source_line_start",
+    "source_line_end",
+    "target_line_start",
+    "target_line_end",
+    "evidence_reference",
+    "provenance",
+    "evidence_cutoff",
+    "extraction_method",
+    "workspace_id",
+    "project_id",
 )
 
 
@@ -49,6 +69,16 @@ class CodeDependencyEvidence:
         target_symbol (str): Relationship target symbol.
         graph_path (str): Indexed graph artifact path or identifier.
         supporting_references (tuple[str, ...]): Additional supporting references.
+        source_line_start (int | None): Inclusive source start line.
+        source_line_end (int | None): Inclusive source end line.
+        target_line_start (int | None): Inclusive target start line.
+        target_line_end (int | None): Inclusive target end line.
+        evidence_reference (str): Canonical evidence identifier.
+        evidence_cutoff (str): Evaluation cutoff timestamp or recorded absence.
+        extraction_method (str): How the relationship was extracted.
+        workspace_id (str): Authorized workspace identifier.
+        project_id (str): Authorized project identifier.
+        verification_status (str): ``unverified`` until source confirmation.
     """
 
     repository: str
@@ -67,6 +97,16 @@ class CodeDependencyEvidence:
     target_symbol: str = ""
     graph_path: str = ""
     supporting_references: tuple[str, ...] = ()
+    source_line_start: int | None = None
+    source_line_end: int | None = None
+    target_line_start: int | None = None
+    target_line_end: int | None = None
+    evidence_reference: str = ""
+    evidence_cutoff: str = ""
+    extraction_method: str = ""
+    workspace_id: str = ""
+    project_id: str = ""
+    verification_status: str = "unverified"
 
     def as_record(self) -> dict[str, Any]:
         """Return a JSON-serializable evidence record."""
@@ -84,6 +124,13 @@ class CodeDependencyEvidence:
             payload["source_symbol"] = self.symbol
         if not payload.get("target_symbol"):
             payload["target_symbol"] = self.symbol or Path(self.file).name
+        if not payload.get("evidence_reference"):
+            payload["evidence_reference"] = (
+                f"{payload['source_file']}:{payload.get('source_symbol') or self.symbol}"
+            )
+        if not payload.get("extraction_method"):
+            payload["extraction_method"] = self.provenance or "graphify"
+        payload["canonical_relationship"] = canonicalize_relationship(self.relationship)
         return payload
 
 
@@ -129,6 +176,16 @@ def graphify_hit_to_code_dependency(
     target_symbol: str = "",
     graph_path: str = "",
     supporting_references: tuple[str, ...] | list[str] | None = None,
+    source_line_start: int | None = None,
+    source_line_end: int | None = None,
+    target_line_start: int | None = None,
+    target_line_end: int | None = None,
+    evidence_reference: str = "",
+    evidence_cutoff: str = "",
+    extraction_method: str = "",
+    workspace_id: str = "",
+    project_id: str = "",
+    verification_status: str = "unverified",
 ) -> CodeDependencyEvidence:
     """Build evaluation evidence from a Graphify or extractor hit.
 
@@ -147,6 +204,16 @@ def graphify_hit_to_code_dependency(
         target_symbol (str): Relationship target symbol.
         graph_path (str): Graph artifact path used for retrieval.
         supporting_references (tuple[str, ...] | list[str] | None): Extra references.
+        source_line_start (int | None): Inclusive source start line.
+        source_line_end (int | None): Inclusive source end line.
+        target_line_start (int | None): Inclusive target start line.
+        target_line_end (int | None): Inclusive target end line.
+        evidence_reference (str): Canonical evidence identifier.
+        evidence_cutoff (str): Evaluation cutoff timestamp or recorded absence.
+        extraction_method (str): Extraction method name.
+        workspace_id (str): Authorized workspace identifier.
+        project_id (str): Authorized project identifier.
+        verification_status (str): Source-verification status.
 
     Returns:
         CodeDependencyEvidence: Typed evaluation record.
@@ -181,7 +248,35 @@ def graphify_hit_to_code_dependency(
         target_symbol=resolved_target_symbol,
         graph_path=graph_path,
         supporting_references=refs,
+        source_line_start=source_line_start,
+        source_line_end=source_line_end if source_line_end is not None else source_line_start,
+        target_line_start=target_line_start,
+        target_line_end=target_line_end if target_line_end is not None else target_line_start,
+        evidence_reference=evidence_reference,
+        evidence_cutoff=evidence_cutoff,
+        extraction_method=extraction_method or provenance,
+        workspace_id=workspace_id,
+        project_id=project_id,
+        verification_status=verification_status,
     )
+
+
+def _optional_int(value: Any) -> int | None:
+    """Parse an optional integer line number.
+
+    Args:
+        value (Any): Candidate line number.
+
+    Returns:
+        int | None: Parsed integer, or None when missing or invalid.
+    """
+    if value is None or value == "":
+        return None
+    text = str(value).strip().lstrip("L")
+    try:
+        return int(text)
+    except (TypeError, ValueError):
+        return None
 
 
 def records_from_hits(
@@ -229,6 +324,16 @@ def records_from_hits(
             supporting_references=(
                 tuple(str(item) for item in extra_refs) if extra_refs else None
             ),
+            source_line_start=_optional_int(hit.get("source_line_start") or hit.get("source_line")),
+            source_line_end=_optional_int(hit.get("source_line_end") or hit.get("source_line")),
+            target_line_start=_optional_int(hit.get("target_line_start") or hit.get("target_line")),
+            target_line_end=_optional_int(hit.get("target_line_end") or hit.get("target_line")),
+            evidence_reference=str(hit.get("evidence_id") or hit.get("evidence_reference") or ""),
+            evidence_cutoff=str(hit.get("evidence_cutoff") or ""),
+            extraction_method=str(hit.get("extraction_method") or hit.get("command") or "graphify"),
+            workspace_id=str(hit.get("workspace_id") or ""),
+            project_id=str(hit.get("project_id") or ""),
+            verification_status=str(hit.get("verification_status") or "unverified"),
         )
         records.append(evidence.as_record())
     return records
@@ -272,6 +377,38 @@ def validate_code_dependency_evidence(record: dict[str, Any]) -> dict[str, Any]:
     else:
         if source_file:
             errors.append("source_file must be a file path, not a Jira identifier")
+    return {"ok": not errors, "errors": errors, "kind": kind}
+
+
+def validate_eval_code_dependency_contract(record: dict[str, Any]) -> dict[str, Any]:
+    """Validate the t153u evaluation-only code-dependency contract.
+
+    Args:
+        record (dict[str, Any]): Candidate evidence record.
+
+    Returns:
+        dict[str, Any]: ``ok`` flag and validation errors.
+    """
+    errors: list[str] = []
+    kind = str(record.get("kind") or "")
+    if kind != EVAL_CODE_DEPENDENCY_KIND:
+        errors.append("kind must be code_dependency")
+    if kind in ALLOWED_IMPACT_KINDS:
+        errors.append("code_dependency must remain outside production impact kinds")
+    for field in _EVAL_CONTRACT_FIELDS:
+        value = record.get(field)
+        if value is None or (isinstance(value, str) and not str(value).strip()):
+            errors.append(f"{field} missing")
+    relationship = str(record.get("relationship") or "")
+    if relationship and not relationship_supported(relationship):
+        errors.append("unsupported relationship type")
+    try:
+        start = int(record.get("source_line_start"))
+        end = int(record.get("source_line_end"))
+        if start < 1 or end < start:
+            errors.append("source line range is invalid")
+    except (TypeError, ValueError):
+        errors.append("source line range is invalid")
     return {"ok": not errors, "errors": errors, "kind": kind}
 
 
