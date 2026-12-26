@@ -512,34 +512,34 @@ def _section_bodies(data: dict[str, Any]) -> dict[str, str]:
         "sec-datasets": _render_value(data.get("dataset_specific_comparisons"))
         + _render_datasets(data),
         "sec-graphify-standalone": _render_value(data.get("graphify_standalone_evaluation"))
-        + "<h3>Graphify variant comparison</h3>"
+        + "<h3>Historical Graphify variant comparison</h3>"
         + _render_value(data.get("graphify_variant_comparison"))
-        + "<h3>Graphify versus deterministic dependency extraction</h3>"
+        + "<h3>Historical Graphify versus deterministic dependency extraction</h3>"
         + _render_value(data.get("graphify_versus_deterministic"))
         + _render_graphify_experiments(data),
         "sec-graphify": "<h3>Graphify incremental value</h3>"
         + _render_value(data.get("graphify_incremental_value"))
-        + "<h3>Official Graphify versus Kernector usage</h3>"
+        + "<h3>Historical Official Graphify versus Kernector usage</h3>"
+        + "<p>Historical t76u capability investigation. Current t143u Graphify "
+        "file-retrieval scores are in the current diagnostics section.</p>"
         + _render_value(data.get("graphify_capability_comparison"))
-        + "<h3>Native workflow investigation</h3>"
+        + "<h3>Historical native workflow investigation</h3>"
         + _render_value(data.get("graphify_native_investigation"))
-        + "<h3>t81u remaining Graphify validation</h3>"
-        + _render_value(data.get("graphify_t81u_validation"))
-        + "<h3>t103u DeepSeek OpenRouter rerun</h3>"
-        + _render_value(data.get("graphify_t103u_validation"))
-        + "<h3>t137u post-merge DeepSeek OpenRouter rerun</h3>"
-        + _render_value(data.get("graphify_t137u_validation"))
+        + "<h3>t143u current Graphify diagnostics</h3>"
+        + _render_value(data.get("graphify_t143u_current"))
         + "<h3>Graphify truncation analysis</h3>"
         + _render_value(data.get("graphify_truncation_analysis")),
         "sec-graphify-rca": _render_value(data.get("graphify_rca")),
         "sec-oasdiff-standalone": '<div data-dataset="public_openapi">'
         + _render_value(data.get("oasdiff_standalone_evaluation"))
-        + "<h3>D/E/H1/H2 comparison</h3>"
+        + "<h3>Historical D/E/H1/H2 comparison</h3>"
+        + "<p>Historical 2-case hybrid runtime probes. These are not current "
+        "30-case LLM runs.</p>"
         + _render_value(data.get("deh_comparison"))
-        + "<h3>Native oasdiff versus Kernector integration</h3>"
+        + "<h3>Historical native oasdiff versus Kernector integration</h3>"
         + _render_value(data.get("oasdiff_variant_comparison"))
-        + "<h3>t137u independent oasdiff diagnostics</h3>"
-        + _render_value(data.get("t137u_oasdiff_diagnostics"))
+        + "<h3>t143u current oasdiff evaluation overlay</h3>"
+        + _render_value(data.get("t143u_oasdiff_current"))
         + "</div>",
         "sec-openapi": '<div data-dataset="public_openapi">'
         + _render_value(data.get("openapi_normalization"))
@@ -572,6 +572,18 @@ def _section_bodies(data: dict[str, Any]) -> dict[str, str]:
         "sec-history": _render_value(data.get("historical_regression"))
         + "<h3>Previous versus current results</h3>"
         + _render_value(data.get("previous_versus_current"))
+        + "<h3>t81u remaining Graphify validation</h3>"
+        + _render_value(data.get("graphify_t81u_validation"))
+        + "<h3>t103u DeepSeek OpenRouter rerun</h3>"
+        + _render_value(data.get("graphify_t103u_validation"))
+        + "<h3>t137u post-merge DeepSeek OpenRouter rerun</h3>"
+        + _render_value(data.get("graphify_t137u_validation"))
+        + "<h3>t137u independent oasdiff diagnostics</h3>"
+        + _render_value(data.get("t137u_oasdiff_diagnostics"))
+        + "<h3>t137u competitor execution status</h3>"
+        + _render_value(
+            (data.get("graphify_t137u_validation") or {}).get("competitors")
+        )
         + _render_history(data),
         "sec-scenarios": '<div data-dataset="shopnova">'
         + _render_value(data.get("scenario_level_results"))
@@ -592,9 +604,17 @@ def _section_bodies(data: dict[str, Any]) -> dict[str, str]:
         "sec-heatmap": "<h3>Competitor capability heatmap</h3>"
         + "<h3>Full feature matrix</h3>"
         + _render_heatmap(data)
-        + "<h3>t137u competitor execution status</h3>"
+        + "<h3>Competitor runtime probes</h3>"
         + _render_value(
-            (data.get("graphify_t137u_validation") or {}).get("competitors")
+            {
+                "accuracy_status": "not_executed",
+                "F6": "limited measured runtime probe; not a competitive accuracy score",
+                "F13": "limited measured runtime probe; not a competitive accuracy score",
+                "attempted_successful_failed_blocked": (
+                    "Recorded separately from accuracy. Historical t137u "
+                    "competitor execution status is on the History tab."
+                ),
+            }
         )
         + "<h3>Cross-source impact detection</h3>"
         + _render_value(data.get("cross_source_impact"))

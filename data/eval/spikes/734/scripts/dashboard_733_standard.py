@@ -1141,7 +1141,10 @@ def enrich_dashboard(
         "recall": None,
         "f1": None,
         "changes_introduced": (
-            "t137u post-merge DeepSeek OpenRouter rerun of Config A/B/C/E/H1/H2; "
+            "t143u targeted Graphify, oasdiff, Ground Truth, and dashboard "
+            "improvements; LLM configurations were not rerun"
+            if str(summary.get("run_label") or "") == "t143u"
+            else "t137u post-merge DeepSeek OpenRouter rerun of Config A/B/C/E/H1/H2; "
             "native Graphify official Ollama backend qwen2.5-coder:7b; "
             "DeepSeek-via-OpenRouter reported as NOT_SUPPORTED"
             if str(summary.get("run_label") or "") == "t137u"
@@ -1225,6 +1228,28 @@ def current_results_manifest(dashboard: dict[str, Any]) -> dict[str, Any]:
             "acceptance_eligible_cases"
         ),
         "best_impact_detection_f1": None,
+        "dataset_version": "shopnova.v1",
+        "dataset_sha256": (dashboard.get("graphify_t143u_current") or {}).get(
+            "dataset_sha256"
+        ),
+        "configuration": "t143u targeted diagnostics; last-measured t137u LLM scores historical",
+        "tool_version": {
+            "graphify": "0.9.130",
+            "oasdiff": "tufin/oasdiff:v1.44.0",
+        },
+        "evaluation_mode": "TARGETED_DIAGNOSTIC",
+        "sample_size": {
+            "graphify_held_out": 15,
+            "oasdiff_controlled_executed": 28,
+            "llm_configurations": "not rerun",
+        },
+        "evidence_category": [
+            "DIAGNOSTIC",
+            "REAL_API_CONTROLLED_CHANGES",
+            "BLOCKED",
+            "NOT_APPLICABLE",
+        ],
+        "ground_truth_approval_status": "draft",
     }
 
 
@@ -1292,3 +1317,40 @@ def validate_report_consistency(
         raise ValueError("impact-detection F1 must stay null without acceptance evidence")
     if "Citation validity is not impact-detection accuracy" not in html:
         raise ValueError("dashboard must distinguish citation validity from impact detection")
+    run_id = str((dashboard.get("header") or {}).get("run_id") or "")
+    if run_id.startswith("733-t143u-"):
+        graphify_page = html[html.find('id="graphify"') : html.find('id="oasdiff"')]
+        history_page = html[html.find('id="history"') : html.find('id="decision"')]
+        if "t137u post-merge DeepSeek OpenRouter rerun" in graphify_page:
+            raise ValueError("historical t137u Graphify results must not appear as current")
+        if "t137u post-merge DeepSeek OpenRouter rerun" not in history_page:
+            raise ValueError("historical t137u Graphify results must appear on History")
+        if "t143u current Graphify diagnostics" not in graphify_page:
+            raise ValueError("current Graphify section must use t143u artifacts")
+        if "O3 eval.compat.v2 classifies public 5/5 and controlled 28/28" in html:
+            raise ValueError("historical O3 28/28 must not be presented as current")
+        complexity = str(dashboard.get("architectural_complexity") or "")
+        if "t143u combined architecture: DEFER" not in complexity:
+            raise ValueError("current combined architecture must be DEFER")
+        if "t137u combined architecture: RETAIN" in complexity:
+            raise ValueError("historical t137u RETAIN must not be the current combined decision")
+        if "Graphify file-retrieval F1 is not Change Impact F1" not in html:
+            raise ValueError("dashboard must distinguish Graphify retrieval F1 from Change Impact F1")
+        if (dashboard.get("kpis") or {}).get("best_impact_detection_f1") is not None:
+            raise ValueError("acceptance impact F1 must stay null")
+        oasdiff_page = html[html.find('id="oasdiff"') : html.find('id="competitors"')]
+        if "evaluation-side exact=28" not in oasdiff_page and "28/28" not in oasdiff_page:
+            raise ValueError("current oasdiff evaluation exact must be 28/28")
+        if "production ADR 0021 exact=24" not in oasdiff_page and "24/28" not in oasdiff_page:
+            raise ValueError("production ADR 0021 exact must remain 24/28")
+        if "Valid historical pairs for accuracy are 1/5" not in oasdiff_page:
+            raise ValueError("valid historical pairs must be reported as 1/5")
+        if "CLI execution of 5/5 public pairs is not accuracy scoring" not in oasdiff_page:
+            raise ValueError("5/5 CLI execution must not be presented as accuracy")
+        if "Historical F1 is undefined because no valid positive label exists" not in html:
+            raise ValueError("historical F1 must stay undefined")
+        if "Historical 2-case hybrid runtime probes" not in oasdiff_page:
+            raise ValueError("2-case hybrid results must be labeled historical")
+        history_page = html[html.find('id="history"') : html.find('id="decision"')]
+        if "26/28" not in history_page or "90.91%" not in history_page:
+            raise ValueError("historical t137u binary metrics must remain on History")

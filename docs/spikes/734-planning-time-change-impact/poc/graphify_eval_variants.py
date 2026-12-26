@@ -1,10 +1,12 @@
-"""Evaluation-only Graphify retrieval variants G1–G5.
+"""Evaluation-only Graphify retrieval variants G1–G5, G7, and G8.
 
 G1 is the current Graphify baseline. G2 queries ShopNova only as a diagnostic.
 G3 queries ShopNova first and expands secondary graphs when project evidence
 or query tokens justify it. G4 adds registration recovery of registered files.
-G5 combines G3 and G4. ERPNext and Frappe are never permanently excluded.
-This module does not implement the production Graphify adapter tracked as #731.
+G5 combines G3 and G4. G7 applies entity-aware reranking and a file budget to
+G5. G8 merges G7 with evaluation-only framework enrichment. ERPNext and Frappe
+are never permanently excluded. This module does not implement the production
+Graphify adapter tracked as #731.
 """
 
 from __future__ import annotations
@@ -24,6 +26,8 @@ from poc.graphify_cli import (
     _source_matches_registration,
     retrieve_graphify_evidence,
 )
+from poc.graphify_framework_enrichment import merge_enriched_retrieval
+from poc.improved_integrated_retrieval import improve_retrieval
 
 _TOKEN = re.compile(r"[A-Za-z0-9_]{3,}")
 _JS_FRAMEWORK = re.compile(r"\bfrappe\.(?:call|ui|db|require)|(?:from|import)\s+['\"]frappe")
@@ -345,22 +349,26 @@ def retrieve_variant(
     graphify_bin: Path,
     budget: int = 1200,
     depth: int = 2,
+    framework_index: dict[str, object] | None = None,
+    file_budget: int = 24,
 ) -> tuple[GraphifyRetrieval, dict[str, object]]:
     """Run one evaluation Graphify variant.
 
     Args:
-        variant (str): ``G1``, ``G2``, ``G3``, ``G4``, or ``G5``.
+        variant (str): ``G1``, ``G2``, ``G3``, ``G4``, ``G5``, ``G7``, or ``G8``.
         query (str): Graphify query.
         graphs (GraphSet): Available source graphs.
         graphify_bin (Path): Graphify executable.
         budget (int): CLI token budget.
         depth (int): Traversal depth.
+        framework_index (dict[str, object] | None): Enrichment index for G8.
+        file_budget (int): Unique-file cap for G7 and G8.
 
     Returns:
         tuple[GraphifyRetrieval, dict[str, object]]: Retrieval and expansion metadata.
 
     Raises:
-        ValueError: Unknown variant.
+        ValueError: Unknown variant, or G8 without a framework index.
     """
     meta: dict[str, object] = {"variant": variant, "expanded": []}
     if variant == "G1":
@@ -437,5 +445,31 @@ def retrieve_variant(
         retrieval = recover_registered_files(retrieval, query=query, graph_paths=graphs.all_graphs())
         meta["expanded"] = ["shopnova", "erpnext", "frappe"]
         meta["registration_file_recovery"] = True
+        return retrieval, meta
+    if variant in {"G7", "G8"}:
+        base, base_meta = retrieve_variant(
+            variant="G5",
+            query=query,
+            graphs=graphs,
+            graphify_bin=graphify_bin,
+            budget=budget,
+            depth=depth,
+        )
+        retrieval = improve_retrieval(base, query=query, file_budget=file_budget)
+        meta.update(base_meta)
+        meta["variant"] = variant
+        meta["improved_integrated"] = True
+        meta["file_budget"] = file_budget
+        if variant == "G8":
+            if not framework_index:
+                raise ValueError("G8 requires a framework enrichment index")
+            retrieval = merge_enriched_retrieval(
+                retrieval,
+                query=query,
+                index=framework_index,
+                file_budget=file_budget,
+            )
+            meta["framework_enriched"] = True
+            meta["official_native_graphify"] = False
         return retrieval, meta
     raise ValueError(f"unknown Graphify variant: {variant}")

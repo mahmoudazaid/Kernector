@@ -27,6 +27,7 @@ if str(SPIKE) not in sys.path:
     sys.path.insert(0, str(SPIKE))
 from contracts.competitor_matrix import COMPETITOR_CAPABILITY_KEYS  # noqa: E402
 from dashboard_733_standard import (  # noqa: E402
+    compact_run_id,
     current_results_manifest,
     enrich_dashboard,
     file_sha256,
@@ -574,8 +575,36 @@ def _t61u_architecture_matrix() -> dict[str, Any]:
     g1 = _t61u_variant_row("g1")
     g3 = _t61u_variant_row("g3")
     g6 = _t61u_variant_row("g6")
+    t143u = _t143u_summary() or {}
+    scores = t143u.get("graphify_held_out_scores") or {}
+    native = scores.get("native_graphify") or {}
+    g7 = scores.get("improved_g7") or {}
+    lexical = scores.get("native_kernector_lexical") or {}
+    graphify_benefits = (
+        f"G1 held-out retrieval P {_pct(g1.get('held_out_retrieval_precision'))} "
+        f"R {_pct(g1.get('held_out_retrieval_recall'))} "
+        f"F1 {_pct(g1.get('held_out_retrieval_f1'))}. "
+        f"G3 held-out selected F1 {_pct(g3.get('held_out_selected_f1'))} is "
+        "the best non-diagnostic Graphify selected-evidence score. "
+        f"Cross-repository recall is {_pct(g3.get('cross_repository_recall'))} "
+        "except G2."
+    )
+    if t143u:
+        graphify_benefits = (
+            "t143u current held-out file-retrieval: "
+            f"native Graphify F1={_na(native.get('f1'))}; "
+            f"improved G7 F1={_na(g7.get('f1'))}; "
+            f"native Kernector lexical F1={_na(lexical.get('f1'))}. "
+            "Graphify file-retrieval F1 is not Change Impact F1. "
+            "Historical t61u comparison: " + graphify_benefits
+        )
     return {
         "acceptance_status": "INCONCLUSIVE",
+        "combined_architecture_decision": (
+            t143u.get("combined_architecture_decision") or "DEFER"
+            if t143u
+            else "INCONCLUSIVE"
+        ),
         "minimum_architecture": (
             "Retain existing RAG (Config A). Keep oasdiff evaluation-only until "
             "owner-approved ADR 0021 amendment and valid revision pairs exist. "
@@ -584,42 +613,39 @@ def _t61u_architecture_matrix() -> dict[str, Any]:
         "graphify": {
             "decision": "DEFER",
             "historical_dashboard_marker": "Architecture decision: IMPROVE.",
-            "measured_benefits": (
-                f"G1 held-out retrieval P {_pct(g1.get('held_out_retrieval_precision'))} "
-                f"R {_pct(g1.get('held_out_retrieval_recall'))} "
-                f"F1 {_pct(g1.get('held_out_retrieval_f1'))}. "
-                f"G3 held-out selected F1 {_pct(g3.get('held_out_selected_f1'))} is "
-                "the best non-diagnostic Graphify selected-evidence score. "
-                f"Cross-repository recall is {_pct(g3.get('cross_repository_recall'))} "
-                "except G2."
-            ),
-        "limitations": (
-            f"Held-out G1 retrieval precision remains "
-            f"{_pct(g1.get('held_out_retrieval_precision'))}. Graphify-primary "
-            "exploratory impacts remain 0. "
-            + (
-                "t137u post-merge DeepSeek Config C produced 0 impacts on "
-                "30/30 cases without silent RAG fallback. Native Graphify "
-                "DeepSeek via OpenRouter is NOT_SUPPORTED. Official native "
-                "Graphify backend is Ollama qwen2.5-coder:7b."
-                if _t137u_summary()
-                else (
-                    "t103u DeepSeek Config C produced 0 impacts on 30/30 cases "
-                    "without silent RAG fallback. Native Graphify DeepSeek via "
-                    "OpenRouter is NOT_SUPPORTED."
-                    if _t103u_summary()
+            "measured_benefits": graphify_benefits,
+            "limitations": (
+                (
+                    "Historical t61u/t137u Graphify limitations follow. "
+                    if t143u
+                    else ""
+                )
+                + f"Held-out G1 retrieval precision remains "
+                f"{_pct(g1.get('held_out_retrieval_precision'))}. Graphify-primary "
+                "exploratory impacts remain 0. "
+                + (
+                    "t137u post-merge DeepSeek Config C produced 0 impacts on "
+                    "30/30 cases without silent RAG fallback. Native Graphify "
+                    "DeepSeek via OpenRouter is NOT_SUPPORTED. Official native "
+                    "Graphify backend is Ollama qwen2.5-coder:7b."
+                    if _t137u_summary()
                     else (
-                        "t81u A/B/C/H1/H2 LLM reruns are blocked because OpenRouter "
-                        "chat for the frozen model returned HTTP 403 Terms of Service."
-                        if _t81u_summary()
+                        "t103u DeepSeek Config C produced 0 impacts on 30/30 cases "
+                        "without silent RAG fallback. Native Graphify DeepSeek via "
+                        "OpenRouter is NOT_SUPPORTED."
+                        if _t103u_summary()
                         else (
-                            "Downstream Graphify value on A/B/C/H1/H2 was not rerun "
-                            "because OPENROUTER_API_KEY is unset."
+                            "t81u A/B/C/H1/H2 LLM reruns are blocked because OpenRouter "
+                            "chat for the frozen model returned HTTP 403 Terms of Service."
+                            if _t81u_summary()
+                            else (
+                                "Downstream Graphify value on A/B/C/H1/H2 was not rerun "
+                                "because OPENROUTER_API_KEY is unset."
+                            )
                         )
                     )
                 )
-            )
-        ),
+            ),
             "simpler_alternative": (
                 f"G6 held-out selected F1 {_pct(g6.get('held_out_selected_f1'))} is "
                 f"below G3 {_pct(g3.get('held_out_selected_f1'))}, so deterministic "
@@ -648,9 +674,10 @@ def _t61u_architecture_matrix() -> dict[str, Any]:
             "decision": "IMPROVE",
             "historical_dashboard_marker": "Architecture decision: REASSESS.",
             "measured_benefits": (
-                "O3 eval.compat.v2 classifies public 5/5 and controlled 28/28 "
-                "on frozen expected labels. Native oasdiff CLI still executes "
-                "when YAML is converted without the product fail-closed normalizer."
+                "Current evaluation-side overlay is recorded on the t143u "
+                "controlled-mutation rescore. Historical t61u O3 28/28 and "
+                "invalid-inclusive public 5/5 stay in History only. Production "
+                "ADR 0021 mapping remains unchanged."
             ),
             "limitations": (
                 "Product ingest remains 1/5 public pairs because seven "
@@ -710,9 +737,11 @@ def _t61u_previous_versus_current() -> str:
         f"Current best non-diagnostic Graphify G3 P={_pct(g3.get('retrieval_precision'))} "
         f"R={_pct(g3.get('retrieval_recall'))} F1={_pct(g3.get('retrieval_f1'))} "
         f"selected F1={_pct(g3.get('selected_f1'))} mean_hits={g3.get('mean_hit_count')}. "
-        "Previous oasdiff controlled classification 24/28. "
-        f"Current O2 controlled accuracy={o2.get('accuracy')} unknown_rate="
-        f"{o2.get('unknown_rate')}. Current O3 eval.compat.v2 controlled "
+        "Historical t137u exact oasdiff classification was 24/28. "
+        "Historical t137u binary breaking-change accuracy was 26/28. "
+        "Historical t137u binary breaking-change F1 was 90.91%. "
+        f"Historical t61u O2 controlled accuracy={o2.get('accuracy')} unknown_rate="
+        f"{o2.get('unknown_rate')}. Historical t61u O3 eval.compat.v2 controlled "
         f"accuracy={o3.get('accuracy')} unknown_rate={o3.get('unknown_rate')}. "
         "Config A citation validity 98.36% and Config B 100% remain historical "
         "exploratory citation scores, not impact-detection accuracy. "
@@ -770,6 +799,15 @@ def _t137u_summary() -> dict[str, Any]:
         dict[str, Any]: Summary payload, or an empty dict when missing.
     """
     return _rca_json("t137u_summary.json")
+
+
+def _t143u_summary() -> dict[str, Any]:
+    """Load the persisted t143u targeted-improvement summary.
+
+    Returns:
+        dict[str, Any]: Summary payload, or an empty dict when missing.
+    """
+    return _rca_json("t143u_summary.json")
 
 
 def _t137u_validation() -> dict[str, Any]:
@@ -2019,8 +2057,15 @@ def _graphify_incremental_value(runs: dict[str, dict[str, dict[str, Any]]]) -> s
     if b_payload.get("mean_graphify_hits") is not None or c_payload.get(
         "mean_graphify_hits"
     ) is not None:
+        prefix = (
+            "Last-measured t137u Graphify incremental value. t143u did not rerun "
+            "LLM configurations. "
+            if _t143u_summary()
+            else ""
+        )
         return (
-            f"{CONFIG_DISPLAY_NAMES['A']} exploratory impacts="
+            prefix
+            + f"{CONFIG_DISPLAY_NAMES['A']} exploratory impacts="
             f"{_impact_total(a_payload)} claim_citations="
             f"{a_payload.get('claim_citation_valid')}/"
             f"{a_payload.get('claim_citation_total')}. "
@@ -2401,6 +2446,34 @@ def _t76u_rca_appendix() -> str:
         str(summary.get("statistical_support") or ""),
     ]
     appendix = "\n".join(line for line in lines if line)
+    if _t143u_summary():
+        t143u = _t143u_summary() or {}
+        scores = t143u.get("graphify_held_out_scores") or {}
+        native = scores.get("native_graphify") or {}
+        g5 = scores.get("integrated_g5") or {}
+        g7 = scores.get("improved_g7") or {}
+        g8 = scores.get("enriched_g8") or {}
+        lexical = scores.get("native_kernector_lexical") or {}
+        current = (
+            "t143u current Graphify diagnostics. "
+            f"Native Graphify held-out file-retrieval F1={_na(native.get('f1'))}. "
+            f"Integrated G5 F1={_na(g5.get('f1'))}. "
+            f"Improved G7 F1={_na(g7.get('f1'))}. "
+            f"Framework-enriched G8 F1={_na(g8.get('f1'))}. "
+            f"Native Kernector lexical F1={_na(lexical.get('f1'))}. "
+            f"Framework relationship coverage="
+            f"{_na(t143u.get('framework_relationship_coverage'))}. "
+            f"Config C total impacts={_na(t143u.get('config_c_total_impacts'))}. "
+            "Graphify file-retrieval F1 is not Change Impact F1. "
+            "Acceptance P/R/F1 stay null until eligible frozen ground truth exists."
+        )
+        return (
+            current
+            + "\nHistorical t76u Graphify RCA follows. "
+            + appendix
+            + "\nHistorical t81u, t103u, and t137u Graphify diagnostics are "
+            "recorded only on the History tab."
+        )
     t81u = _t81u_rca_appendix()
     if t81u:
         appendix = appendix + "\n" + t81u
@@ -2679,6 +2752,16 @@ def _oasdiff_rca_text() -> str:
     normalizer = _rca_json("oasdiff_normalizer_public_specs.json")
     diagnosis = _rca_json("public_openapi_diagnosis.json")
     controlled = _rca_json("real_api_controlled_changes_summary.json")
+    t143u_controlled = _rca_json("t143u_oasdiff_controlled_score.json")
+    if t143u_controlled:
+        controlled = {
+            **controlled,
+            "executed": t143u_controlled.get("executed"),
+            "matched_expected": t143u_controlled.get("evaluation_exact_matches"),
+            "production_matched_expected": t143u_controlled.get(
+                "production_exact_matches"
+            ),
+        }
     expected = _optional_json(
         REPO / "data" / "eval" / "benchmarks" / "api_contract" / "v1" / "ground_truth.json"
     )
@@ -2709,11 +2792,14 @@ def _oasdiff_rca_text() -> str:
         f"{_na(cli.get('pair_count'))} exploratory precision={_na(cli.get('precision'))} "
         f"recall={_na(cli.get('recall'))} missed_contract_changes="
         f"{_na(cli.get('missed_contract_changes'))} incorrect_classifications="
-        f"{_na(cli.get('incorrect_classifications'))}. Detection can succeed while "
-        "mapped classification stays non_breaking or unknown: path/schema removals "
-        "are engine INFO and map to non_breaking under ADR 0021; parameter removal "
-        "mapped unknown. Description-only pair docs-stripped structures are equal, "
-        "so zero findings are consistent with structural identity.\n"
+        f"{_na(cli.get('incorrect_classifications'))}. CLI execution of 5/5 public "
+        "pairs is not accuracy scoring. Valid historical pairs for accuracy are "
+        "1/5. Historical F1 is undefined because no valid positive label exists. "
+        "Detection can succeed while mapped classification stays non_breaking or "
+        "unknown: path/schema removals are engine INFO and map to non_breaking "
+        "under ADR 0021; parameter removal mapped unknown. Description-only pair "
+        "docs-stripped structures are equal, so zero findings are consistent with "
+        "structural identity.\n"
         f"Product ingest successful_pairs="
         f"{_na((ingest.get('pair_count') or 0) - (ingest.get('failed_pairs') or 0))}/"
         f"{_na(ingest.get('pair_count'))} failed_pairs={_na(ingest.get('failed_pairs'))}. "
@@ -2735,8 +2821,10 @@ def _oasdiff_rca_text() -> str:
         f"{diagnosis.get('note') or ''}\n"
         f"REAL_API_CONTROLLED_CHANGES: scenario_count="
         f"{_na(controlled.get('scenario_count'))} executed="
-        f"{_na(controlled.get('executed'))} matched_expected="
-        f"{_na(controlled.get('matched_expected'))} not_applicable="
+        f"{_na(controlled.get('executed'))} evaluation-side exact="
+        f"{_na(controlled.get('matched_expected'))} production ADR 0021 exact="
+        f"{_na(controlled.get('production_matched_expected', controlled.get('matched_expected')))} "
+        f"not_applicable="
         f"{_na(controlled.get('not_applicable'))} blocked="
         f"{_na(controlled.get('blocked'))}. Downstream impact="
         f"{_na(controlled.get('downstream_impact'))} "
@@ -2763,7 +2851,8 @@ def _hybrid_shared_capability_text() -> str:
     h1 = (hybrid.get("configs") or {}).get("H1") or {}
     h2 = (hybrid.get("configs") or {}).get("H2") or {}
     return (
-        "Shared hybrid cases SHN-1030 and SHN-187. "
+        "Historical 2-case hybrid runtime probes SHN-1030 and SHN-187. "
+        "These are not current 30-case LLM runs. "
         f"Config E successful_cases={_na(e.get('successful_cases'))}. "
         f"Config H1 successful_cases={_na(h1.get('successful_cases'))}. "
         f"Config H2 successful_cases={_na(h2.get('successful_cases'))}. "
@@ -3351,6 +3440,16 @@ def build_artifacts() -> dict[str, Any]:
         ),
         "architectural_complexity": (
             (
+                "t143u current Graphify decision: DEFER. "
+                "t143u current oasdiff decision: IMPROVE. "
+                "t143u RAG decision: RETAIN. "
+                "t143u combined architecture: DEFER. "
+                "GraphRAG approach remains INCONCLUSIVE. "
+                "Historical t137u combined architecture RETAIN is recorded only "
+                "in History."
+            )
+            if _t143u_summary()
+            else (
                 "t137u current Graphify decision: "
                 f"{(_t137u_summary() or {}).get('graphify_decision') or 'DEFER'}. "
                 "t137u current oasdiff decision: "
@@ -3472,8 +3571,9 @@ def build_artifacts() -> dict[str, Any]:
         "counts alone. t61u Graphify decision: DEFER. t61u oasdiff decision: "
         "IMPROVE. Best non-diagnostic Graphify variant is G3. G6 is faster "
         "but selected-evidence F1 is lower than G3. O3 eval.compat.v2 "
-        "classifies controlled 28/28 while production ADR 0021 mapping stays "
-        "unchanged. Acceptance remains INCONCLUSIVE. Issue #733 stays open."
+        "classifies historical t61u controlled 28/28 as History only. Current "
+        "t143u evaluation-side overlay and production ADR 0021 mapping remain "
+        "distinct. Acceptance remains INCONCLUSIVE. Issue #733 stays open."
     )
     pre_b = _load_history_overlay("previous_runs/postfix_baseline/B.json")
     pre_trunc = pre_b.get("query_truncated_cases")
@@ -3498,6 +3598,49 @@ def build_artifacts() -> dict[str, Any]:
     dashboard["graphify_t81u_validation"] = _t81u_validation()
     dashboard["graphify_t103u_validation"] = _t103u_validation()
     dashboard["graphify_t137u_validation"] = _t137u_validation()
+    t143u = _t143u_summary()
+    graphify_diag = _rca_json("t143u_graphify_diagnostics.json")
+    dashboard["graphify_t143u_current"] = {
+        "run_id": compact_run_id(
+            str(t143u.get("generated_at") or ""),
+            _git_sha(),
+            label="t143u",
+        ),
+        "run_label": t143u.get("run_label") or "t143u",
+        "generated_at": t143u.get("generated_at"),
+        "commit_sha": _git_sha(),
+        "dataset_version": "shopnova.v1",
+        "dataset_sha256": (
+            (_optional_json(SHOPNOVA_META).get("corpus_sha256"))
+        ),
+        "configuration": "evaluation-only Graphify variants G5/G7/G8 plus native Graphify",
+        "tool_version": "graphify 0.9.130",
+        "evaluation_mode": "DIAGNOSTIC",
+        "sample_size": 15,
+        "evidence_category": "DIAGNOSTIC",
+        "ground_truth_approval_status": "draft",
+        "held_out_scores": (graphify_diag.get("held_out_scores") or {}),
+        "framework_relationship_coverage": (
+            (graphify_diag.get("framework_enrichment") or {}).get("coverage")
+        ),
+        "native_hooks_links": (
+            (graphify_diag.get("native_graphify") or {}).get("hooks_py_links")
+            if (graphify_diag.get("native_graphify") or {}).get("hooks_py_links")
+            is not None
+            else (graphify_diag.get("native_hooks") or {}).get("hooks_py_links")
+        ),
+        "config_c_diagnosis": {
+            **(_rca_json("t143u_config_c_diagnosis.json") or {}),
+            "source_run_note": (
+                "t143u diagnosis of historical t137u Config C artifacts. "
+                "LLM configurations were not rerun."
+            ),
+        },
+        "note": (
+            "Graphify file-retrieval F1 is not Change Impact F1. t137u LLM "
+            "scores remain historical. Semantic Graphify extract was not rerun."
+        ),
+    } if t143u else {}
     dashboard["oasdiff_rca"] = _oasdiff_rca_text()
     dashboard["citation_grounding_diagnostics"] = {
         "A": {
@@ -3528,6 +3671,20 @@ def build_artifacts() -> dict[str, Any]:
     }
     diagnosis = _rca_json("public_openapi_diagnosis.json")
     controlled = _rca_json("real_api_controlled_changes_summary.json")
+    t143u_controlled = _rca_json("t143u_oasdiff_controlled_score.json")
+    if t143u_controlled:
+        controlled = {
+            **controlled,
+            "executed": t143u_controlled.get("executed"),
+            "matched_expected": t143u_controlled.get("evaluation_exact_matches"),
+            "production_matched_expected": t143u_controlled.get(
+                "production_exact_matches"
+            ),
+            "binary_metrics": t143u_controlled.get("binary_metrics"),
+            "metric_distinctions": t143u_controlled.get("metric_distinctions"),
+            "note": t143u_controlled.get("note"),
+            "classification_mismatches": t143u_controlled.get("mismatches") or [],
+        }
     cli = _rca_json("oasdiff_cli_standalone.json")
     replay = _rca_json("historical_replay_summary.json")
     prompt_only = _rca_json("prompt_only_a_replay.json")
@@ -3551,31 +3708,98 @@ def build_artifacts() -> dict[str, Any]:
             "BLOCKED",
             "NOT_APPLICABLE",
         ],
+        "attempted": 15,
+        "successful": 15,
+        "failed": 0,
+        "blocked": 0,
+        "not_applicable": 0,
+        "oasdiff_controlled": {
+            "attempted": 38,
+            "successful": 28,
+            "failed": 0,
+            "blocked": 0,
+            "not_applicable": 10,
+        },
+        "historical_t137u_llm_runs": "not rerun in t143u",
         "note": (
             "Acceptance-grade Precision/Recall/F1 stay null until frozen "
             "dual-reviewed ground truth exists. Diagnostic scores are not "
-            "acceptance-grade. t76u Graphify native-workflow investigation "
-            "completed; Graphify remains DEFER."
+            "acceptance-grade. t143u targeted improvements completed; Graphify "
+            "remains DEFER. Combined architecture remains DEFER. Attempted, "
+            "successful, failed, and blocked counts are recorded separately."
         ),
     }
     g1_standalone = _t61u_variant_row("g1")
+    native_t143u = ((graphify_diag.get("held_out_scores") or {}).get("native_graphify") or {})
     dashboard["graphify_standalone_evaluation"] = {
         "evidence_category": "DIAGNOSTIC",
-        "variant": "G1",
+        "variant": "native_graphify" if native_t143u else "G1",
         "score_split": "held_out",
-        "retrieval_precision": g1_standalone.get("held_out_retrieval_precision"),
-        "retrieval_recall": g1_standalone.get("held_out_retrieval_recall"),
-        "retrieval_f1": g1_standalone.get("held_out_retrieval_f1"),
-        "retrieval_fp": g1_standalone.get("held_out_retrieval_fp"),
-        "retrieval_fn": g1_standalone.get("held_out_retrieval_fn"),
-        "mean_hit_count": g1_standalone.get("held_out_retrieval_mean_hit_count"),
-        "mean_elapsed_ms": g1_standalone.get("held_out_retrieval_mean_elapsed_ms"),
-        "selected_f1": g1_standalone.get("held_out_selected_f1"),
+        "run_id": compact_run_id(
+            str(t143u.get("generated_at") or ""),
+            _git_sha(),
+            label="t143u",
+        )
+        if native_t143u
+        else None,
+        "generated_at": t143u.get("generated_at") if native_t143u else None,
+        "commit_sha": _git_sha(),
+        "dataset_version": "shopnova.v1",
+        "dataset_sha256": _optional_json(SHOPNOVA_META).get("corpus_sha256"),
+        "configuration": "official native Graphify AST query",
+        "tool_version": "graphify 0.9.130",
+        "evaluation_mode": "DIAGNOSTIC",
+        "sample_size": native_t143u.get("sample_size") or 15,
+        "ground_truth_approval_status": "draft",
+        "retrieval_precision": (
+            native_t143u.get("precision")
+            if native_t143u
+            else g1_standalone.get("held_out_retrieval_precision")
+        ),
+        "retrieval_recall": (
+            native_t143u.get("recall")
+            if native_t143u
+            else g1_standalone.get("held_out_retrieval_recall")
+        ),
+        "retrieval_f1": (
+            native_t143u.get("f1")
+            if native_t143u
+            else g1_standalone.get("held_out_retrieval_f1")
+        ),
+        "retrieval_fp": (
+            native_t143u.get("false_positive")
+            if native_t143u
+            else g1_standalone.get("held_out_retrieval_fp")
+        ),
+        "retrieval_fn": (
+            native_t143u.get("false_negative")
+            if native_t143u
+            else g1_standalone.get("held_out_retrieval_fn")
+        ),
+        "mean_hit_count": (
+            native_t143u.get("mean_hit_count")
+            if native_t143u
+            else g1_standalone.get("held_out_retrieval_mean_hit_count")
+        ),
+        "mean_elapsed_ms": (
+            native_t143u.get("mean_elapsed_ms")
+            if native_t143u
+            else g1_standalone.get("held_out_retrieval_mean_elapsed_ms")
+        ),
+        "selected_f1": g1_standalone.get("held_out_selected_f1") if not native_t143u else None,
         "note": (
             "Standalone Graphify diagnostic labels are single-author source "
             "review, not frozen dual-reviewed ground truth. More retrieved "
             "nodes are not treated as an improvement. Current scores are the "
-            "t61u G1 held-out diagnostic artifact."
+            "t143u native Graphify held-out diagnostic artifact. Historical "
+            "t61u G1 scores remain in the variant comparison History payload."
+            if native_t143u
+            else (
+                "Standalone Graphify diagnostic labels are single-author source "
+                "review, not frozen dual-reviewed ground truth. More retrieved "
+                "nodes are not treated as an improvement. Current scores are the "
+                "t61u G1 held-out diagnostic artifact."
+            )
         ),
     }
     dashboard["oasdiff_standalone_evaluation"] = {
@@ -3586,10 +3810,16 @@ def build_artifacts() -> dict[str, Any]:
         "recall": cli.get("recall"),
         "missed_contract_changes": cli.get("missed_contract_changes"),
         "incorrect_classifications": cli.get("incorrect_classifications"),
+        "cli_executed_pairs": cli.get("successful_pairs"),
+        "valid_historical_pairs_for_accuracy": 1,
+        "invalid_historical_pairs": 4,
+        "historical_f1": None,
         "note": (
             "Standalone CLI detection can succeed while mapped classification "
             "stays non_breaking or unknown. Engine severity is not API "
-            "compatibility."
+            "compatibility. CLI execution of 5/5 public pairs is not accuracy "
+            "scoring. Valid historical pairs for accuracy are 1/5. Historical "
+            "F1 is undefined because no valid positive label exists."
         ),
     }
     dashboard["openapi_normalization"] = {
@@ -3620,13 +3850,74 @@ def build_artifacts() -> dict[str, Any]:
             "t137u_oasdiff_historical_score_invalid_inclusive.json"
         ),
         "note": (
-            "t137u independent oasdiff diagnostics. Historical accuracy uses "
-            "only independently valid pairs. Identity diffs and NOT_APPLICABLE "
-            "mutations are excluded from breaking-change accuracy. "
-            "Invalid-inclusive n=5 is diagnostic, not accuracy. "
-            "Contract-change detection is not consumer or test impact."
+            "Historical t137u independent oasdiff diagnostics. Exact "
+            "classification was 24/28. Binary breaking-change accuracy was "
+            "26/28. Binary breaking-change F1 was 90.91%. Valid historical "
+            "pairs were 1/5. Historical F1 is undefined because no valid "
+            "positive label exists. This block is History-only."
         ),
     }
+    t143u_oasdiff = _rca_json("t143u_oasdiff_controlled_score.json")
+    dashboard["t143u_oasdiff_current"] = {
+        "run_id": compact_run_id(
+            str(t143u_oasdiff.get("generated_at") or ""),
+            _git_sha(),
+            label="t143u",
+        ),
+        "run_label": "t143u",
+        "generated_at": t143u_oasdiff.get("generated_at"),
+        "commit_sha": _git_sha(),
+        "dataset_version": "private controlled mutations local-only",
+        "dataset_sha256": {
+            item.get("alias"): item.get("sha256")
+            for item in (
+                (_rca_json("real_api_controlled_changes_summary.json").get("originals") or [])
+            )
+            if item.get("alias") and item.get("sha256")
+        },
+        "configuration": "eval.compat.v2 plus independent structural docs_only",
+        "tool_version": "oasdiff docker tufin/oasdiff:v1.44.0 stored findings",
+        "evaluation_mode": "REAL_API_CONTROLLED_CHANGES",
+        "sample_size": t143u_oasdiff.get("executed"),
+        "evidence_category": "REAL_API_CONTROLLED_CHANGES",
+        "ground_truth_approval_status": "draft",
+        "production_exact_matches": t143u_oasdiff.get("production_exact_matches"),
+        "evaluation_exact_matches": t143u_oasdiff.get("evaluation_exact_matches"),
+        "binary_metrics": t143u_oasdiff.get("binary_metrics"),
+        "metric_distinctions": t143u_oasdiff.get("metric_distinctions"),
+        "production_mapping": "adr_0021_unchanged",
+        "downstream": {
+            "package_status": (
+                _rca_json("t143u_consumer_traceability.json").get("package_status")
+            ),
+            "synthetic_pets_attached_to_shopnova": (
+                _rca_json("t143u_consumer_traceability.json").get(
+                    "synthetic_pets_attached_to_shopnova"
+                )
+            ),
+            "records": [
+                {
+                    "alias": item.get("alias"),
+                    "consumer_hit_count": item.get("consumer_hit_count"),
+                    "downstream_impact": item.get("downstream_impact"),
+                    "reason": item.get("reason"),
+                }
+                for item in (
+                    _rca_json("t143u_consumer_traceability.json").get("records") or []
+                )
+            ],
+            "note": _rca_json("t143u_consumer_traceability.json").get("note"),
+        },
+        "note": (
+            "Current t143u evaluation-side exact classification is "
+            f"{t143u_oasdiff.get('evaluation_exact_matches')}/"
+            f"{t143u_oasdiff.get('executed')}. Production ADR 0021 mapping "
+            f"remains {t143u_oasdiff.get('production_exact_matches')}/"
+            f"{t143u_oasdiff.get('executed')}. Historical t137u exact "
+            "classification was 24/28, binary accuracy 26/28, and binary F1 "
+            "90.91%. " + str(t143u_oasdiff.get("note") or "")
+        ),
+    } if t143u_oasdiff else {}
     dashboard["oasdiff_classification_improvements"] = (
         _t61u_oasdiff_classification_improvements()
     )
@@ -3641,11 +3932,27 @@ def build_artifacts() -> dict[str, Any]:
         "scenario_count": controlled.get("scenario_count"),
         "executed": controlled.get("executed"),
         "matched_expected": controlled.get("matched_expected"),
+        "production_matched_expected": controlled.get("production_matched_expected"),
         "not_applicable": controlled.get("not_applicable"),
         "blocked": controlled.get("blocked"),
         "downstream_impact": controlled.get("downstream_impact"),
+        "binary_metrics": controlled.get("binary_metrics"),
+        "metric_distinctions": controlled.get("metric_distinctions"),
         "mismatches": controlled.get("classification_mismatches") or [],
-        "note": controlled.get("note"),
+        "note": (
+            (
+                "Current t143u evaluation-side exact classification is "
+                f"{controlled.get('matched_expected')}/{controlled.get('executed')}. "
+                "Production ADR 0021 exact classification remains "
+                f"{controlled.get('production_matched_expected')}/"
+                f"{controlled.get('executed')}. Historical t137u exact "
+                "classification was 24/28. Binary breaking-change accuracy "
+                "and F1 are distinct from exact classification. "
+            )
+            if controlled.get("production_matched_expected") is not None
+            else ""
+        )
+        + str(controlled.get("note") or ""),
     }
     dashboard["citation_grounding_replay"] = replay
     if prompt_only:
@@ -3705,7 +4012,8 @@ def build_artifacts() -> dict[str, Any]:
             + ", ".join(COMPETITOR_PRODUCT_NAMES[f"F{i}"] for i in range(1, 14))
             + ". Issue text currently names F1–F10.\n"
             f"Feature matrix verification_date remains {feature.get('verification_date')}.\n"
-            "measured_benchmark_results remains not_executed.\n\n"
+            "measured_benchmark_results remains not_executed for competitive "
+            "accuracy. F6 and F13 are limited measured runtime probes only.\n\n"
             "## Measured Kernector exploratory results\n\n"
             f"- {CONFIG_DISPLAY_NAMES['A']} executed "
             f"{_na(a_run.get('sample_size'))} ShopNova cases: "
@@ -3877,6 +4185,10 @@ def build_artifacts() -> dict[str, Any]:
     if t137u_summary.get("generated_at"):
         report_summary["generated_at"] = t137u_summary.get("generated_at")
         report_summary["run_label"] = t137u_summary.get("run_label") or "t137u"
+    t143u_summary = _t143u_summary()
+    if t143u_summary.get("generated_at"):
+        report_summary["generated_at"] = t143u_summary.get("generated_at")
+        report_summary["run_label"] = t143u_summary.get("run_label") or "t143u"
     enrich_dashboard(
         dashboard,
         commit_sha=commit,

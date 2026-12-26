@@ -2,7 +2,10 @@
 
 Thirty ShopNova candidate cases prepared against the #734 PROTOCOL.
 Eligible core count is **0**. Historical planning-time snapshots are
-unavailable. Current ticket content was not used to reconstruct snapshots.
+unavailable. ShopNova git contains one commit, so historical code snapshots
+cannot be recovered. Jira CSV current-state columns were not used to
+reconstruct planning-time tickets. Current ticket content was not used to
+reconstruct snapshots.
 
 Eligibility and acceptance gates were not relaxed. Dual-review capacity
 is unavailable. Expected impacts stay unset until independent evidence

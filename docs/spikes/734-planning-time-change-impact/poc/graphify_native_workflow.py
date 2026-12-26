@@ -39,7 +39,7 @@ OFFICIAL_DOCUMENTED_CLI: tuple[str, ...] = (
     "outline",
 )
 HISTORICAL_VARIANT_IDS: frozenset[str] = frozenset(
-    {"G1", "G2", "G3", "G4", "G5", "G6", "A", "B", "C", "H1", "H2"}
+    {"G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "A", "B", "C", "H1", "H2"}
 )
 _PATH_HOP = re.compile(
     r"^(?P<label>.+?)\s+--(?P<rel>[A-Za-z0-9_/,]+)"

@@ -2,10 +2,26 @@
   "acceptance_eligible_cases": 0,
   "best_impact_detection_f1": null,
   "canonical_dashboard": "data/eval/spikes/734/deliverables/733/comparative_dashboard.html",
-  "commit_sha": "0593bfa57b5c061030a6592298813222ea37c651",
+  "commit_sha": "4b356112addff3f2020a8ae86b693ac8575854ab",
+  "configuration": "t143u targeted diagnostics; last-measured t137u LLM scores historical",
+  "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "dataset_version": "shopnova.v1",
+  "evaluation_mode": "TARGETED_DIAGNOSTIC",
+  "evidence_category": [
+    "DIAGNOSTIC",
+    "REAL_API_CONTROLLED_CHANGES",
+    "BLOCKED",
+    "NOT_APPLICABLE"
+  ],
+  "ground_truth_approval_status": "draft",
   "issue": 733,
   "overall_status": "INCONCLUSIVE",
-  "run_id": "733-t137u-20261226T002412Z",
+  "run_id": "733-t143u-20261226T103000Z",
+  "sample_size": {
+    "graphify_held_out": 15,
+    "llm_configurations": "not rerun",
+    "oasdiff_controlled_executed": 28
+  },
   "tabs": [
     "overview",
     "configurations",
@@ -16,5 +32,9 @@
     "history",
     "decision"
   ],
-  "timestamp": "2026-12-26T00:24:12.618457Z"
+  "timestamp": "2026-12-26T10:30:00+02:00",
+  "tool_version": {
+    "graphify": "0.9.130",
+    "oasdiff": "tufin/oasdiff:v1.44.0"
+  }
 }

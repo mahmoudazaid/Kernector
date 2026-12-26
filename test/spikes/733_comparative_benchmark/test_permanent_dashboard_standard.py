@@ -289,13 +289,16 @@ def test_t76u_native_workflow_investigation_is_on_canonical_dashboard() -> None:
     assert measured["GV7"]["f1"] == 0.0812
     assert measured["GV8"]["status"] == "MEASURED"
     assert measured["GV8"]["f1"] == 0.0
-    assert data["header"]["run_id"].startswith("733-t137u-")
+    assert data["header"]["run_id"].startswith("733-t143u-")
     assert data["decisions"]["graphify"]["decision"] == "DEFER"
+    assert data["decisions"]["combined"]["decision"] == "DEFER"
     assert "Official Graphify versus Kernector usage" in html
     assert "t76u Graphify native workflow" in html
-    assert "t81u remaining Graphify validation" in html
-    assert "t103u DeepSeek OpenRouter rerun" in html
-    assert "t137u post-merge DeepSeek OpenRouter rerun" in html
+    assert "t143u current Graphify diagnostics" in html
+    history_page = html[html.find('id="history"') : html.find('id="decision"')]
+    assert "t81u remaining Graphify validation" in history_page
+    assert "t103u DeepSeek OpenRouter rerun" in history_page
+    assert "t137u post-merge DeepSeek OpenRouter rerun" in history_page
     assert "Architecture decision: IMPROVE." in html
     assert "/Users/" not in html
     assert "data/eval/private/" not in html
@@ -321,7 +324,7 @@ def test_t81u_remaining_validation_is_on_canonical_dashboard() -> None:
         assert validation.get("semantic_recovered_required_edges") == []
     if validation.get("graphify_decision"):
         assert validation["graphify_decision"] in DECISIONS
-        assert data["header"]["run_id"].startswith("733-t137u-")
+        assert data["header"]["run_id"].startswith("733-t143u-")
     assert "t81u remaining Graphify validation" in html
     assert "Architecture decision: IMPROVE." in html
     assert "/Users/" not in html
@@ -351,7 +354,7 @@ def test_t103u_deepseek_rerun_is_on_canonical_dashboard() -> None:
     gpt5 = OUT / "history" / "previous_runs" / "733-gpt5mini-historical-llm" / "A.json"
     historical = json.loads(gpt5.read_text(encoding="utf-8"))
     assert historical.get("chat_model") == "openai/gpt-5-mini"
-    assert data["header"]["run_id"].startswith("733-t137u-")
+    assert data["header"]["run_id"].startswith("733-t143u-")
     assert "t103u DeepSeek OpenRouter rerun" in html
     assert "deepseek/deepseek-v4.1-flash" in html
     assert "Architecture decision: IMPROVE." in html
@@ -384,15 +387,36 @@ def test_t137u_post_merge_rerun_is_on_canonical_dashboard() -> None:
     assert comparison.get("config_h2_total_impacts") == 0
     a_run = json.loads((OUT / "runs" / "exploratory" / "A.json").read_text(encoding="utf-8"))
     assert a_run.get("chat_model") == "deepseek/deepseek-v4.1-flash"
-    assert data["header"]["run_id"].startswith("733-t137u-")
+    assert data["header"]["run_id"].startswith("733-t143u-")
     assert "t137u post-merge DeepSeek OpenRouter rerun" in html
     assert "qwen/qwen3-embedding-8b" in html
     assert "Architecture decision: IMPROVE." in html
     assert "Architecture decision: REASSESS." in html
     assert "/Users/" not in html
     assert "data/eval/private/" not in html
+    history_page = html[html.find('id="history"') : html.find('id="decision"')]
+    assert "t137u competitor execution status" in history_page
     competitors_page = html[html.find('id="competitors"') : html.find('id="datasets"')]
-    assert "t137u competitor execution status" in competitors_page
-    assert "FAILED_EXECUTION" in competitors_page
-    assert "BLOCKED_NO_ACCESS" in competitors_page
-    assert "bump-cli" in competitors_page
+    assert "limited measured runtime probe" in competitors_page
+    assert "not_executed" in competitors_page
+    oasdiff_page = html[html.find('id="oasdiff"') : html.find('id="competitors"')]
+    assert "t143u current oasdiff evaluation overlay" in oasdiff_page
+    assert "Graphify file-retrieval F1 is not Change Impact F1" in html
+    assert "t143u combined architecture: DEFER" in html
+    assert "evaluation-side exact=28" in oasdiff_page or "28/28" in oasdiff_page
+    assert "production ADR 0021 exact=24" in oasdiff_page or "24/28" in oasdiff_page
+    assert "Valid historical pairs for accuracy are 1/5" in oasdiff_page
+    assert "CLI execution of 5/5 public pairs is not accuracy scoring" in oasdiff_page
+    assert "Historical F1 is undefined because no valid positive label exists" in html
+    assert "Historical 2-case hybrid runtime probes" in oasdiff_page
+    graphify_page = html[html.find('id="graphify"') : html.find('id="oasdiff"')]
+    assert "Historical Official Graphify versus Kernector usage" in graphify_page
+    assert "t143u current Graphify diagnostics" in graphify_page
+    decision_page = html[html.find('id="decision"') :]
+    assert "t143u current held-out file-retrieval" in decision_page
+    assert "26/28" in history_page
+    assert "90.91%" in history_page
+    current = json.loads((OUT / "results" / "current_results_manifest.json").read_text(encoding="utf-8"))
+    assert current["ground_truth_approval_status"] == "draft"
+    assert current["dataset_sha256"]
+    assert current["evaluation_mode"] == "TARGETED_DIAGNOSTIC"

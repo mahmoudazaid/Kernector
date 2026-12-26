@@ -1,0 +1,10 @@
+{
+  "case_count": 30,
+  "eligible_core": 0,
+  "generated_at": "2026-12-26T10:30:00+02:00",
+  "note": "ShopNova git contains one commit, so historical code snapshots cannot be recovered. Jira CSV current-state columns were not used to reconstruct planning-time tickets. All 30 cases remain blocked.",
+  "run_label": "t143u",
+  "shopnova_git_commit_count": 1,
+  "shopnova_revision": "e582e48bf52167e8f7a43f782766b972b5d7cfec",
+  "status": "blocked_missing_evidence"
+}

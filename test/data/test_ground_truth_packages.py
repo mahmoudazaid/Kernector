@@ -150,10 +150,23 @@ def test_missing_expected_results_are_blocked_not_scored() -> None:
         assert item["expected_impacted_work_items"] is None
         assert item["outcome_evidence_refs"] == []
     graphify = load_json(EVAL_ROOT / "benchmarks" / "code_dependencies" / "ground_truth.json")
+    assert graphify["approval_status"] == "draft"
+    assert graphify["frozen"] is False
+    assert graphify["dual_reviewed"] is False
     for item in graphify["cases"]:
-        assert item["expected_classes"] == []
-        assert item["expected_functions"] == []
-        assert item["class_function_status"] == "unconfirmed_review_candidate"
+        assert item["class_function_status"] == "proposed_pending_owner_review"
+        assert item.get("reviewer_a") in ("", None)
+        assert item.get("reviewer_b") in ("", None)
+        if item.get("applicability") == "NOT_APPLICABLE":
+            assert item["expected_classes"] == []
+            assert item["expected_functions"] == []
+            assert item.get("verified_non_impacted_targets")
+        else:
+            assert item["expected_impacted_source_files"]
+            assert item["expected_classes"] or item["expected_functions"]
+            assert "owner_review_of_proposed_labels" in (item.get("missing_evidence") or [])
+            assert "shopnova/public/js/sre_list.js:d" not in item["expected_functions"]
+            assert all(not str(name).endswith(":d") for name in item["expected_functions"])
         for rec in item["supporting_file_paths"]:
             assert "source_sha256" not in rec
             assert "local_source_exists" not in rec

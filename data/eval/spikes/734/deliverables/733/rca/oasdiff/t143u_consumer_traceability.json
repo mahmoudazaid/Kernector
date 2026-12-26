@@ -1,0 +1,37 @@
+{
+  "generated_at": "2026-12-26T10:30:00+02:00",
+  "run_label": "t143u",
+  "evaluation_mode": "DIAGNOSTIC",
+  "synthetic_pets_attached_to_shopnova": false,
+  "records": [
+    {
+      "alias": "private_spec_a",
+      "needles": [
+        "ansible-tower",
+        "/api/v2/jobs",
+        "AWX"
+      ],
+      "consumer_hit_count": 0,
+      "consumers": [],
+      "downstream_impact": "NOT_APPLICABLE",
+      "reason": "No genuine consumer, Jira requirement, source-code dependency, or test evidence is bound to this API change.",
+      "jira_refs": [],
+      "tests": []
+    },
+    {
+      "alias": "private_spec_b",
+      "needles": [
+        "zabbix",
+        "/api_jsonrpc.php"
+      ],
+      "consumer_hit_count": 0,
+      "consumers": [],
+      "downstream_impact": "NOT_APPLICABLE",
+      "reason": "No genuine consumer, Jira requirement, source-code dependency, or test evidence is bound to this API change.",
+      "jira_refs": [],
+      "tests": []
+    }
+  ],
+  "package_status": "NOT_APPLICABLE",
+  "note": "Downstream impact is claimed only from independently bound consumer, Jira, and test evidence. Synthetic pets diffs are not attached to ShopNova tickets."
+}

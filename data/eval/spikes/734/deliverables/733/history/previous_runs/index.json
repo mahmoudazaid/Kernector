@@ -1,5 +1,5 @@
 {
-  "current_run_id": "733-t137u-20261226T002412Z",
+  "current_run_id": "733-t143u-20261226T103000Z",
   "note": "Historical snapshots are preserved. Current metrics are not substituted with historical scores.",
   "runs": [
     {
@@ -17,6 +17,10 @@
     {
       "path": "history/previous_runs/733-t137u-20261226T002412Z",
       "run_id": "733-t137u-20261226T002412Z"
+    },
+    {
+      "path": "history/previous_runs/733-t143u-20261226T103000Z",
+      "run_id": "733-t143u-20261226T103000Z"
     },
     {
       "path": "history/previous_runs/733-t61u-20261223T125035Z",

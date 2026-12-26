@@ -11,14 +11,14 @@ source access.
 | File | Role |
 | --- | --- |
 | `cases.json` | Ticket references and dataset pins. No expected files. |
-| `ground_truth.json` | Draft expected files plus unconfirmed class/function inventories. |
+| `ground_truth.json` | Draft proposed files, classes, functions, and relationships. |
 | `rubric.json` | Impact dimensions and retrieval-comparison rules. |
 | `manifest.json` | Tuning/held-out split and provenance. |
 | `review_worksheet.csv` | Human review worksheet. |
 
-Expected classes, functions, dependency edges, relationship types, and
-impacted tests remain unconfirmed pending review. Negative cases
-`SHN-1030`, `SHN-1031`, and `SHN-1056` are `NOT_APPLICABLE`.
+Proposed classes, functions, dependency edges, and relationship types
+are recorded for owner review. Impacted tests remain unconfirmed.
+Negative cases `SHN-1030`, `SHN-1031`, and `SHN-1056` are `NOT_APPLICABLE`.
 Cross-component cases are `SHN-187`, `SHN-533`, and `SHN-337`.
 
-This directory is not a completed benchmark.
+This directory is not a completed benchmark. Ground truth remains unfrozen pending owner review.
