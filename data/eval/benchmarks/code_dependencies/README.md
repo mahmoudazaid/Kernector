@@ -24,3 +24,15 @@ Cross-component cases are `SHN-187`, `SHN-533`, and `SHN-337`.
 This directory is not a completed benchmark. Ground truth remains unfrozen pending owner review.
 
 t153u review packets are REVIEW_READY. Independent human reviewers are unavailable. Ground truth remains unfrozen.
+
+t155u binds independent source references to:
+
+- ShopNova snapshot `kernector.datasets.shopnova.source_snapshot.v1`
+- ERPNext snapshot `kernector.datasets.erpnext.source_snapshot.v1`
+- Frappe pin `kernector.datasets.frappe.source_pin.v1`
+
+Case IDs, tuning/held-out splits, expected impacted files, and candidate
+function inventories are unchanged. Candidate inventories remain distinct from
+impacted-function labels. Cited DocType JSON schemas are recorded as source
+references only; they are not promoted into expected impacts without
+independent justification. Labels stay draft until independent human review.

@@ -7,9 +7,9 @@
   "dataset_version": "v1",
   "dual_reviewed": false,
   "files": {
-    "README.md": "ca3b8654a799b12432d032ddc4f76c24ba3ba7f68628ad64f1289fe9ae284fda",
+    "README.md": "20375869cd86fe9531a5bfb26af36ca295bd3d04664a12f0a9e609162cdb07a1",
     "cases.json": "dfc691066dfe19af90804da45c4946e6953df14a196630b2f7dcc14cb2e225e4",
-    "ground_truth.json": "c1489c59fa1dd53616b921e984b22e2c0f038d0998cd6fe7e61eea9473f37ad5",
+    "ground_truth.json": "1f81aa52db9d9fd4a852851a5177530b0d1b47d309e30b702d342e63e2b36e4b",
     "review_worksheet.csv": "d064c0a7e99aa06bbbc88b2e093b768e2c4f909f11564723b91e68528734438a",
     "rubric.json": "2e57a62d62ce75961133ef77639b799d9658ccc89c9f645fce6e6929a076b94f"
   },
@@ -24,6 +24,11 @@
   "source_roots": {
     "erpnext": "local ERPNext app tree (not committed)",
     "shopnova": "local ShopNova app tree (not committed)"
+  },
+  "source_snapshots": {
+    "erpnext": "kernector.datasets.erpnext.source_snapshot.v1",
+    "frappe": "kernector.datasets.frappe.source_pin.v1",
+    "shopnova": "kernector.datasets.shopnova.source_snapshot.v1"
   },
   "split": {
     "acceptance_grade": false,

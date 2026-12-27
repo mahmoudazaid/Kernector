@@ -11,10 +11,13 @@ Issue: [#758](https://github.com/mahmoudazaid/Kernector/issues/758).
 ```text
 data/eval/
 ├── datasets/
-│   ├── shopnova/v1/     # ShopNova SSOT (corpus, attachments, provenance)
-│   ├── rag/v1/          # #102/#106 RAG corpus
-│   ├── openapi/v1/      # Public OpenAPI revision pairs
-│   └── private/         # Local confidential datasets (gitignored)
+│   ├── shopnova/v1/                 # ShopNova SSOT (corpus, attachments, provenance)
+│   ├── shopnova/source_snapshots/v1/  # sanitized ShopNova source manifest
+│   ├── erpnext/source_snapshots/v1/   # sanitized ERPNext source manifest
+│   ├── frappe/source_pins/v1/         # clean Frappe pin verification
+│   ├── rag/v1/                      # #102/#106 RAG corpus
+│   ├── openapi/v1/                  # Public OpenAPI revision pairs
+│   └── private/                     # Local confidential datasets and source zips
 ├── benchmarks/
 │   ├── rag/             # #102/#106 suite plus draft #599 ShopNova RAG
 │   ├── test_design/     # Draft #599 review candidates
@@ -63,6 +66,9 @@ Prediction adapters load `cases.json` through `shared.loaders.prediction`.
 | Dataset | Path | Hash / status |
 | --- | --- | --- |
 | ShopNova v1 | `datasets/shopnova/v1/` | Observed `216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195`; approved pin `5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58`; drift awaiting reapproval; 589 tickets |
+| ShopNova source snapshot v1 | `datasets/shopnova/source_snapshots/v1/` | Content tree `b3789fbbe27f31fe4704a92b94c193bf6cab056173dcd957e9200035b5291d0b`; archive local-only |
+| ERPNext source snapshot v1 | `datasets/erpnext/source_snapshots/v1/` | Content tree `78f557de19a8050400b8f671e32e3a1d9265b7605fa2e9d33e56bf91afb6c696`; pin HEAD `316a03a7…` |
+| Frappe source pin v1 | `datasets/frappe/source_pins/v1/` | Clean HEAD `314dec450f578db4f4cd1987b152563648b32010` |
 | RAG v1 | `datasets/rag/v1/` | Corpus `68339bc7ba109eacc589e1b4164d9363ce0df303997666bfb5142a5df21ce117` |
 | OpenAPI v1 | `datasets/openapi/v1/` | Spec hashes in `dataset_meta.json`; not acceptance-grade |
 

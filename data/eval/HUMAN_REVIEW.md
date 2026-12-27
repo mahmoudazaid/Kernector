@@ -9,6 +9,9 @@ approvals.
 t153u review status is **REVIEW_READY**. Independent human reviewers are
 unavailable. Ground Truth is not frozen.
 
+t155u bound code-dependency source references to immutable source snapshots.
+Labels remain draft. Snapshot provenance does not freeze Ground Truth.
+
 ## Consolidated review workflow
 
 | Review item | Evidence | Proposed label | Reviewer 1 | Reviewer 2 | Disagreement | Owner decision | Status |
@@ -25,7 +28,7 @@ Passing JSON layout or unit tests does not mark a benchmark ready.
 | RAG ShopNova #599 | 135 / 135 | 135 | 0 | 0 | 0 | protocol Draft | dual review, freeze | Two independent reviewers |
 | Test Design #599 | 30 / 30 | 30 | 0 | 0 | 0 | protocol Draft | dual review, freeze | Two independent reviewers |
 | Judge calibration #599 | 30 | 30 | 0 | 0 | 0 | protocol target 800 | 770 cases, dual review | Review 30; request remaining cases |
-| Code dependencies | 30 candidates | 30 | 0 | 0 | 0 | REVIEW_READY; proposed labels pending owner review | dual review, freeze, impacted tests, missing planning cutoff | Review proposed classes, functions, and relationships |
+| Code dependencies | 30 candidates | 30 | 0 | 0 | 0 | REVIEW_READY; snapshot-bound draft labels pending owner review | dual review, freeze, impacted tests, missing planning cutoff | Review proposed classes, functions, relationships, and snapshot provenance |
 | Change impact | 30 candidates | 30 | 0 | 0 | 0 | 30 blocked_missing_evidence | snapshots, cutoff, outcomes, reviewers | Provide historical snapshots; do not reconstruct |
 | API contract historical | 5 pairs | 5 | single-author #733 | 0 | 0 | 4 pairs with invalid OpenAPI specs; dual review | independent OpenAPI validation, second reviewer | Dual-review; keep invalid pairs as validation-negative |
 | API contract no-change | 9 identity pairs | 9 | 0 | 0 | 0 | 7 identity pairs on invalid specs; dual review | independent OpenAPI validation, dual review | Review identity pairs; exclude invalid specs from accuracy |
@@ -44,5 +47,7 @@ Passing JSON layout or unit tests does not mark a benchmark ready.
 8. Decide whether judge calibration must reach the protocol target of 800 cases before freeze.
 9. Keep tuning and held-out IDs unchanged unless a new freeze is approved.
 10. Approve dataset hashes after review. Freeze only after those approvals. Do not freeze Ground Truth automatically.
+11. Independently review snapshot-bound code-dependency source references, modified/untracked file status, cited DocType JSON schemas, and remaining uncertainty. Do not treat Graphify predictions as Ground Truth.
+12. Keep historical Graphify indexes marked unverified. A later snapshot-bound rebuild does not prove historical A-H2 run contents.
 
 Previous verified human decisions are reused only where provenance already exists. No reviewer identities, approvals, timestamps, or adjudication records were fabricated.

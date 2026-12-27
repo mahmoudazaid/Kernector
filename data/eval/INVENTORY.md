@@ -9,6 +9,9 @@ Draft packages are review candidates, not approved ground truth.
 | Asset | Current path | Notes |
 | --- | --- | --- |
 | ShopNova v1 corpus, attachments, provenance | `datasets/shopnova/v1/` | Already SSOT on `main`. Bytes unchanged. 589 tickets. 72 attachments. |
+| ShopNova source snapshot v1 | `datasets/shopnova/source_snapshots/v1/` | Sanitized manifest. Private `source.zip` gitignored. Recorded HEAD does not identify evaluated source. |
+| ERPNext source snapshot v1 | `datasets/erpnext/source_snapshots/v1/` | Dirty tree captured because lockfile differed from pin. Included source hashed. |
+| Frappe source pin v1 | `datasets/frappe/source_pins/v1/` | Clean working tree verified against pin HEAD. |
 | RAG corpus | `datasets/rag/v1/corpus.json` | Copied from `data/eval/corpus.json`. SHA-256 `68339bc7ba109eacc589e1b4164d9363ce0df303997666bfb5142a5df21ce117`. |
 | RAG prediction inputs | `benchmarks/rag/cases.json` | Split from legacy combined `cases.json`. 9 cases. |
 | RAG ground truth | `benchmarks/rag/ground_truth.json` | Existing #102/#106 labels only. 8 rows. No generated labels. |
@@ -65,7 +68,7 @@ See [`HUMAN_REVIEW.md`](HUMAN_REVIEW.md) for the full matrix and owner actions.
 | RAG ShopNova #599 | 135 | 135 | 0 | 0 | 0 | protocol Draft | dual review | Two independent reviewers |
 | Test Design | 30 | 30 | 0 | 0 | 0 | protocol Draft | dual review | Two independent reviewers |
 | Judge calibration | 30 | 30 | 0 | 0 | 0 | target 800 | 770 cases | Review 30; request remaining |
-| Code dependencies | 30 | 30 | 0 | 0 | 0 | inventories unconfirmed | deps, tests, review | Confirm labels independently |
+| Code dependencies | 30 | 30 | 0 | 0 | 0 | snapshot-bound draft labels | dual review, freeze, impacted tests | Review snapshot-bound labels; do not freeze |
 | Change impact | 30 | 30 | 0 | 0 | 0 | 30 | snapshots, cutoff, outcomes | Request historical evidence |
 | API contract | 5+9+38 | 52 | single-author historical | 0 | 0 | 7 invalid public specs; 10 `NOT_APPLICABLE` | second reviewer | Dual-review; exclude invalid and `NOT_APPLICABLE` from accuracy |
 | API downstream impact | 52 | 52 | 0 | 0 | 0 | 52 | consumer evidence | Keep NOT_APPLICABLE |

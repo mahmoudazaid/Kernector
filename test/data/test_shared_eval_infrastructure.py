@@ -39,6 +39,9 @@ def _sha256(path: Path) -> str:
 def test_shared_eval_hierarchy_exists() -> None:
     required = (
         EVAL_ROOT / "datasets" / "shopnova" / "v1",
+        EVAL_ROOT / "datasets" / "shopnova" / "source_snapshots" / "v1" / "manifest.json",
+        EVAL_ROOT / "datasets" / "erpnext" / "source_snapshots" / "v1" / "manifest.json",
+        EVAL_ROOT / "datasets" / "frappe" / "source_pins" / "v1" / "verification.json",
         EVAL_ROOT / "datasets" / "rag" / "v1",
         EVAL_ROOT / "datasets" / "openapi" / "v1",
         EVAL_ROOT / "datasets" / "private" / "README.md",

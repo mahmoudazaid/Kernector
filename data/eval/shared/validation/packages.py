@@ -343,6 +343,8 @@ def assert_private_paths_gitignored(repo_root: Path) -> None:
     for relative in (
         "data/eval/private/secret.json",
         "data/eval/datasets/private/secret.yaml",
+        "data/eval/datasets/private/shopnova/source_snapshots/v1/source.zip",
+        "data/eval/datasets/private/erpnext/source_snapshots/v1/source.zip",
     ):
         result = subprocess.run(
             ["git", "check-ignore", "-q", relative],

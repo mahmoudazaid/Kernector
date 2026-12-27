@@ -1,0 +1,640 @@
+{
+  "archive_relative_path": "datasets/private/shopnova/source_snapshots/v1/source.zip",
+  "archive_sha256": "a16d85cee7a16b1517abc25de7837543215c6f84e6c8bfbc5e31da7ecf9b521a",
+  "captured_at": "2026-12-27T21:15:46Z",
+  "content_tree_sha256": "b3789fbbe27f31fe4704a92b94c193bf6cab056173dcd957e9200035b5291d0b",
+  "file_count": 65,
+  "files": [
+    {
+      "git_status": "committed",
+      "path": "README.md",
+      "sha256": "8cf1d7cf0c3171f8ae2cc5dfaea381b744bf8f3096987afd2f540dcf07036444",
+      "size_bytes": 401
+    },
+    {
+      "git_status": "committed",
+      "path": "license.txt",
+      "sha256": "adc37366f403835c1470ab2df93d3837d4719372fc1ef8593d922e06f033f8b2",
+      "size_bytes": 4
+    },
+    {
+      "git_status": "committed",
+      "path": "pyproject.toml",
+      "sha256": "25ae2c326c50b7933079b452c735e0cea38cfc8bb96e4108c7f80f0847d9460a",
+      "size_bytes": 395
+    },
+    {
+      "git_status": "committed",
+      "path": "docs/SETUP_AND_RESET.md",
+      "sha256": "c0c4d0024b1407dbc6957d107cbf617416294c676d3d38c4dd1af27a5f8cfe27",
+      "size_bytes": 1460
+    },
+    {
+      "git_status": "modified",
+      "path": "docs/feature_mapping.md",
+      "sha256": "d581fc422c78b7aa0d769d78dfa8abaf909c9660de212d7e2f8a018c52c10d1e",
+      "size_bytes": 2329
+    },
+    {
+      "git_status": "modified",
+      "path": "playwright/capture_phase2.py",
+      "sha256": "d6d70433e735fde89e524a1e99fb9617b92cd7a86efafb6586e7455564030524",
+      "size_bytes": 6180
+    },
+    {
+      "git_status": "untracked",
+      "path": "playwright/capture_phase3.py",
+      "sha256": "5cec5b15027991017ab45a556de6db08751099f0cacb1ff7d46a40120cb30a74",
+      "size_bytes": 15034
+    },
+    {
+      "git_status": "untracked",
+      "path": "playwright/recapture_banners.py",
+      "sha256": "9abc1cda543904558ab5e5b435eb84209b16384e2eefef48e097ba4d282fec8f",
+      "size_bytes": 9473
+    },
+    {
+      "git_status": "modified",
+      "path": "scenarios/phase2.json",
+      "sha256": "9c324a2cd5a238c3263bb4495de23b18e1c7f1b256e6e94ac8ae2f6af2425738",
+      "size_bytes": 1599
+    },
+    {
+      "git_status": "untracked",
+      "path": "scenarios/phase3.json",
+      "sha256": "51d4f51229fb01c11ab8af44bef6486ab05d11bc6c1a2027976c14ff733541c4",
+      "size_bytes": 23081
+    },
+    {
+      "git_status": "modified",
+      "path": "scripts/seed_phase2.py",
+      "sha256": "42f215d366c21b3d6314d06e079cf665ba7ade1743963efbafb2d45ed3dca906",
+      "size_bytes": 8634
+    },
+    {
+      "git_status": "committed",
+      "path": "shopnova/__init__.py",
+      "sha256": "b172e1ee0dca0b84021717191814e91b6b1c47b866981b0c8eae8ba91a6d9118",
+      "size_bytes": 22
+    },
+    {
+      "git_status": "modified",
+      "path": "shopnova/api.py",
+      "sha256": "3d6d6725345189ad63d952d44569ea23bc3cc1d8d148fc31ea21178fccc850c5",
+      "size_bytes": 786
+    },
+    {
+      "git_status": "modified",
+      "path": "shopnova/hooks.py",
+      "sha256": "1bb3b8f47f79696e3a016c7a90d5d51eb59fa9f034d8cb22acc2567e06882617",
+      "size_bytes": 908
+    },
+    {
+      "git_status": "committed",
+      "path": "shopnova/modules.txt",
+      "sha256": "d97595b09251b07f28674d8e91664976c5dc38a864a758bac06b99ed1801be32",
+      "size_bytes": 9
+    },
+    {
+      "git_status": "committed",
+      "path": "shopnova/patches.txt",
+      "sha256": "4fc3a8f4fd38845b2d0216567f21174ad97a47b93440ba6a05ec2c02a6ffb14e",
+      "size_bytes": 191
+    },
+    {
+      "git_status": "modified",
+      "path": "shopnova/setup.py",
+      "sha256": "7ac479a762f4c799dd76dc2ee3fa3fe5c6daeb2a3af75243c131bd8ff8d8325e",
+      "size_bytes": 6391
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/tmp_probe_sre.py",
+      "sha256": "3e224979b86ccf2849dc93155186df8de2ebc65f7a8f146ba367b90f7c60a452",
+      "size_bytes": 2253
+    },
+    {
+      "git_status": "modified",
+      "path": "shopnova/public/css/shopnova.css",
+      "sha256": "a2763167a770215bb0001198cf6c379d614c6984590602632378a39c62c3ac87",
+      "size_bytes": 2371
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/public/js/ops_dashboard.js",
+      "sha256": "bc18a30cd3f5fb9d7ddd2e603e35fd334627e1c7e797a85dc6f6a0321f603d37",
+      "size_bytes": 1412
+    },
+    {
+      "git_status": "modified",
+      "path": "shopnova/public/js/shopnova.js",
+      "sha256": "13d523db9ab3fb36d05999e72d76fbcc99d1e0ea07f0610661a79b39202364ba",
+      "size_bytes": 1814
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/public/js/sre_list.js",
+      "sha256": "48f6b1ef64cd0f27fe47a2c11df5d3c479e1d5d6d9df1f64c7a41874e64df4cc",
+      "size_bytes": 3498
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/public/js/stock_item_ops.js",
+      "sha256": "40339dc848b7748857aa45565330459df362af2b234aaa4e91f7d6f2ec62c632",
+      "size_bytes": 2898
+    },
+    {
+      "git_status": "committed",
+      "path": "shopnova/scripts/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/scripts/drop_superseded.py",
+      "sha256": "5197152465531e58f67c5c6038f4f84115aa52341a075dd3b89ac0d839863180",
+      "size_bytes": 1335
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/scripts/ensure_erpnext_masters.py",
+      "sha256": "fc50ebbd62a0aae5fde3cba69281e8533c4d80cf724076342984e47acbb154e0",
+      "size_bytes": 4974
+    },
+    {
+      "git_status": "modified",
+      "path": "shopnova/scripts/seed_phase2.py",
+      "sha256": "c96614d96132e7b0d7660a98ddbfae6132d692ebc7e142c72d0fe4d3ad99c46a",
+      "size_bytes": 18280
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/scripts/seed_phase3.py",
+      "sha256": "307fd16ec965464d36262e96d1f64d2f34959f44bc26e0cde8a69a7e3dae06a3",
+      "size_bytes": 17596
+    },
+    {
+      "git_status": "committed",
+      "path": "shopnova/shopnova/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_channel_metric/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.json",
+      "sha256": "75579e89767f2b933cfa9e17aeb89e80ec7cb60a9d13fe2c74ca26aac3f15514",
+      "size_bytes": 2680
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.py",
+      "sha256": "16654ffb8acb89d5083b5032ecd54ecdd35c9d964c21893d5c378acad0cc0fad",
+      "size_bytes": 123
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_fulfillment_line/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.json",
+      "sha256": "6c1feab2cf744668123959fc81ffafe2043e1b3dff7a47f56b6b64b044b0b940",
+      "size_bytes": 1342
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+      "sha256": "15a35c74b2350d622d775789658408e9aea8babfd5fd6f11ceebc6f46f1f9218",
+      "size_bytes": 89
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_kpi_policy/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.json",
+      "sha256": "57e6cd58540dc532ff95e06e6fb074d5c3b139c1c2ab26552e4eb1e13bf4ebd7",
+      "size_bytes": 2763
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.py",
+      "sha256": "1922714cd393b212b8afd54d287d223fd0de0d2ee005db12e900e3cd234cd03b",
+      "size_bytes": 119
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_ops_dashboard/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+      "sha256": "bcc5f92403309b6653fb1ed4f380fff2efd0b9fd4b7303655dbeb6105da688f7",
+      "size_bytes": 2553
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py",
+      "sha256": "e049e1ec24b7847bb4284be2ea1aca8b0cddf87c5e5fbfe721a1d311c636676d",
+      "size_bytes": 122
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_ops_metric_row/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.json",
+      "sha256": "f317bb78f6d2c72466144d7d59b9e360e1b0da9f5f5c05da014288882fb08502",
+      "size_bytes": 1130
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.py",
+      "sha256": "5cd7dedba772a7dbba3dbbeac5703133922dee36620c09091b04d3485b3bac25",
+      "size_bytes": 122
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_order_fulfillment/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json",
+      "sha256": "b35dcf37a00b53805fb4c1301f66dc6c49fc71baa0733683b56d4080e8b48191",
+      "size_bytes": 2115
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py",
+      "sha256": "e0adb4826a37bec32593ba326c45bcb8a5257a853d274289f54b3b40f188830b",
+      "size_bytes": 90
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_stock_item_ops/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json",
+      "sha256": "a1d1ae65df1883a36150becf712ac8cee8507244b81a28c91e7fb2a8d84f9460",
+      "size_bytes": 5331
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+      "sha256": "ea5167efb10f1d2184f3606c8fe6ee785e48d6273688448b01d28cb92fe811f3",
+      "size_bytes": 122
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_stock_item_ops_line/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.json",
+      "sha256": "8f613b3ecaa5a0c9efc3e178eab76d73994d02b89fe072af10ee639477affcbb",
+      "size_bytes": 1284
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py",
+      "sha256": "d413d30698f05312149c7a5e13e9945b901952dec0e41275b9dc47b38fc49285",
+      "size_bytes": 126
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_stock_transfer_config/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json",
+      "sha256": "a631b3d1ce49b3f717703fc242bb3fabd7cf9751acd6342f576cf27ea1a02364",
+      "size_bytes": 2443
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+      "sha256": "aa8a41f5713467f53fbe963066d57efe5634cfd2a9276c1ca96e60744387e483",
+      "size_bytes": 918
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_stock_transfer_rule/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+      "sha256": "296100d9e392c152b321275f61f731012d26e88bb5ed9b7d2a44ed0ce10170a4",
+      "size_bytes": 1240
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py",
+      "sha256": "3d5c00976bfd0d87b853c5cc413eac8eaf6e9e1a961e1d35e3a4e077f3e0f1c5",
+      "size_bytes": 105
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_transfer_partner/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.json",
+      "sha256": "626738b3c67fc56a13adb8ebd702150e57412e90fdd007bb99ea8260c6f412d5",
+      "size_bytes": 1251
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+      "sha256": "85ded57846e9ba5b08cab506d7744c4db2f56f75bd2b40cd9d9f519d715fefe0",
+      "size_bytes": 125
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.json",
+      "sha256": "7779ae7eeb8c59dff810b6ba59067e836d6206952410b17ec0a0412e75eea238",
+      "size_bytes": 3100
+    },
+    {
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py",
+      "sha256": "4e636665c19b426d23821a0d9bf6387ce1a96c4cf8e99934cbff4c8e48a3e056",
+      "size_bytes": 131
+    }
+  ],
+  "inclusion_exclusion_policy": {
+    "exclude_directories": [
+      ".eggs",
+      ".git",
+      ".graphify",
+      ".hg",
+      ".idea",
+      ".mypy_cache",
+      ".pytest_cache",
+      ".ruff_cache",
+      ".svn",
+      ".tox",
+      ".venv",
+      ".vscode",
+      "__pycache__",
+      "build",
+      "coverage",
+      "dist",
+      "graphify-out",
+      "htmlcov",
+      "node_modules",
+      "venv"
+    ],
+    "exclude_filenames": [
+      ".ds_store",
+      ".env",
+      "common_site_config.json",
+      "credentials.json",
+      "secrets.json",
+      "site_config.json"
+    ],
+    "exclude_generated_result_json": true,
+    "exclude_secrets": true,
+    "exclude_suffixes": [
+      ".db",
+      ".eot",
+      ".gif",
+      ".gz",
+      ".jpeg",
+      ".jpg",
+      ".lock",
+      ".mp3",
+      ".png",
+      ".pyc",
+      ".pyo",
+      ".so",
+      ".sqlite",
+      ".sqlite3",
+      ".tar",
+      ".ttf",
+      ".webp",
+      ".woff",
+      ".woff2",
+      ".zip"
+    ],
+    "include_filenames": [
+      "hooks.py",
+      "license",
+      "license.txt",
+      "manifest.in",
+      "modules.txt",
+      "patches.txt",
+      "pyproject.toml",
+      "setup.py"
+    ],
+    "include_suffixes": [
+      ".css",
+      ".csv",
+      ".html",
+      ".js",
+      ".json",
+      ".md",
+      ".mjs",
+      ".py",
+      ".sh",
+      ".toml",
+      ".ts",
+      ".tsx",
+      ".txt",
+      ".vue",
+      ".yaml",
+      ".yml"
+    ],
+    "include_untracked_application_source": true,
+    "include_working_tree_modifications": true,
+    "policy_id": "kernector.eval.source_snapshot.policy.v1"
+  },
+  "original_git_head": "e582e48bf52167e8f7a43f782766b972b5d7cfec",
+  "provenance": {
+    "capture_reason": "working_tree_source_not_identified_by_git_head",
+    "git_head_is_not_sufficient": true,
+    "hash_scope": "snapshot_file_bytes",
+    "recorded_commit_before_snapshot": "e582e48bf52167e8f7a43f782766b972b5d7cfec",
+    "source": "local_working_tree"
+  },
+  "repository_identity": "shopnova-erp/apps/shopnova",
+  "schema_version": "kernector.datasets.source_snapshot.v1",
+  "snapshot_id": "kernector.datasets.shopnova.source_snapshot.v1",
+  "version": "v1",
+  "working_tree": {
+    "deleted": [
+      "shopnova/shopnova/doctype/sn_equipment_channel/__init__.py",
+      "shopnova/shopnova/doctype/sn_equipment_channel/sn_equipment_channel.json",
+      "shopnova/shopnova/doctype/sn_equipment_channel/sn_equipment_channel.py",
+      "shopnova/shopnova/doctype/sn_equipment_config_wizard/__init__.py",
+      "shopnova/shopnova/doctype/sn_equipment_config_wizard/sn_equipment_config_wizard.json",
+      "shopnova/shopnova/doctype/sn_equipment_config_wizard/sn_equipment_config_wizard.py",
+      "shopnova/shopnova/doctype/sn_fulfillment_equipment/__init__.py",
+      "shopnova/shopnova/doctype/sn_fulfillment_equipment/sn_fulfillment_equipment.js",
+      "shopnova/shopnova/doctype/sn_fulfillment_equipment/sn_fulfillment_equipment.json",
+      "shopnova/shopnova/doctype/sn_fulfillment_equipment/sn_fulfillment_equipment.py",
+      "shopnova/shopnova/doctype/sn_inventory_reservation/__init__.py",
+      "shopnova/shopnova/doctype/sn_inventory_reservation/sn_inventory_reservation.json",
+      "shopnova/shopnova/doctype/sn_inventory_reservation/sn_inventory_reservation.py",
+      "shopnova/shopnova/doctype/sn_inventory_reservation/sn_inventory_reservation_list.js"
+    ],
+    "git_head": "e582e48bf52167e8f7a43f782766b972b5d7cfec",
+    "included_modified": [
+      "docs/feature_mapping.md",
+      "playwright/capture_phase2.py",
+      "scenarios/phase2.json",
+      "scripts/seed_phase2.py",
+      "shopnova/api.py",
+      "shopnova/hooks.py",
+      "shopnova/public/css/shopnova.css",
+      "shopnova/public/js/shopnova.js",
+      "shopnova/scripts/seed_phase2.py",
+      "shopnova/setup.py"
+    ],
+    "included_untracked": [
+      "playwright/capture_phase3.py",
+      "playwright/recapture_banners.py",
+      "scenarios/phase3.json",
+      "shopnova/public/js/ops_dashboard.js",
+      "shopnova/public/js/sre_list.js",
+      "shopnova/public/js/stock_item_ops.js",
+      "shopnova/scripts/drop_superseded.py",
+      "shopnova/scripts/ensure_erpnext_masters.py",
+      "shopnova/scripts/seed_phase3.py",
+      "shopnova/shopnova/doctype/sn_channel_metric/__init__.py",
+      "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.json",
+      "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.py",
+      "shopnova/shopnova/doctype/sn_fulfillment_line/__init__.py",
+      "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.json",
+      "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+      "shopnova/shopnova/doctype/sn_kpi_policy/__init__.py",
+      "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.json",
+      "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.py",
+      "shopnova/shopnova/doctype/sn_ops_dashboard/__init__.py",
+      "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+      "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py",
+      "shopnova/shopnova/doctype/sn_ops_metric_row/__init__.py",
+      "shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.json",
+      "shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.py",
+      "shopnova/shopnova/doctype/sn_order_fulfillment/__init__.py",
+      "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json",
+      "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py",
+      "shopnova/shopnova/doctype/sn_stock_item_ops/__init__.py",
+      "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json",
+      "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+      "shopnova/shopnova/doctype/sn_stock_item_ops_line/__init__.py",
+      "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.json",
+      "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py",
+      "shopnova/shopnova/doctype/sn_stock_transfer_config/__init__.py",
+      "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json",
+      "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+      "shopnova/shopnova/doctype/sn_stock_transfer_rule/__init__.py",
+      "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+      "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py",
+      "shopnova/shopnova/doctype/sn_transfer_partner/__init__.py",
+      "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.json",
+      "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+      "shopnova/shopnova/doctype/sn_warehouse_transfer_link/__init__.py",
+      "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.json",
+      "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py",
+      "shopnova/tmp_probe_sre.py"
+    ],
+    "modified": [
+      "docs/feature_mapping.md",
+      "playwright/capture_phase2.py",
+      "scenarios/phase2.json",
+      "scripts/seed_phase2.py",
+      "shopnova/api.py",
+      "shopnova/hooks.py",
+      "shopnova/public/css/shopnova.css",
+      "shopnova/public/js/shopnova.js",
+      "shopnova/scripts/seed_phase2.py",
+      "shopnova/setup.py"
+    ],
+    "untracked": [
+      "playwright/_banner_recapture_results.json",
+      "playwright/_phase3_capture_results.json",
+      "playwright/capture_phase3.py",
+      "playwright/recapture_banners.py",
+      "scenarios/phase3.json",
+      "shopnova/public/js/ops_dashboard.js",
+      "shopnova/public/js/sre_list.js",
+      "shopnova/public/js/stock_item_ops.js",
+      "shopnova/scripts/drop_superseded.py",
+      "shopnova/scripts/ensure_erpnext_masters.py",
+      "shopnova/scripts/seed_phase3.py",
+      "shopnova/shopnova/doctype/sn_channel_metric/__init__.py",
+      "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.json",
+      "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.py",
+      "shopnova/shopnova/doctype/sn_fulfillment_line/__init__.py",
+      "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.json",
+      "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+      "shopnova/shopnova/doctype/sn_kpi_policy/__init__.py",
+      "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.json",
+      "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.py",
+      "shopnova/shopnova/doctype/sn_ops_dashboard/__init__.py",
+      "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+      "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py",
+      "shopnova/shopnova/doctype/sn_ops_metric_row/__init__.py",
+      "shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.json",
+      "shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.py",
+      "shopnova/shopnova/doctype/sn_order_fulfillment/__init__.py",
+      "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json",
+      "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py",
+      "shopnova/shopnova/doctype/sn_stock_item_ops/__init__.py",
+      "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json",
+      "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+      "shopnova/shopnova/doctype/sn_stock_item_ops_line/__init__.py",
+      "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.json",
+      "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py",
+      "shopnova/shopnova/doctype/sn_stock_transfer_config/__init__.py",
+      "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json",
+      "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+      "shopnova/shopnova/doctype/sn_stock_transfer_rule/__init__.py",
+      "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+      "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py",
+      "shopnova/shopnova/doctype/sn_transfer_partner/__init__.py",
+      "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.json",
+      "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+      "shopnova/shopnova/doctype/sn_warehouse_transfer_link/__init__.py",
+      "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.json",
+      "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py",
+      "shopnova/tmp_probe_sre.py"
+    ],
+    "working_tree_dirty": true
+  }
+}
