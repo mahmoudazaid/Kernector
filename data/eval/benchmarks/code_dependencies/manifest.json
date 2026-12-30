@@ -1,0 +1,67 @@
+{
+  "schema_version": "kernector.benchmarks.code_dependencies.v1",
+  "approval_status": "draft",
+  "dual_reviewed": false,
+  "frozen": false,
+  "acceptance_grade": false,
+  "dataset_id": "kernector.datasets.shopnova.v1",
+  "dataset_version": "v1",
+  "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "source_branch": "feat/733-comparative-benchmark",
+  "source_commit": "140a0d60621b969c24dc0f31837f3ee35b8be65d",
+  "source_labels_path": "data/eval/spikes/734/deliverables/733/rca/graphify/graphify_standalone_after_score.json",
+  "source_labels_sha256": "618095aaecc02cbc613188e1cde02c90ce988600d5093aaef8ce8370f7a26a84",
+  "retrieval_scores_excluded": true,
+  "note": "Draft review candidates only. Graphify retrieval scoring stays separate from end-to-end impact scoring. Shared retrieval comparisons must match equivalent file-path evidence entities and the same source access.",
+  "benchmark_id": "kernector.benchmarks.code_dependencies.draft.v1",
+  "split": {
+    "policy": "First 15 ShopNova case IDs are tuning; remaining 15 are held-out.",
+    "labels_not_used_to_choose_split": true,
+    "tuning_case_ids": [
+      "SHN-187",
+      "SHN-533",
+      "SHN-337",
+      "SHN-738",
+      "SHN-508",
+      "SHN-1012",
+      "SHN-1013",
+      "SHN-1014",
+      "SHN-1023",
+      "SHN-1024",
+      "SHN-1025",
+      "SHN-1026",
+      "SHN-1027",
+      "SHN-1028",
+      "SHN-1030"
+    ],
+    "held_out_case_ids": [
+      "SHN-1031",
+      "SHN-1032",
+      "SHN-1033",
+      "SHN-1034",
+      "SHN-1036",
+      "SHN-1037",
+      "SHN-1038",
+      "SHN-1039",
+      "SHN-1040",
+      "SHN-1041",
+      "SHN-1042",
+      "SHN-1043",
+      "SHN-1044",
+      "SHN-1052",
+      "SHN-1056"
+    ],
+    "acceptance_grade": false
+  },
+  "source_roots": {
+    "shopnova": "local ShopNova app tree (not committed)",
+    "erpnext": "local ERPNext app tree (not committed)"
+  },
+  "files": {
+    "README.md": "b354b6335044e74c8f6d750d1fb9a5e44245aac560444988d44566c7857653c5",
+    "cases.json": "dfc691066dfe19af90804da45c4946e6953df14a196630b2f7dcc14cb2e225e4",
+    "ground_truth.json": "6918d94c9ae75484f0f30be3b749e87e2ecdfee4e4c3d341e8093b1e8b0481b7",
+    "review_worksheet.csv": "12a87009d3af8d63185cce1a1c6ca86c18f5396afccdc52693977c3070e68976",
+    "rubric.json": "2e57a62d62ce75961133ef77639b799d9658ccc89c9f645fce6e6929a076b94f"
+  }
+}

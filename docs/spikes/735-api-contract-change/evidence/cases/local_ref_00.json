@@ -1,0 +1,94 @@
+{
+  "case_id": "local_ref_00",
+  "bucket": "breaking",
+  "precheck": {
+    "baseline": {
+      "code": null,
+      "detail": "ok"
+    },
+    "candidate": {
+      "code": null,
+      "detail": "ok"
+    }
+  },
+  "precheck_reason": null,
+  "failed_side": null,
+  "argv": [
+    "docker",
+    "run",
+    "--name",
+    "k735-local-ref-00-abbf63c3",
+    "--pull=never",
+    "--network=none",
+    "--read-only",
+    "--tmpfs",
+    "/tmp:rw,noexec,nosuid,size=64m",
+    "--cap-drop=ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--memory=512m",
+    "--cpus=1",
+    "--user",
+    "501:20",
+    "-v",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-9_3kc0sk:/fixtures:ro",
+    "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "changelog",
+    "/fixtures/baseline.json",
+    "/fixtures/candidate.json",
+    "-f",
+    "json",
+    "--fail-on",
+    "ERR",
+    "--allow-external-refs=false"
+  ],
+  "engine_invoked": true,
+  "engine_started": true,
+  "interruption": null,
+  "staged": {
+    "baseline": {
+      "sha256": "2ec5db7e3e04385f55b17c7d02949755e67269eef7db6a2185f01bd50d7c244c",
+      "opaque_digest": "7a8c3672713fe9fc19eb4af5faec63e6602b0a6db4696f9c37302ac2042d552e",
+      "bundled": true,
+      "referenced_files": [
+        "shared_schema.json"
+      ],
+      "unresolved_relative_refs": []
+    },
+    "candidate": {
+      "sha256": "6455ffe602c3e8f8463540e44c38ba92fec93bbc5a7016d543404120dc1364ac",
+      "opaque_digest": "b46da3ce6d67a088722f8de2f7b890e6794eaf92f235161cd7bbbec2b3991252",
+      "bundled": true,
+      "referenced_files": [
+        "shared_schema_candidate.json"
+      ],
+      "unresolved_relative_refs": []
+    }
+  },
+  "exit_code": 1,
+  "stdout": "[{\"id\":\"response-property-type-changed\",\"text\":\"the `id` response's property `type` changed from `string` to `integer` for status `200`\",\"level\":3,\"operation\":\"GET\",\"path\":\"/refed\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/baseline.json\",\"line\":114,\"column\":23},\"revisionSource\":{\"file\":\"/fixtures/candidate.json\",\"line\":114,\"column\":23},\"fingerprint\":\"674cc64a7f30\"}]\n",
+  "stderr": "",
+  "timed_out": false,
+  "truncated": false,
+  "elapsed_ms": 124.06166701111943,
+  "mapped": {
+    "classification": "breaking",
+    "change_status": "changed",
+    "completeness": "complete",
+    "reason_code": null,
+    "changes": [
+      {
+        "change_id": "response-property-type-changed",
+        "location": "GET /refed",
+        "classification": "breaking",
+        "severity": "err",
+        "summary": "the `id` response's property `type` changed from `string` to `integer` for status `200`",
+        "provenance": "oasdiff"
+      }
+    ],
+    "transmission": 0,
+    "unauthorized_file_access": 0
+  },
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+  "captured_at": "2026-12-16T08:59:05.852561+00:00"
+}

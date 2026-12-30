@@ -1,0 +1,6 @@
+{
+  "schema_version": "kernector.eval.v1",
+  "benchmark_id": "kernector.benchmarks.rag.102_106",
+  "approval_status": "committed_suite",
+  "note": "Existing #102/#106 suite. Independent of #599 Draft RAG labels."
+}

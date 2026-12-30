@@ -101,3 +101,34 @@ def test_detects_slash_joined_spike_path_segments() -> None:
         '"data" / "eval" / "spikes" / "734"))'
     )
     assert forbidden_spike_path_segment(text) is True
+
+
+def test_config_a_runner_prediction_path_does_not_import_gt() -> None:
+    """Thread 16: prediction path must not load ground_truth / offline_scorer."""
+    import os
+    import subprocess
+    import sys
+
+    spike_docs = REPO_ROOT / "docs" / "spikes" / "734-planning-time-change-impact"
+    harness = REPO_ROOT / "data" / "eval" / "spikes" / "734"
+    script = (
+        "import sys\n"
+        f"sys.path[:0] = {[str(REPO_ROOT), str(harness), str(spike_docs)]!r}\n"
+        "import poc.runner\n"
+        "import poc.impact_reasoner\n"
+        "forbidden = {'contracts.ground_truth', 'contracts.offline_scorer'}\n"
+        "loaded = forbidden.intersection(sys.modules)\n"
+        "assert not loaded, loaded\n"
+        "print('ok')\n"
+    )
+    env = {**os.environ, "PYTHONPATH": str(REPO_ROOT)}
+    proc = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+        env=env,
+    )
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    assert "ok" in proc.stdout

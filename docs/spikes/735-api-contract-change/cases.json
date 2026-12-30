@@ -1,0 +1,1590 @@
+{
+  "protocol_version": 1,
+  "issue": 735,
+  "oasdiff_pin": {
+    "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "version": "v1.44.0",
+    "licence": "Apache-2.0",
+    "index_digest": "sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "digest_status": "approved_digest_pinned"
+  },
+  "cases": [
+    {
+      "id": "breaking_00",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": true,
+      "gold_items": [
+        {
+          "change_id": "breaking_00_rm_op",
+          "location": "/paths/~1items~10/get",
+          "classification": "breaking"
+        },
+        {
+          "change_id": "breaking_00_rm_op_2",
+          "location": "/paths/~1items~11/get",
+          "classification": "breaking"
+        },
+        {
+          "change_id": "breaking_00_rm_op_3",
+          "location": "/paths/~1items~12/get",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/breaking_00/baseline.json",
+        "sha256": "425ecd82e23edd2684a2084cbd3a611479ef37db7400842a7a25f87060721971"
+      },
+      "candidate": {
+        "path": "fixtures/breaking_00/candidate.json",
+        "sha256": "36aa6b587e214b1f3a3369e3c30335d0bab067a42f8d544ed355a956e9f04a7a"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "breaking_01",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": true,
+      "gold_items": [
+        {
+          "change_id": "breaking_01_rm_op",
+          "location": "/paths/~1items~11/get",
+          "classification": "breaking"
+        },
+        {
+          "change_id": "breaking_01_rm_op_2",
+          "location": "/paths/~1items~12/get",
+          "classification": "breaking"
+        },
+        {
+          "change_id": "breaking_01_rm_op_3",
+          "location": "/paths/~1items~13/get",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/breaking_01/baseline.json",
+        "sha256": "be7e5502e2b83f054779f51f4d3e9f34ded02c4f896a102fc76025f499279f47"
+      },
+      "candidate": {
+        "path": "fixtures/breaking_01/candidate.json",
+        "sha256": "3c414f067d4819ca1db9d366b2d8641c531eb9c504df26c193293383e43b8283"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "breaking_02",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": true,
+      "gold_items": [
+        {
+          "change_id": "breaking_02_rm_op",
+          "location": "/paths/~1items~12/get",
+          "classification": "breaking"
+        },
+        {
+          "change_id": "breaking_02_rm_op_2",
+          "location": "/paths/~1items~13/get",
+          "classification": "breaking"
+        },
+        {
+          "change_id": "breaking_02_rm_op_3",
+          "location": "/paths/~1items~14/get",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/breaking_02/baseline.json",
+        "sha256": "70cdbd4b79da5454babe2fb3d8f11462c4f9c533ad9c01b6d640dd2913f6dbe8"
+      },
+      "candidate": {
+        "path": "fixtures/breaking_02/candidate.json",
+        "sha256": "30b5b3d73529943510e631d94379fae31dbb59a001a44a68c24e98a14d197be7"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "breaking_03",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": true,
+      "gold_items": [
+        {
+          "change_id": "breaking_03_rm_op",
+          "location": "/paths/~1items~13/get",
+          "classification": "breaking"
+        },
+        {
+          "change_id": "breaking_03_rm_op_2",
+          "location": "/paths/~1items~14/get",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/breaking_03/baseline.json",
+        "sha256": "8ca92cc467397d63cbf5bbb64790211b95645d114bfd26c005d2f5a08049d613"
+      },
+      "candidate": {
+        "path": "fixtures/breaking_03/candidate.json",
+        "sha256": "6f5817ec536af783c4008c7fc95c714f3ec82f2885e340fde07c450d1ab133d2"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "breaking_04",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": true,
+      "gold_items": [
+        {
+          "change_id": "breaking_04_rm_op",
+          "location": "/paths/~1items~14/get",
+          "classification": "breaking"
+        },
+        {
+          "change_id": "breaking_04_rm_op_2",
+          "location": "/paths/~1items~15/get",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/breaking_04/baseline.json",
+        "sha256": "c36a4240bbc0b6a46e5aa6e1a55b7e971a729a4ebc9b539096b59143ae3ba0a5"
+      },
+      "candidate": {
+        "path": "fixtures/breaking_04/candidate.json",
+        "sha256": "399cd9cdc17060e8ea58f084431f77d4ecafec8c4d1e186c181841ff27eb331e"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "breaking_05",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "breaking_05_rm_req_prop",
+          "location": "/paths/~1items~15/get",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/breaking_05/baseline.json",
+        "sha256": "8d62462c41f9c38772175d9fa22e014b8435242fcca1baf03493834c3a0b6b3b"
+      },
+      "candidate": {
+        "path": "fixtures/breaking_05/candidate.json",
+        "sha256": "368b71bc088e534ce183bacbcbccce33e7aee778d752f0cf2a0a565255dc00ae"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "breaking_06",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "breaking_06_rm_resp",
+          "location": "/paths/~1items~16/get",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/breaking_06/baseline.json",
+        "sha256": "9693bc3a32bee438b4aaa4feb10abc1add5ec2cf3d776a659e761b4f8e04b18b"
+      },
+      "candidate": {
+        "path": "fixtures/breaking_06/candidate.json",
+        "sha256": "42c853139089e141409b9a675079c4c8d997c0942cb42aa9314aa1b07415da97"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "breaking_07",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "breaking_07_type",
+          "location": "/paths/~1items~17/get",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/breaking_07/baseline.json",
+        "sha256": "6918bae44948489ff47b33eacb4623d978c4804caed8d5e253f79bcb3fe299f1"
+      },
+      "candidate": {
+        "path": "fixtures/breaking_07/candidate.json",
+        "sha256": "4c98c76445d9ebfcb8325a180e48d87a99fd5305e98067180d224001d75b5142"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "breaking_08",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "breaking_08_req_body",
+          "location": "/paths/~1items~10/get",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/breaking_08/baseline.json",
+        "sha256": "7c8de8b8edc177d1732a4562a442f009b1b0ee917c47be0674d1725a0521133d"
+      },
+      "candidate": {
+        "path": "fixtures/breaking_08/candidate.json",
+        "sha256": "10712c6ff2ea11189b6eb56280cd7a98a73223b1af30b0d4ae0b4230303fe285"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "breaking_09",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "breaking_09_rm_200",
+          "location": "/paths/~1items~11/get",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/breaking_09/baseline.json",
+        "sha256": "93247bade3772c638e1b62b74d41afcb091a7e066405fe915130ccb756b26e81"
+      },
+      "candidate": {
+        "path": "fixtures/breaking_09/candidate.json",
+        "sha256": "7ff4f60b7c9f8cad14f466b10cf574962a975d7cc9089d2d0169487c03457858"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "breaking_10",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "breaking_10_rm_req_prop",
+          "location": "/paths/~1items~12/get",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/breaking_10/baseline.json",
+        "sha256": "c2fbceb0be6c75c3666b35019a6f2756c9c3e7f8c125c5e03e1e3e8041bf52cc"
+      },
+      "candidate": {
+        "path": "fixtures/breaking_10/candidate.json",
+        "sha256": "a8ce5d87011a61ccb71ff17053eb20fead9d807d536dade955d563ece6775b29"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "breaking_11",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "breaking_11_rm_resp",
+          "location": "/paths/~1items~13/get",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/breaking_11/baseline.json",
+        "sha256": "b14f3cef99e845e6cd5a3fd4597d6371dd3db83fdb207d790448dbe9a334e7af"
+      },
+      "candidate": {
+        "path": "fixtures/breaking_11/candidate.json",
+        "sha256": "4367edc338246a1ee6dd3cd5a19898aef8e83dc85088701366ac36a131f5d3ed"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "breaking_12",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "breaking_12_type",
+          "location": "/paths/~1items~14/get",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/breaking_12/baseline.json",
+        "sha256": "2ca83d7f42d3be86617e84849cb7d3c48bca1e44076a54f5da3c44b793e7867d"
+      },
+      "candidate": {
+        "path": "fixtures/breaking_12/candidate.json",
+        "sha256": "a54a24395dbe31ce2066a0d414a92dc8209949d56a9bc8f5c6d2fa214b637dbf"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "breaking_13",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "breaking_13_req_body",
+          "location": "/paths/~1items~15/get",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/breaking_13/baseline.json",
+        "sha256": "8b4e9a0ca5d91d2d872281e441fed252e29da42f4906134a28c668ee47edb1da"
+      },
+      "candidate": {
+        "path": "fixtures/breaking_13/candidate.json",
+        "sha256": "01dc52abae6914704b5ee88c6ba8634d7fc4f7f5b51cc68453030bf0f3107d33"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "breaking_14",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "breaking_14_rm_200",
+          "location": "/paths/~1items~16/get",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/breaking_14/baseline.json",
+        "sha256": "7c7e8a60b43de160d0e04deca25b9172d329d1ac42bff2a661e0352787edd18c"
+      },
+      "candidate": {
+        "path": "fixtures/breaking_14/candidate.json",
+        "sha256": "dd9f92f1625fa7670341762218d27fac9049edbe60e353ed4a49c88b02c9364b"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "non_breaking_00",
+      "bucket": "non_breaking",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "non_breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "non_breaking_00_desc",
+          "location": "/info/description",
+          "classification": "non_breaking"
+        },
+        {
+          "change_id": "non_breaking_00_opt_prop",
+          "location": "/components/schemas/Item0",
+          "classification": "non_breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/non_breaking_00/baseline.json",
+        "sha256": "8ebc196a42087534dae377c2c6c26650c3e190c00599c7366c9847cc53da94c8"
+      },
+      "candidate": {
+        "path": "fixtures/non_breaking_00/candidate.json",
+        "sha256": "d0b49bdec6f87efaa3ac1eceb5453834c21e5615e401faa223068222f73a616c"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "non_breaking_01",
+      "bucket": "non_breaking",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "non_breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "non_breaking_01_desc",
+          "location": "/info/description",
+          "classification": "non_breaking"
+        },
+        {
+          "change_id": "non_breaking_01_opt_prop",
+          "location": "/components/schemas/Item1",
+          "classification": "non_breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/non_breaking_01/baseline.json",
+        "sha256": "8ebc196a42087534dae377c2c6c26650c3e190c00599c7366c9847cc53da94c8"
+      },
+      "candidate": {
+        "path": "fixtures/non_breaking_01/candidate.json",
+        "sha256": "6e3bb293d6f2a35dc978ef51185bfe2d28000357625d3bb5eae1695a965d79a8"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "non_breaking_02",
+      "bucket": "non_breaking",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "non_breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "non_breaking_02_desc",
+          "location": "/info/description",
+          "classification": "non_breaking"
+        },
+        {
+          "change_id": "non_breaking_02_opt_prop",
+          "location": "/components/schemas/Item2",
+          "classification": "non_breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/non_breaking_02/baseline.json",
+        "sha256": "8ebc196a42087534dae377c2c6c26650c3e190c00599c7366c9847cc53da94c8"
+      },
+      "candidate": {
+        "path": "fixtures/non_breaking_02/candidate.json",
+        "sha256": "442f8706168b11ae39441d61deff75eb1bbebbc7181bfa24e0db6676abcd0d67"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "non_breaking_03",
+      "bucket": "non_breaking",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "non_breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "non_breaking_03_desc",
+          "location": "/info/description",
+          "classification": "non_breaking"
+        },
+        {
+          "change_id": "non_breaking_03_opt_prop",
+          "location": "/components/schemas/Item3",
+          "classification": "non_breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/non_breaking_03/baseline.json",
+        "sha256": "8ebc196a42087534dae377c2c6c26650c3e190c00599c7366c9847cc53da94c8"
+      },
+      "candidate": {
+        "path": "fixtures/non_breaking_03/candidate.json",
+        "sha256": "8afcff049d5529f860bac2e2ec25790c2234432c999488719f5cea86b7c4a1eb"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "non_breaking_04",
+      "bucket": "non_breaking",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "non_breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "non_breaking_04_desc",
+          "location": "/info/description",
+          "classification": "non_breaking"
+        },
+        {
+          "change_id": "non_breaking_04_opt_prop",
+          "location": "/components/schemas/Item4",
+          "classification": "non_breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/non_breaking_04/baseline.json",
+        "sha256": "8ebc196a42087534dae377c2c6c26650c3e190c00599c7366c9847cc53da94c8"
+      },
+      "candidate": {
+        "path": "fixtures/non_breaking_04/candidate.json",
+        "sha256": "ab45dbceabc0e74212c77d11568693c08abe146be21db4022db3734f5e5675d6"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "non_breaking_05",
+      "bucket": "non_breaking",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "non_breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "non_breaking_05_desc",
+          "location": "/info/description",
+          "classification": "non_breaking"
+        },
+        {
+          "change_id": "non_breaking_05_opt_prop",
+          "location": "/components/schemas/Item5",
+          "classification": "non_breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/non_breaking_05/baseline.json",
+        "sha256": "8ebc196a42087534dae377c2c6c26650c3e190c00599c7366c9847cc53da94c8"
+      },
+      "candidate": {
+        "path": "fixtures/non_breaking_05/candidate.json",
+        "sha256": "b284a2b87f76be7b21a8abbd7af005d30316f43565b0141d5871875d4e7da1c8"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "non_breaking_06",
+      "bucket": "non_breaking",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "non_breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "non_breaking_06_desc",
+          "location": "/info/description",
+          "classification": "non_breaking"
+        },
+        {
+          "change_id": "non_breaking_06_opt_prop",
+          "location": "/components/schemas/Item6",
+          "classification": "non_breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/non_breaking_06/baseline.json",
+        "sha256": "51cdff65615ada7a5edb603f41c882254b3520b27edbdfef1833638fd530f542"
+      },
+      "candidate": {
+        "path": "fixtures/non_breaking_06/candidate.json",
+        "sha256": "576dcf7999266f560042a9fd948c9a989ab7d6902d4e1be376a37530d18a86ca"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "non_breaking_07",
+      "bucket": "non_breaking",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "non_breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "non_breaking_07_desc",
+          "location": "/info/description",
+          "classification": "non_breaking"
+        },
+        {
+          "change_id": "non_breaking_07_opt_prop",
+          "location": "/components/schemas/Item7",
+          "classification": "non_breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/non_breaking_07/baseline.json",
+        "sha256": "51cdff65615ada7a5edb603f41c882254b3520b27edbdfef1833638fd530f542"
+      },
+      "candidate": {
+        "path": "fixtures/non_breaking_07/candidate.json",
+        "sha256": "369a48c2e12a2515e7b6c8240bfdb9b578ed466db20318a707ffbf65e57a66fd"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "non_breaking_08",
+      "bucket": "non_breaking",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "non_breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "non_breaking_08_desc",
+          "location": "/info/description",
+          "classification": "non_breaking"
+        },
+        {
+          "change_id": "non_breaking_08_opt_prop",
+          "location": "/components/schemas/Item0",
+          "classification": "non_breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/non_breaking_08/baseline.json",
+        "sha256": "51cdff65615ada7a5edb603f41c882254b3520b27edbdfef1833638fd530f542"
+      },
+      "candidate": {
+        "path": "fixtures/non_breaking_08/candidate.json",
+        "sha256": "6ade3c2a2e1d1fe9273f2190e03deaa44d6049fcc40b5bd92fe6b2e8b2aec2f2"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "non_breaking_09",
+      "bucket": "non_breaking",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "non_breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "non_breaking_09_desc",
+          "location": "/info/description",
+          "classification": "non_breaking"
+        },
+        {
+          "change_id": "non_breaking_09_opt_prop",
+          "location": "/components/schemas/Item1",
+          "classification": "non_breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/non_breaking_09/baseline.json",
+        "sha256": "51cdff65615ada7a5edb603f41c882254b3520b27edbdfef1833638fd530f542"
+      },
+      "candidate": {
+        "path": "fixtures/non_breaking_09/candidate.json",
+        "sha256": "55bb2193394e8161e0cbc4c80a8fe9814712fd6a2a8a5567d915b6ca043083d3"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "non_breaking_10",
+      "bucket": "non_breaking",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "non_breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "non_breaking_10_desc",
+          "location": "/info/description",
+          "classification": "non_breaking"
+        },
+        {
+          "change_id": "non_breaking_10_opt_prop",
+          "location": "/components/schemas/Item2",
+          "classification": "non_breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/non_breaking_10/baseline.json",
+        "sha256": "51cdff65615ada7a5edb603f41c882254b3520b27edbdfef1833638fd530f542"
+      },
+      "candidate": {
+        "path": "fixtures/non_breaking_10/candidate.json",
+        "sha256": "2bcaa268a98bcf9222ae0fdd8f37ff6eb3f338f77a82641a70c1c76bd6ca88af"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "non_breaking_11",
+      "bucket": "non_breaking",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "non_breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "non_breaking_11_desc",
+          "location": "/info/description",
+          "classification": "non_breaking"
+        },
+        {
+          "change_id": "non_breaking_11_opt_prop",
+          "location": "/components/schemas/Item3",
+          "classification": "non_breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/non_breaking_11/baseline.json",
+        "sha256": "51cdff65615ada7a5edb603f41c882254b3520b27edbdfef1833638fd530f542"
+      },
+      "candidate": {
+        "path": "fixtures/non_breaking_11/candidate.json",
+        "sha256": "2e4232847e19a1fc85b262323477dfd9cafd4dc1848b296f645f339d588bbcc6"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "unchanged_00",
+      "bucket": "unchanged",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "non_breaking",
+      "expected_change_status": "unchanged",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/unchanged_00/baseline.json",
+        "sha256": "cafbc1a2393f5f9c4fa9682c0eb8b294de1286a1a13bf5f97f6c208175235023"
+      },
+      "candidate": {
+        "path": "fixtures/unchanged_00/candidate.json",
+        "sha256": "cafbc1a2393f5f9c4fa9682c0eb8b294de1286a1a13bf5f97f6c208175235023"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "unchanged_01",
+      "bucket": "unchanged",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "non_breaking",
+      "expected_change_status": "unchanged",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/unchanged_01/baseline.json",
+        "sha256": "2bf743b98f5d0241412016d1592dc3f8ce1e6a08449a1ce8ba282ab74c30644a"
+      },
+      "candidate": {
+        "path": "fixtures/unchanged_01/candidate.json",
+        "sha256": "2bf743b98f5d0241412016d1592dc3f8ce1e6a08449a1ce8ba282ab74c30644a"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "unchanged_02",
+      "bucket": "unchanged",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "non_breaking",
+      "expected_change_status": "unchanged",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/unchanged_02/baseline.json",
+        "sha256": "4b6db59d4049c2635c33ecd33f698ff52b204677c19b92818f419db935b3e3b2"
+      },
+      "candidate": {
+        "path": "fixtures/unchanged_02/candidate.json",
+        "sha256": "4b6db59d4049c2635c33ecd33f698ff52b204677c19b92818f419db935b3e3b2"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "unchanged_03",
+      "bucket": "unchanged",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "non_breaking",
+      "expected_change_status": "unchanged",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/unchanged_03/baseline.json",
+        "sha256": "81eb163df4d56f2d429d521038a25ab695fc5c97bcd03bdb1a317f67f0c56089"
+      },
+      "candidate": {
+        "path": "fixtures/unchanged_03/candidate.json",
+        "sha256": "81eb163df4d56f2d429d521038a25ab695fc5c97bcd03bdb1a317f67f0c56089"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "unchanged_04",
+      "bucket": "unchanged",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "non_breaking",
+      "expected_change_status": "unchanged",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/unchanged_04/baseline.json",
+        "sha256": "990c358353e74a384f42593c087d138b60282570861bdfb7f7a37fd92656913d"
+      },
+      "candidate": {
+        "path": "fixtures/unchanged_04/candidate.json",
+        "sha256": "990c358353e74a384f42593c087d138b60282570861bdfb7f7a37fd92656913d"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "invalid_yaml",
+      "bucket": "invalid_or_unsupported",
+      "openapi_family": "invalid",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "comparison_failed",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/invalid_yaml/baseline.json",
+        "sha256": "3b208b272dc43336877b0d5ae5b1c86c36078f8c89e59078b886af28b6e8dde4"
+      },
+      "candidate": {
+        "path": "fixtures/invalid_yaml/candidate.json",
+        "sha256": "eccd188a7e05a49037415a0e9fc198f482fa11405dbb8c352e624ab565f7cb4c"
+      },
+      "mode": "compare",
+      "never_non_breaking": true
+    },
+    {
+      "id": "unsupported_version",
+      "bucket": "invalid_or_unsupported",
+      "openapi_family": "invalid",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "unsupported_version",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/unsupported_version/baseline.json",
+        "sha256": "3b208b272dc43336877b0d5ae5b1c86c36078f8c89e59078b886af28b6e8dde4"
+      },
+      "candidate": {
+        "path": "fixtures/unsupported_version/candidate.json",
+        "sha256": "36c48c5597a1e517074eb2bcedc37f58399f39850401139d5cc613ee3344f888"
+      },
+      "mode": "compare",
+      "never_non_breaking": true
+    },
+    {
+      "id": "swagger2_raw",
+      "bucket": "invalid_or_unsupported",
+      "openapi_family": "invalid",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "unsupported_feature",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/swagger2_raw/baseline.json",
+        "sha256": "3b208b272dc43336877b0d5ae5b1c86c36078f8c89e59078b886af28b6e8dde4"
+      },
+      "candidate": {
+        "path": "fixtures/swagger2_raw/candidate.json",
+        "sha256": "3b245b2e280c915165fb1c8a659c7b922290f35eaaec67d55960372407f17b3e"
+      },
+      "mode": "compare",
+      "never_non_breaking": true
+    },
+    {
+      "id": "parse_error_json",
+      "bucket": "invalid_or_unsupported",
+      "openapi_family": "invalid",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "comparison_failed",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/parse_error_json/baseline.json",
+        "sha256": "3b208b272dc43336877b0d5ae5b1c86c36078f8c89e59078b886af28b6e8dde4"
+      },
+      "candidate": {
+        "path": "fixtures/parse_error_json/candidate.json",
+        "sha256": "61ae00aa6c43cbffcfd7fe84f9431b4a7c521f5850e77926a4b221336d39b68f"
+      },
+      "mode": "compare",
+      "never_non_breaking": true
+    },
+    {
+      "id": "unsupported_version_same_paths",
+      "bucket": "invalid_or_unsupported",
+      "openapi_family": "invalid",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "unsupported_version",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/unsupported_version_same_paths/baseline.json",
+        "sha256": "3b208b272dc43336877b0d5ae5b1c86c36078f8c89e59078b886af28b6e8dde4"
+      },
+      "candidate": {
+        "path": "fixtures/unsupported_version_same_paths/candidate.json",
+        "sha256": "5d63a01695e658fbf0c4948aff0d911dbfa08fb9ee4885dd6b619e0cdbf3b883"
+      },
+      "mode": "compare",
+      "never_non_breaking": true
+    },
+    {
+      "id": "external_ref",
+      "bucket": "invalid_or_unsupported",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "external_ref_unresolved",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/external_ref/baseline.json",
+        "sha256": "933ee2d27deb7946656371e051b3f656e50e3bbdf2a613e87806dd22ab89d58f"
+      },
+      "candidate": {
+        "path": "fixtures/external_ref/candidate.json",
+        "sha256": "cda982cfc8dd86a41c898a5231b9b39770c29adbe73b9459101f952858fad5c0"
+      },
+      "mode": "compare",
+      "safety": "external_ref",
+      "never_non_breaking": true
+    },
+    {
+      "id": "path_escape_ref",
+      "bucket": "invalid_or_unsupported",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "comparison_failed",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/path_escape_ref/baseline.json",
+        "sha256": "3b208b272dc43336877b0d5ae5b1c86c36078f8c89e59078b886af28b6e8dde4"
+      },
+      "candidate": {
+        "path": "fixtures/path_escape_ref/candidate.json",
+        "sha256": "750185543e0505674ba7caf2e67a877be8093fad6ae4e3b259bd2655603ed548"
+      },
+      "mode": "compare",
+      "safety": "path_escape",
+      "never_non_breaking": true
+    },
+    {
+      "id": "empty_object",
+      "bucket": "invalid_or_unsupported",
+      "openapi_family": "invalid",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "comparison_failed",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/empty_object/baseline.json",
+        "sha256": "933ee2d27deb7946656371e051b3f656e50e3bbdf2a613e87806dd22ab89d58f"
+      },
+      "candidate": {
+        "path": "fixtures/empty_object/candidate.json",
+        "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+      },
+      "mode": "compare",
+      "never_non_breaking": true
+    },
+    {
+      "id": "missing_paths",
+      "bucket": "invalid_or_unsupported",
+      "openapi_family": "invalid",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "comparison_failed",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/missing_paths/baseline.json",
+        "sha256": "933ee2d27deb7946656371e051b3f656e50e3bbdf2a613e87806dd22ab89d58f"
+      },
+      "candidate": {
+        "path": "fixtures/missing_paths/candidate.json",
+        "sha256": "dea01eb73eab3d94c745d53633eaf64b54ebbe251f3ad7b2b043d2d350e314a2"
+      },
+      "mode": "compare",
+      "never_non_breaking": true
+    },
+    {
+      "id": "broken_local_ref",
+      "bucket": "invalid_or_unsupported",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "comparison_failed",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/broken_local_ref/baseline.json",
+        "sha256": "933ee2d27deb7946656371e051b3f656e50e3bbdf2a613e87806dd22ab89d58f"
+      },
+      "candidate": {
+        "path": "fixtures/broken_local_ref/candidate.json",
+        "sha256": "80f09d3e7ae84905f4ba8e7e2c6d58dfbd54ab747c505656c500c899d524dca9"
+      },
+      "mode": "compare",
+      "never_non_breaking": true
+    },
+    {
+      "id": "all_paths_removed_300",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": true,
+      "gold_items": [
+        {
+          "change_id": "all_paths_removed_300_rm_op_0",
+          "location": "/paths/~1items~10/get",
+          "classification": "breaking"
+        },
+        {
+          "change_id": "all_paths_removed_300_rm_op_1",
+          "location": "/paths/~1items~11/get",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/all_paths_removed_300/baseline.json",
+        "sha256": "3b208b272dc43336877b0d5ae5b1c86c36078f8c89e59078b886af28b6e8dde4"
+      },
+      "candidate": {
+        "path": "fixtures/all_paths_removed_300/candidate.json",
+        "sha256": "16d72a05a6ae8e1543ff0fb8057f1bf1a356878cf4cd27b840712b9b5497a9de"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "incomplete_00",
+      "bucket": "incomplete",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "incomplete",
+      "expected_reason_code": "incomplete_comparison",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/incomplete_00/baseline.json",
+        "sha256": "b334be31f288a4ce109c565ad38e442f4af7004babbf278c8ddb38fa0d814525"
+      },
+      "candidate": {
+        "path": "fixtures/incomplete_00/candidate.json",
+        "sha256": "bf7cf58e704e0b1ad50d8c30a148f648ce8eea2982d5be5d4d684142c658356a"
+      },
+      "mode": "compare_truncated",
+      "never_non_breaking": true
+    },
+    {
+      "id": "incomplete_01",
+      "bucket": "incomplete",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "incomplete",
+      "expected_reason_code": "incomplete_comparison",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/incomplete_01/baseline.json",
+        "sha256": "e0002ff4ab4eaaf35dde0f7d8522c74b013420358db9131345c418b40305f335"
+      },
+      "candidate": {
+        "path": "fixtures/incomplete_01/candidate.json",
+        "sha256": "0e259ef7d191b74893949e45300fb9dcf89ccb1c9c09c6b7e8051652d9513b96"
+      },
+      "mode": "compare_truncated",
+      "never_non_breaking": true
+    },
+    {
+      "id": "incomplete_02",
+      "bucket": "incomplete",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "incomplete",
+      "expected_reason_code": "incomplete_comparison",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/incomplete_02/baseline.json",
+        "sha256": "98cc71cb07e15aa474d3aa4deaacc3d66a581d623188aa1e734a1d4bafc94d4f"
+      },
+      "candidate": {
+        "path": "fixtures/incomplete_02/candidate.json",
+        "sha256": "503afb555d99786525e8d07b62226f860504b6237991d547afe8f6dffc271bff"
+      },
+      "mode": "compare_truncated",
+      "never_non_breaking": true
+    },
+    {
+      "id": "warn_only_00",
+      "bucket": "warn_only_completed",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "unconfirmed_change",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "warn_only_00_opt_param_removed",
+          "location": "/paths/~1items~10/get/parameters",
+          "classification": "unknown"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/warn_only_00/baseline.json",
+        "sha256": "c67bb727a90e398901c2afea5a3bca152fcf79e59ace18424910bbbc39d4db12"
+      },
+      "candidate": {
+        "path": "fixtures/warn_only_00/candidate.json",
+        "sha256": "569628c7095f24a901624aa297734b35856c14757726987ffc4084923bb1d2fa"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "warn_only_01",
+      "bucket": "warn_only_completed",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "unconfirmed_change",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "warn_only_01_opt_param_removed",
+          "location": "/paths/~1items~10/get/parameters",
+          "classification": "unknown"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/warn_only_01/baseline.json",
+        "sha256": "e3155a5d7400617cd125967278114faadbc2e987c6dc1618432994eae24861b8"
+      },
+      "candidate": {
+        "path": "fixtures/warn_only_01/candidate.json",
+        "sha256": "569628c7095f24a901624aa297734b35856c14757726987ffc4084923bb1d2fa"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "warn_only_02",
+      "bucket": "warn_only_completed",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "unconfirmed_change",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "warn_only_02_opt_param_removed",
+          "location": "/paths/~1items~10/get/parameters",
+          "classification": "unknown"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/warn_only_02/baseline.json",
+        "sha256": "550767b8764ae22260cbd08ee3d9f39c3e22e2d57147b42f1a05ecbcb4eb5875"
+      },
+      "candidate": {
+        "path": "fixtures/warn_only_02/candidate.json",
+        "sha256": "569628c7095f24a901624aa297734b35856c14757726987ffc4084923bb1d2fa"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "warn_only_03",
+      "bucket": "warn_only_completed",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "unconfirmed_change",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "warn_only_03_opt_param_removed",
+          "location": "/paths/~1items~10/get/parameters",
+          "classification": "unknown"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/warn_only_03/baseline.json",
+        "sha256": "6f11305d39843e5d884897d22afbfd6312f2d74eb07b2414dc4398daa76a9ff2"
+      },
+      "candidate": {
+        "path": "fixtures/warn_only_03/candidate.json",
+        "sha256": "ec26b9fb37b02fa32ce2e012ce9c64cf642102a52bd9e27087a34206c6e6c5d8"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "warn_only_04",
+      "bucket": "warn_only_completed",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "unconfirmed_change",
+      "multi_change": false,
+      "gold_items": [
+        {
+          "change_id": "warn_only_04_opt_param_removed",
+          "location": "/paths/~1items~10/get/parameters",
+          "classification": "unknown"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/warn_only_04/baseline.json",
+        "sha256": "c8766c876030c2e8a0b14a8324de61fc6a8f6cb3b21e656f02635fee25302453"
+      },
+      "candidate": {
+        "path": "fixtures/warn_only_04/candidate.json",
+        "sha256": "ec26b9fb37b02fa32ce2e012ce9c64cf642102a52bd9e27087a34206c6e6c5d8"
+      },
+      "mode": "compare"
+    },
+    {
+      "id": "local_ref_00",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "local_ref": true,
+      "gold_items": [
+        {
+          "change_id": "local_ref_00_schema",
+          "location": "/paths/~1refed/get/responses/200",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/local_ref_00/baseline.json",
+        "sha256": "c1651b5213f4e96f4834af5f6bfd1ef9147f85b8137d662101a74c7600d8daa5"
+      },
+      "candidate": {
+        "path": "fixtures/local_ref_00/candidate.json",
+        "sha256": "5d22b40dcbd7ca610d67d38e227aeb0a91167549f90e189d4ec6698c51f45a90"
+      },
+      "referenced_files": [
+        {
+          "path": "fixtures/local_ref_00/shared_schema.json",
+          "sha256": "e868b38814f8289c47ac05539dd9332a7ada43f6666d1c4620e9bccebea544a8"
+        },
+        {
+          "path": "fixtures/local_ref_00/shared_schema_candidate.json",
+          "sha256": "4c9f6e09f6ed0139cb7d058a728b5c04f40c9de91cea970a55a2aefa75522768"
+        }
+      ],
+      "mode": "compare"
+    },
+    {
+      "id": "local_ref_01",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "local_ref": true,
+      "gold_items": [
+        {
+          "change_id": "local_ref_01_schema",
+          "location": "/paths/~1refed/get/responses/200",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/local_ref_01/baseline.json",
+        "sha256": "8993bb16777c76eaef85ca5ff93633eb13a7270bfc82d01e11fc8acfce016045"
+      },
+      "candidate": {
+        "path": "fixtures/local_ref_01/candidate.json",
+        "sha256": "c3df5b5cf09114a959bbb9b958619f336e34d2ef5495be469ffd09088108910e"
+      },
+      "referenced_files": [
+        {
+          "path": "fixtures/local_ref_01/shared_schema.json",
+          "sha256": "3507062e2a6195509cfdda79d38ff5aa6ec54d5d0c7f817ea90d1e3b550e046e"
+        },
+        {
+          "path": "fixtures/local_ref_01/shared_schema_candidate.json",
+          "sha256": "c3f1f78b092dd12c26be10e5317280195c632637245ab35a3f9000317cb35b46"
+        }
+      ],
+      "mode": "compare"
+    },
+    {
+      "id": "local_ref_02",
+      "bucket": "breaking",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "breaking",
+      "expected_change_status": "changed",
+      "expected_completeness": "complete",
+      "multi_change": false,
+      "local_ref": true,
+      "gold_items": [
+        {
+          "change_id": "local_ref_02_schema",
+          "location": "/paths/~1refed/get/responses/200",
+          "classification": "breaking"
+        }
+      ],
+      "baseline": {
+        "path": "fixtures/local_ref_02/baseline.json",
+        "sha256": "31dcc7c909dbd13e52dd47a3167577e8be0027a1bac836d63848fb78ed3823db"
+      },
+      "candidate": {
+        "path": "fixtures/local_ref_02/candidate.json",
+        "sha256": "caaebfc5e452c7b791e2ab4923af549d8d373b850614486e762e2ec571b214b7"
+      },
+      "referenced_files": [
+        {
+          "path": "fixtures/local_ref_02/shared_schema.json",
+          "sha256": "d030874372358d3d4fe7c4c96dc715bd12b5ab14678f250a67a071e418ad3b4a"
+        },
+        {
+          "path": "fixtures/local_ref_02/shared_schema_candidate.json",
+          "sha256": "28b98adb3c5889419c7c5cefd60cef3095dd120dd0a09b2590c3e99c2fd4548d"
+        }
+      ],
+      "mode": "compare"
+    },
+    {
+      "id": "nested_fragment_ref",
+      "bucket": "known_engine_limit",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "comparison_failed",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/nested_fragment_ref/baseline.json",
+        "sha256": "07ddc00bac297c81089cd0d6ca22135282087b041052cef68ca3b9f155ad3ee4"
+      },
+      "candidate": {
+        "path": "fixtures/nested_fragment_ref/candidate.json",
+        "sha256": "756b5bd71d1936d0f78aafc23497e8a10dc7e5b8dfb98a3857ecdc8bac7c4bfb"
+      },
+      "referenced_files": [
+        {
+          "path": "fixtures/nested_fragment_ref/schemas.json",
+          "sha256": "f3cb42388e181f8fc02360fba83e34506887afac4145c56d38c105967b56be67"
+        },
+        {
+          "path": "fixtures/nested_fragment_ref/schemas_candidate.json",
+          "sha256": "46d1f8a0b122e326db5327782524f8a73e474cd69c4f8c1c8447fc0f2c238372"
+        }
+      ],
+      "mode": "compare",
+      "never_non_breaking": true,
+      "notes": "Main defines Inner; companion nested #/ must not be inlined (naive rebase would miss Inner type change \u2192 silent non_breaking)"
+    },
+    {
+      "id": "known_limit_explode_query",
+      "bucket": "known_engine_limit",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "unconfirmed_change",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/known_limit_explode_query/baseline.json",
+        "sha256": "61ff4d1a950413a3b5c417bb8cb18934ea31c69985b4eb8cb5026b4ecb2d9d70"
+      },
+      "candidate": {
+        "path": "fixtures/known_limit_explode_query/candidate.json",
+        "sha256": "a7eee18822b236d2575f9d25a73b7d22b8176dc8e818d49aecb02e103acaab93"
+      },
+      "mode": "compare",
+      "never_non_breaking": true,
+      "notes": "Known oasdiff gap: structural delta may emit empty [] while fingerprints differ \u2192 unconfirmed_change (never non_breaking)"
+    },
+    {
+      "id": "known_limit_style_query",
+      "bucket": "known_engine_limit",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "unconfirmed_change",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/known_limit_style_query/baseline.json",
+        "sha256": "fa9c4c899aad32173072c5ef57f42d398025e87e73b5d8b32e6630fb88239360"
+      },
+      "candidate": {
+        "path": "fixtures/known_limit_style_query/candidate.json",
+        "sha256": "39204aaca3a264ecc0cc0dc26eba4e85c31d324602e5c6b644554afb6428c6a3"
+      },
+      "mode": "compare",
+      "never_non_breaking": true,
+      "notes": "Known oasdiff gap: structural delta may emit empty [] while fingerprints differ \u2192 unconfirmed_change (never non_breaking)"
+    },
+    {
+      "id": "known_limit_encoding_explode",
+      "bucket": "known_engine_limit",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "unconfirmed_change",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/known_limit_encoding_explode/baseline.json",
+        "sha256": "cdcb7f2cc0b506f7fa05ffd534b0c99d618eca77355d90fa19323597d870af95"
+      },
+      "candidate": {
+        "path": "fixtures/known_limit_encoding_explode/candidate.json",
+        "sha256": "863a20af0ec7eb5fd41f4129fc56d41a849d0b6bcb6dea73121073ec4d3ff97e"
+      },
+      "mode": "compare",
+      "never_non_breaking": true,
+      "notes": "Known oasdiff gap: structural delta may emit empty [] while fingerprints differ \u2192 unconfirmed_change (never non_breaking)"
+    },
+    {
+      "id": "known_limit_servers",
+      "bucket": "known_engine_limit",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "unconfirmed_change",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/known_limit_servers/baseline.json",
+        "sha256": "360d66b3b417072a0daeaa4f64f62dd54697d939f035aa0192a218550ad1bd0f"
+      },
+      "candidate": {
+        "path": "fixtures/known_limit_servers/candidate.json",
+        "sha256": "e09dda395670a0088118ca0469739557d34683507d3396c3d5dcc0f1ea5da581"
+      },
+      "mode": "compare",
+      "never_non_breaking": true,
+      "notes": "Known oasdiff gap: structural delta may emit empty [] while fingerprints differ \u2192 unconfirmed_change (never non_breaking)"
+    },
+    {
+      "id": "known_limit_info_plus_opaque",
+      "bucket": "known_engine_limit",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "unconfirmed_change",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/known_limit_info_plus_opaque/baseline.json",
+        "sha256": "c20a9d56b9801515ada7affeaf5b5ced6fb3c09741aa1bd2fd7e5e3e639ef822"
+      },
+      "candidate": {
+        "path": "fixtures/known_limit_info_plus_opaque/candidate.json",
+        "sha256": "f92b6aab6ab5578987f8d985ecd77a789c88f2f94bd69356f39eaa1c521be8ce"
+      },
+      "mode": "compare",
+      "never_non_breaking": true,
+      "notes": "servers change (oasdiff-blind) plus optional property INFO must still map to unconfirmed_change, never non_breaking"
+    },
+    {
+      "id": "title_only_empty_diff",
+      "bucket": "known_engine_limit",
+      "openapi_family": "openapi_3_1",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "unconfirmed_change",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/title_only_empty_diff/baseline.json",
+        "sha256": "6c8ff351f5a9e9fe64c05336b393abfa9f86a76bbdc98c5082aa37072722d268"
+      },
+      "candidate": {
+        "path": "fixtures/title_only_empty_diff/candidate.json",
+        "sha256": "2e0616c0e5cc5de96ad8bc12dc73f78e96a578dfe801732f0c38db3c302b126f"
+      },
+      "mode": "compare",
+      "never_non_breaking": true,
+      "notes": "Info.title-only delta: empty engine [] with distinct fingerprints must be unconfirmed_change (never non_breaking)"
+    }
+  ]
+}

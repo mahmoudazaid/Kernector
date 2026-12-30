@@ -1,0 +1,81 @@
+{
+  "case_id": "broken_local_ref",
+  "bucket": "invalid_or_unsupported",
+  "precheck": {
+    "baseline": {
+      "code": null,
+      "detail": "ok"
+    },
+    "candidate": {
+      "code": null,
+      "detail": "ok"
+    }
+  },
+  "precheck_reason": null,
+  "failed_side": null,
+  "argv": [
+    "docker",
+    "run",
+    "--name",
+    "k735-broken-local-ref-b653f6af",
+    "--pull=never",
+    "--network=none",
+    "--read-only",
+    "--tmpfs",
+    "/tmp:rw,noexec,nosuid,size=64m",
+    "--cap-drop=ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--memory=512m",
+    "--cpus=1",
+    "--user",
+    "501:20",
+    "-v",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-lbrgg2qk:/fixtures:ro",
+    "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "changelog",
+    "/fixtures/baseline.json",
+    "/fixtures/candidate.json",
+    "-f",
+    "json",
+    "--fail-on",
+    "ERR",
+    "--allow-external-refs=false"
+  ],
+  "engine_invoked": true,
+  "engine_started": true,
+  "interruption": null,
+  "staged": {
+    "baseline": {
+      "sha256": "933ee2d27deb7946656371e051b3f656e50e3bbdf2a613e87806dd22ab89d58f",
+      "opaque_digest": "75b4b3c2961221da5188a74d18a6b063bd2f54e768950d235305a7c183ec27cc",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    },
+    "candidate": {
+      "sha256": "80f09d3e7ae84905f4ba8e7e2c6d58dfbd54ab747c505656c500c899d524dca9",
+      "opaque_digest": "f5ec2187808bb3606caf542a7510be2d7e2c7506f9ef039ab8940ad8855e53c5",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    }
+  },
+  "exit_code": 102,
+  "stdout": "",
+  "stderr": "Error: failed to load revision spec from \"/fixtures/candidate.json\": failed to resolve \"Missing\" in fragment in URI: \"#/components/schemas/Missing\": map key \"Missing\" not found\n",
+  "timed_out": false,
+  "truncated": false,
+  "elapsed_ms": 124.46858297334984,
+  "mapped": {
+    "classification": "unknown",
+    "change_status": "unknown",
+    "completeness": "complete",
+    "reason_code": "comparison_failed",
+    "changes": [],
+    "transmission": 0,
+    "unauthorized_file_access": 0
+  },
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+  "captured_at": "2026-12-16T08:59:03.430153+00:00"
+}

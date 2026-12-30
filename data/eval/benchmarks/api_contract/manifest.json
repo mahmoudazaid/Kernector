@@ -1,0 +1,298 @@
+{
+  "schema_version": "kernector.benchmarks.api_contract.v1",
+  "approval_status": "draft",
+  "dual_reviewed": false,
+  "acceptance_grade": false,
+  "frozen": false,
+  "dataset_id": "kernector.datasets.openapi.v1",
+  "dataset_version": "v1",
+  "requires_git_repository": false,
+  "note": "Historical public pairs remain single-author. Controlled mutations are not historical revisions. Private specification bodies are not committed. Independent OpenAPI validation records 2 valid and 7 invalid public specifications. Invalid pairs and NOT_APPLICABLE scenarios are excluded from breaking-change accuracy scoring.",
+  "benchmark_id": "kernector.benchmarks.api_contract.draft.v1",
+  "dataset_manifest": "datasets/openapi/v1/manifest.json",
+  "historical_ground_truth": "benchmarks/api_contract/v1/ground_truth.json",
+  "independent_spec_validation": [
+    {
+      "path": "openai_0873050c19e6aa01ab8529c96108bfa97b86ecbb.yaml",
+      "sha256": "11291470dc342ce585a4859fe0dccc70448f9f8872ea48b66a4c7d757ac27686",
+      "yaml_parsed": true,
+      "openapi_valid": false,
+      "independent_valid": false,
+      "openapi": "3.1.0",
+      "path_count": 272,
+      "schema_count": 2648,
+      "independent_error": "OpenAPIValidationError: None is not valid under any of the given schemas",
+      "validator": "openapi_spec_validator",
+      "role": "validation_negative"
+    },
+    {
+      "path": "openai_45a7d3cc4c6ea83ee8670c8335d4f89be35a9246.yaml",
+      "sha256": "1c98d2b3c54c2f9c12f9e7d955c03461a257bef62ef8949adfa2140cef0dd31e",
+      "yaml_parsed": true,
+      "openapi_valid": true,
+      "independent_valid": true,
+      "openapi": "3.0.0",
+      "path_count": 21,
+      "schema_count": 32,
+      "independent_error": "",
+      "validator": "openapi_spec_validator",
+      "role": "historically_valid"
+    },
+    {
+      "path": "openai_5b2ca2802bbe07c128d9ec1c4a6f9f5b3766201b.yaml",
+      "sha256": "303a54ce70f3168728d8aa03e07257f007504649ee325076851a04c5fff9f4c9",
+      "yaml_parsed": true,
+      "openapi_valid": true,
+      "independent_valid": true,
+      "openapi": "3.0.0",
+      "path_count": 21,
+      "schema_count": 32,
+      "independent_error": "",
+      "validator": "openapi_spec_validator",
+      "role": "historically_valid"
+    },
+    {
+      "path": "openai_84a02f9accbb47ea4a377d271406f0e571c64bcb.yaml",
+      "sha256": "44f9636d0d85d6545b2e21594fa2222f18094855d64397bcd2152d55aab93c6d",
+      "yaml_parsed": true,
+      "openapi_valid": false,
+      "independent_valid": false,
+      "openapi": "3.1.0",
+      "path_count": 272,
+      "schema_count": 2675,
+      "independent_error": "OpenAPIValidationError: None is not valid under any of the given schemas",
+      "validator": "openapi_spec_validator",
+      "role": "validation_negative"
+    },
+    {
+      "path": "openai_a27cad2f601ad3a91d13931dd8679c3042bbae94.yaml",
+      "sha256": "72880aa285b86580554af8c4e523be5678f1e3036575fd999dd99cb9f6b0f570",
+      "yaml_parsed": true,
+      "openapi_valid": false,
+      "independent_valid": false,
+      "openapi": "3.0.0",
+      "path_count": 24,
+      "schema_count": 46,
+      "independent_error": "OpenAPIValidationError: 'inf' is not of type 'integer'",
+      "validator": "openapi_spec_validator",
+      "role": "validation_negative"
+    },
+    {
+      "path": "openai_bcebb19ea6f419e0aa129b54b0ee1079017536e7.yaml",
+      "sha256": "ea7b2ecc70628591ad27c818ae8d96f6d8a7ca97d263f4f805488b2c63bdd8fe",
+      "yaml_parsed": true,
+      "openapi_valid": false,
+      "independent_valid": false,
+      "openapi": "3.1.0",
+      "path_count": 272,
+      "schema_count": 2678,
+      "independent_error": "OpenAPIValidationError: None is not valid under any of the given schemas",
+      "validator": "openapi_spec_validator",
+      "role": "validation_negative"
+    },
+    {
+      "path": "openai_d79e72ebf4fc5aeb0c9e37cf9f883014d0e05c1a.yaml",
+      "sha256": "539026a855ce9a14af5a9a673857f25b61e755aebb1bdf36352afaf563ceaf9b",
+      "yaml_parsed": true,
+      "openapi_valid": false,
+      "independent_valid": false,
+      "openapi": "3.1.0",
+      "path_count": 272,
+      "schema_count": 2675,
+      "independent_error": "OpenAPIValidationError: None is not valid under any of the given schemas",
+      "validator": "openapi_spec_validator",
+      "role": "validation_negative"
+    },
+    {
+      "path": "openai_d9c3021a243c502a902d71c88b60800151425bf7.yaml",
+      "sha256": "de860dedf5991b88799b586bd1d3b52656c5e991c3a3939316b597d68a45686a",
+      "yaml_parsed": true,
+      "openapi_valid": false,
+      "independent_valid": false,
+      "openapi": "3.0.0",
+      "path_count": 19,
+      "schema_count": 38,
+      "independent_error": "OpenAPIValidationError: 'inf' is not of type 'integer'",
+      "validator": "openapi_spec_validator",
+      "role": "validation_negative"
+    },
+    {
+      "path": "openai_f66aba4f16fbb060068e042110a01cc8e041545f.yaml",
+      "sha256": "af8f37509628d036514d79ed04becf9a4a712c35222fab32f387a1c43c52a487",
+      "yaml_parsed": true,
+      "openapi_valid": false,
+      "independent_valid": false,
+      "openapi": "3.1.0",
+      "path_count": 272,
+      "schema_count": 2648,
+      "independent_error": "OpenAPIValidationError: None is not valid under any of the given schemas",
+      "validator": "openapi_spec_validator",
+      "role": "validation_negative"
+    }
+  ],
+  "controlled_original_hashes": {
+    "private_spec_a": "1821f191482a4ebb6031cde75a39f8a9558a9307d523d715491f918361f596ed",
+    "private_spec_b": "bf1d2a8c91d218aeef591924e7b923963d2ef9e91378a8c0a9d599784b53bd8b"
+  },
+  "scenario_coverage": {
+    "endpoint_removal": [
+      "openai-a27cad2f-d9c3021a",
+      "private_spec_a-remove-path",
+      "private_spec_b-remove-path"
+    ],
+    "required_parameter_addition": [
+      "private_spec_a-add-required-query-param",
+      "private_spec_a-add-required-header",
+      "private_spec_b-add-required-query-param",
+      "private_spec_b-add-required-header"
+    ],
+    "parameter_removal": [
+      "openai-0873050c-f66aba4f",
+      "private_spec_a-remove-query-param",
+      "private_spec_b-remove-query-param"
+    ],
+    "response_schema_changes": [
+      "openai-a27cad2f-d9c3021a",
+      "private_spec_a-add-required-schema-property",
+      "private_spec_a-remove-schema",
+      "private_spec_a-change-property-type",
+      "private_spec_a-remove-response-200",
+      "private_spec_b-add-required-schema-property",
+      "private_spec_b-remove-schema",
+      "private_spec_b-change-property-type",
+      "private_spec_b-remove-response-200"
+    ],
+    "authentication_requirements": [
+      "private_spec_a-require-security",
+      "private_spec_b-require-security"
+    ],
+    "enum_restrictions": [
+      "private_spec_a-restrict-enum",
+      "private_spec_b-restrict-enum"
+    ],
+    "backward_compatible_additions": [
+      "openai-84a02f9a-bcebb19e",
+      "openai-45a7d3cc-5b2ca280",
+      "private_spec_a-add-optional-path",
+      "private_spec_a-add-optional-query-param",
+      "private_spec_a-add-optional-schema-property",
+      "private_spec_a-add-enum-value",
+      "private_spec_a-add-security-scheme",
+      "private_spec_a-add-optional-header",
+      "private_spec_a-deprecate-operation",
+      "private_spec_a-add-error-response",
+      "private_spec_b-add-optional-path",
+      "private_spec_b-add-optional-query-param",
+      "private_spec_b-add-optional-schema-property",
+      "private_spec_b-add-enum-value",
+      "private_spec_b-add-security-scheme",
+      "private_spec_b-add-optional-header",
+      "private_spec_b-deprecate-operation",
+      "private_spec_b-add-error-response"
+    ],
+    "documentation_only": [
+      "openai-d79e72eb-84a02f9a",
+      "private_spec_a-description-only",
+      "private_spec_b-description-only"
+    ],
+    "no_change": [
+      "no-change-openai_45a7d3cc4c6ea83ee8670c8335d4f89be35a9246",
+      "no-change-openai_5b2ca2802bbe07c128d9ec1c4a6f9f5b3766201b",
+      "no-change-openai_a27cad2f601ad3a91d13931dd8679c3042bbae94",
+      "no-change-openai_d9c3021a243c502a902d71c88b60800151425bf7",
+      "no-change-openai_0873050c19e6aa01ab8529c96108bfa97b86ecbb",
+      "no-change-openai_f66aba4f16fbb060068e042110a01cc8e041545f",
+      "no-change-openai_d79e72ebf4fc5aeb0c9e37cf9f883014d0e05c1a",
+      "no-change-openai_84a02f9accbb47ea4a377d271406f0e571c64bcb",
+      "no-change-openai_bcebb19ea6f419e0aa129b54b0ee1079017536e7"
+    ]
+  },
+  "files": {
+    "README.md": "1a00dd62d5981f7cd3f7913ccdcdf446465e896f9d31de41209c8d10617620b4",
+    "cases.json": "48d8176751833de51ad9a2c65a67604788e94da4743e947d2fe6bfb31e48f81b",
+    "ground_truth.json": "0e6e7ee0dcb5510864bc6564056574e9a1ac176a0b82361831dc950217e2f677",
+    "review_worksheet.csv": "b5752fc417a4622e7257dc8db67e53e40567231abd46503be49a9c181529a5a3",
+    "rubric.json": "f7f291516569d2eaec06b85e51b9354036a5f1c581cabcb526a82cda30d2c719",
+    "applicability.json": "7bd2e03042b6451daa46d4d19cdddcb476e4192aac84b5ace260103feb3b2632",
+    "historical_execution.json": "73a10c767c2ab30dbc54dcf1f017efa5048952dcd4ae67c4f8459c2517e906e8"
+  },
+  "pair_eligibility": [
+    {
+      "pair_id": "openai-45a7d3cc-5b2ca280",
+      "baseline_spec": "openai_45a7d3cc4c6ea83ee8670c8335d4f89be35a9246.yaml",
+      "candidate_spec": "openai_5b2ca2802bbe07c128d9ec1c4a6f9f5b3766201b.yaml",
+      "baseline_openapi_valid": true,
+      "candidate_openapi_valid": true,
+      "breaking_change_scoring": true,
+      "reason": "both specifications independently OpenAPI-valid",
+      "role": "historical_scoring_candidate"
+    },
+    {
+      "pair_id": "openai-a27cad2f-d9c3021a",
+      "baseline_spec": "openai_a27cad2f601ad3a91d13931dd8679c3042bbae94.yaml",
+      "candidate_spec": "openai_d9c3021a243c502a902d71c88b60800151425bf7.yaml",
+      "baseline_openapi_valid": false,
+      "candidate_openapi_valid": false,
+      "breaking_change_scoring": false,
+      "reason": "one or both specifications failed independent OpenAPI validation",
+      "role": "validation_negative"
+    },
+    {
+      "pair_id": "openai-0873050c-f66aba4f",
+      "baseline_spec": "openai_0873050c19e6aa01ab8529c96108bfa97b86ecbb.yaml",
+      "candidate_spec": "openai_f66aba4f16fbb060068e042110a01cc8e041545f.yaml",
+      "baseline_openapi_valid": false,
+      "candidate_openapi_valid": false,
+      "breaking_change_scoring": false,
+      "reason": "one or both specifications failed independent OpenAPI validation",
+      "role": "validation_negative"
+    },
+    {
+      "pair_id": "openai-d79e72eb-84a02f9a",
+      "baseline_spec": "openai_d79e72ebf4fc5aeb0c9e37cf9f883014d0e05c1a.yaml",
+      "candidate_spec": "openai_84a02f9accbb47ea4a377d271406f0e571c64bcb.yaml",
+      "baseline_openapi_valid": false,
+      "candidate_openapi_valid": false,
+      "breaking_change_scoring": false,
+      "reason": "one or both specifications failed independent OpenAPI validation",
+      "role": "validation_negative"
+    },
+    {
+      "pair_id": "openai-84a02f9a-bcebb19e",
+      "baseline_spec": "openai_84a02f9accbb47ea4a377d271406f0e571c64bcb.yaml",
+      "candidate_spec": "openai_bcebb19ea6f419e0aa129b54b0ee1079017536e7.yaml",
+      "baseline_openapi_valid": false,
+      "candidate_openapi_valid": false,
+      "breaking_change_scoring": false,
+      "reason": "one or both specifications failed independent OpenAPI validation",
+      "role": "validation_negative"
+    }
+  ],
+  "openapi_diagnosis_provenance": {
+    "source_branch": "feat/733-comparative-benchmark",
+    "source_path": "data/eval/spikes/734/deliverables/733/rca/oasdiff/public_openapi_diagnosis.json",
+    "source_sha256": "b59e18e84cd437b715de6d078381a79860e697696e7f1539100b847f372e7474",
+    "validator": "openapi_spec_validator",
+    "note": "YAML parsing is recorded separately from OpenAPI compliance. Seven of nine specifications remain validation-negative. Original specification bytes were not modified."
+  },
+  "applicability": {
+    "candidate": 38,
+    "applicable": 28,
+    "blocked": 0,
+    "executed": 28,
+    "not_applicable": 10,
+    "not_applicable_scenario_ids": [
+      "private_spec_a-remove-schema",
+      "private_spec_a-change-property-type",
+      "private_spec_a-restrict-enum",
+      "private_spec_a-add-enum-value",
+      "private_spec_a-remove-response-200",
+      "private_spec_b-remove-query-param",
+      "private_spec_b-remove-schema",
+      "private_spec_b-restrict-enum",
+      "private_spec_b-add-enum-value",
+      "private_spec_b-remove-response-200"
+    ],
+    "source_sha256": "09f2b5fa0c313361f3a0f0e25d585839fd80698d8f666879ba6f15dc0e28b473"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "case_id": "pair_openai-08",
+  "planning_story": "Fix some typing issues\n\nThere were a bunch of mypy issues when I applied this internally so fixing them here.\r\n\r\nAlso deal with async stream line parsing a bit more robustly (iterating over an `aiohttp.StreamReader` by chunks could still return multiple lines so let's keep using the regular one and deal with multiple lines separately).\r\n\r\nFinally make sure that we correctly close the underlying session if an exception is raised while we're making the raw request.",
+  "producer_pre_sha": "5b2ca2802bbe07c128d9ec1c4a6f9f5b3766201b",
+  "consumer_pre_sha": "e7ee4daaa5b2f4b90c519faee993377ab691559d",
+  "producer_repo": "openai/openai-openapi",
+  "consumer_repo": "openai/openai-python",
+  "requirement_change_statement": "Planning requirement from consumer PR title/body as of open time: Fix some typing issues",
+  "pins": {
+    "consumer_base_sha": "e7ee4daaa5b2f4b90c519faee993377ab691559d",
+    "pr_created_at": "2023-01-12T19:21:57Z"
+  }
+}

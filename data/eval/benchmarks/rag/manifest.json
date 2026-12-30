@@ -1,0 +1,19 @@
+{
+  "schema_version": "kernector.eval.v1",
+  "benchmark_id": "kernector.benchmarks.rag.102_106",
+  "dataset_id": "kernector.datasets.rag.v1",
+  "dataset_path": "datasets/rag/v1/corpus.json",
+  "approval_status": "committed_suite",
+  "independent_of": "benchmarks/rag/shopnova_599",
+  "files": {
+    "README.md": "c5dbbd42641824c3fd27bc9fee7419b250277857dd80cec65101d12c75cee4aa",
+    "cases.json": "28aebf6852a04c385772a53d38eb54f5677c3d4c6fcac0abcd81eaf69401bba7",
+    "ground_truth.json": "404d98d71c84c4b25de0dbed0e6a4a3cfb8090c79d3ec7cf82b95d3ebad6c19f",
+    "human_review.md": "a6517534c8a8756400fd2a1c40c189d1c440f47513a002ad6451db6a68d9c6c5",
+    "review_worksheet.csv": "bab3ccc9917221d828835afd3039722e217413fa939e3423df058ff05bb5b193",
+    "rubric.json": "86971bea6bce208aa1c8ad82c8a9e526ba690055d9f7e83e56093bd09810caed"
+  },
+  "unlabeled_case_ids": [
+    "pack-off-risk"
+  ]
+}

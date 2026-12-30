@@ -1,0 +1,24 @@
+{
+  "engine_runtime": true,
+  "synthetic_contract_tests": false,
+  "case_count": 61,
+  "engine_invoked": 54,
+  "precheck_rejected": 7,
+  "pin": {
+    "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "approved_digest": "sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "repo_digests": [
+      "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456"
+    ],
+    "repo_digest": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "raw_index_sha256": "sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "raw_index_matches": true,
+    "digest_match": true
+  },
+  "latency_case_id": "unchanged_00",
+  "latency_p95_ms": 166.64262500125915,
+  "p95_method": "nearest_rank_ceil",
+  "repeatability_case_id": "breaking_00",
+  "repeatability_rate": 1.0,
+  "leftover_containers": []
+}

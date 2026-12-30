@@ -1,0 +1,81 @@
+{
+  "case_id": "unchanged_01",
+  "bucket": "unchanged",
+  "precheck": {
+    "baseline": {
+      "code": null,
+      "detail": "ok"
+    },
+    "candidate": {
+      "code": null,
+      "detail": "ok"
+    }
+  },
+  "precheck_reason": null,
+  "failed_side": null,
+  "argv": [
+    "docker",
+    "run",
+    "--name",
+    "k735-unchanged-01-58b9e8a7",
+    "--pull=never",
+    "--network=none",
+    "--read-only",
+    "--tmpfs",
+    "/tmp:rw,noexec,nosuid,size=64m",
+    "--cap-drop=ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--memory=512m",
+    "--cpus=1",
+    "--user",
+    "501:20",
+    "-v",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-jmf0pxsq:/fixtures:ro",
+    "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "changelog",
+    "/fixtures/baseline.json",
+    "/fixtures/candidate.json",
+    "-f",
+    "json",
+    "--fail-on",
+    "ERR",
+    "--allow-external-refs=false"
+  ],
+  "engine_invoked": true,
+  "engine_started": true,
+  "interruption": null,
+  "staged": {
+    "baseline": {
+      "sha256": "2bf743b98f5d0241412016d1592dc3f8ce1e6a08449a1ce8ba282ab74c30644a",
+      "opaque_digest": "d2135149ed1d1ade815ff720893c501c58e78f26ffdb7f08a3550fb865858958",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    },
+    "candidate": {
+      "sha256": "2bf743b98f5d0241412016d1592dc3f8ce1e6a08449a1ce8ba282ab74c30644a",
+      "opaque_digest": "d2135149ed1d1ade815ff720893c501c58e78f26ffdb7f08a3550fb865858958",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    }
+  },
+  "exit_code": 0,
+  "stdout": "[]\n",
+  "stderr": "",
+  "timed_out": false,
+  "truncated": false,
+  "elapsed_ms": 125.0606250250712,
+  "mapped": {
+    "classification": "non_breaking",
+    "change_status": "unchanged",
+    "completeness": "complete",
+    "reason_code": null,
+    "changes": [],
+    "transmission": 0,
+    "unauthorized_file_access": 0
+  },
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+  "captured_at": "2026-12-16T08:59:02.216567+00:00"
+}

@@ -1,0 +1,10 @@
+{
+  "status": "invalidated",
+  "gate_baseline": "G+FO",
+  "reasons": [
+    "cannot score: cannot score: manifest not frozen",
+    "corpus/GT must be frozen with dual human review before GO/NO_GO",
+    "remeasure Graphify at consumer_pre_sha after harness fixes"
+  ],
+  "declares_734_product_decision": false
+}

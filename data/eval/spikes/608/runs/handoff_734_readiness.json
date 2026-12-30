@@ -1,0 +1,21 @@
+{
+  "config_b": "blocked",
+  "config_c": "blocked",
+  "baseline_map": {
+    "G": "C",
+    "G+FO": "B"
+  },
+  "blockers": [
+    "cannot score: cannot score: manifest not frozen",
+    "corpus/GT must be frozen with dual human review before GO/NO_GO",
+    "remeasure Graphify at consumer_pre_sha after harness fixes"
+  ],
+  "graphify_pins": {
+    "seven_checks": "docs/spikes/608-graphify-evaluation/deliverables/seven_checks.json",
+    "status": "inconclusive_pending_remeasure",
+    "graphifyy_version": "0.9.130",
+    "license": "Apache-2.0"
+  },
+  "declares_734_product_decision": false,
+  "matcher_baseline_note": "FO/G+FO use filename-overlap only; #375 matchers were not measured."
+}

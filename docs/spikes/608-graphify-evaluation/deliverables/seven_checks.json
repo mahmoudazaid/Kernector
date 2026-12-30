@@ -1,0 +1,114 @@
+{
+  "spike": "608",
+  "access": "C",
+  "cli_present": true,
+  "graphifyy_version": "0.9.130",
+  "license_field": "Apache-2.0",
+  "records": [
+    {
+      "check_id": 1,
+      "name": "self_hosting_jira_dc",
+      "answer": false,
+      "evidence_tier": "declared",
+      "surface": "cli",
+      "availability_status": "not_applicable",
+      "sources": [
+        "graphify --help",
+        "PROTOCOL Access C"
+      ],
+      "notes": "CLI does not provide Jira DC connector; hosted unverified (no creds)."
+    },
+    {
+      "check_id": 1,
+      "name": "self_hosting_jira_dc_hosted",
+      "answer": false,
+      "evidence_tier": "declared",
+      "surface": "hosted",
+      "availability_status": "unverified",
+      "sources": [],
+      "notes": "No hosted credentials/indexed repos in this spike; unknown\u2192no."
+    },
+    {
+      "check_id": 2,
+      "name": "permissions",
+      "answer": false,
+      "evidence_tier": "declared",
+      "surface": "hosted",
+      "availability_status": "unverified",
+      "sources": [],
+      "notes": "Hosted-only; fail closed without runtime."
+    },
+    {
+      "check_id": 3,
+      "name": "write_back",
+      "answer": false,
+      "evidence_tier": "declared",
+      "surface": "hosted",
+      "availability_status": "unverified",
+      "sources": [],
+      "notes": "Hosted-only; fail closed without runtime."
+    },
+    {
+      "check_id": 4,
+      "name": "freshness",
+      "answer": true,
+      "evidence_tier": "runtime_verified",
+      "surface": "cli",
+      "availability_status": "measured",
+      "sources": [
+        "graphify update",
+        "docs/spikes/608-graphify-evaluation/poc/cli_fixture/sample_mod.py"
+      ],
+      "notes": "edited fixture and confirmed graph.json digest changed after update"
+    },
+    {
+      "check_id": 5,
+      "name": "citations",
+      "answer": false,
+      "evidence_tier": "declared",
+      "surface": "cli",
+      "availability_status": "unverified",
+      "sources": [
+        "docs/spikes/608-graphify-evaluation/poc/cli_fixture/sample_mod.py"
+      ],
+      "notes": "No probe for exact field values / stable citation links (#608 check 5); unknown\u2192no"
+    },
+    {
+      "check_id": 6,
+      "name": "cost_licence",
+      "answer": true,
+      "evidence_tier": "runtime_verified",
+      "surface": "cli",
+      "availability_status": "measured",
+      "sources": [
+        "graphifyy==0.9.130",
+        "License=Apache-2.0",
+        "git+https://github.com/Graphify-Labs/graphify@27692ddcecec0e183315329e8f418a7c1ff62244",
+        "graphifyy dist-info/licenses/LICENSE"
+      ],
+      "notes": "CLI package version 0.9.130 @ 27692ddcecec0e183315329e8f418a7c1ff62244; Apache-2.0 via LICENSE file; hosted pricing unverified."
+    },
+    {
+      "check_id": 6,
+      "name": "cost_licence_hosted",
+      "answer": false,
+      "evidence_tier": "declared",
+      "surface": "hosted",
+      "availability_status": "unverified",
+      "sources": [],
+      "notes": "Hosted pricing not runtime-proved."
+    },
+    {
+      "check_id": 7,
+      "name": "story_to_code_before_code_exists",
+      "answer": false,
+      "evidence_tier": "declared",
+      "surface": "cli",
+      "availability_status": "unverified",
+      "sources": [
+        "PROTOCOL \u00a77"
+      ],
+      "notes": "No probe run for predicting files before code exists; CLI indexes existing code. unknown\u2192no."
+    }
+  ]
+}

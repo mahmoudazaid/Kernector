@@ -1,0 +1,17 @@
+{
+  "components": {
+    "schemas": {
+      "Inner": {
+        "type": "integer"
+      },
+      "Outer": {
+        "properties": {
+          "inner": {
+            "$ref": "#/components/schemas/Inner"
+          }
+        },
+        "type": "object"
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "case_id": "pair_stripe-08",
+  "planning_story": "Revert \"Pass params into logger.{info,debug}\"\n\nr? @pakrym-stripe \r\n\r\nReverts stripe/stripe-python#913\r\n\r\nfixes #922\r\n\r\nI think our strategy here is wrong.\r\n\r\n```shell\r\n$ python -c \"import logging;help(logging.Logger.info)\" | cat\r\nHelp on function info in module logging:\r\n\r\ninfo(self, msg, *args, **kwargs)\r\n    Log 'msg % args' with severity 'INFO'.\r\n```\r\nThe default behavior is to log `msg % args` but we definitely don't actually want to do this. Our intention was to allow the user to access this via a custom handler, but if the default behavior is for the logging handler to calculate `msg % args` this is not the right way to do this.",
+  "producer_pre_sha": "8fc197dedade078caf35526b1fb6556cc1f8003b",
+  "consumer_pre_sha": "cb850c4b9d16d380c0f4e8a7a8904a947f87fab6",
+  "producer_repo": "stripe/openapi",
+  "consumer_repo": "stripe/stripe-python",
+  "requirement_change_statement": "Planning requirement from consumer PR title/body as of open time: Revert \"Pass params into logger.{info,debug}\"",
+  "pins": {
+    "consumer_base_sha": "cb850c4b9d16d380c0f4e8a7a8904a947f87fab6",
+    "pr_created_at": "2023-02-06T18:01:46Z"
+  }
+}

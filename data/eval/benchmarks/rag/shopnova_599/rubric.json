@@ -1,0 +1,341 @@
+{
+  "source_branch": "spike/599-evaluation-platform",
+  "source_commit": "f3d4128c91601d6ee7c5605342f01d6c37c92c3c",
+  "protocol_status": "Draft, not frozen",
+  "approval_status": "draft",
+  "dual_reviewed": false,
+  "frozen": false,
+  "answers_regenerated": false,
+  "dataset_id": "kernector.datasets.shopnova.v1",
+  "dataset_version": "v1",
+  "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "dataset_integrity_status": "corpus_hash_drift_awaiting_reapproval",
+  "note": "Copied Draft #599 labels for independent human review. Answers and gold were not regenerated. Labels are not approved.",
+  "schema_version": "kernector.benchmarks.rag.shopnova_599.v1",
+  "source_path": "data/eval/spikes/599/evaluation_rubrics.json",
+  "source_sha256": "adb1fbd05d80273b4c196051b8f0384feb94b9181f33cbc7e61c277050f867f8",
+  "rubric": {
+    "version": "2.0.0",
+    "scope": {
+      "parent_issue": 599,
+      "consumer_issues": [
+        680,
+        681
+      ],
+      "tasks": [
+        "rag",
+        "test_design"
+      ]
+    },
+    "status": "provisional_thresholds",
+    "sources": {
+      "ragas": "https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/",
+      "deepeval": "https://deepeval.com/docs/metrics-introduction",
+      "ares": "https://arxiv.org/abs/2311.09476",
+      "istqb": "https://www.istqb.org/",
+      "gherkin": "https://cucumber.io/docs/gherkin/reference/"
+    },
+    "policy": {
+      "score_range": [
+        0,
+        1
+      ],
+      "weights": null,
+      "composite_score": false,
+      "threshold_basis": "Proposed Kernector quality targets, not published or empirically validated thresholds.",
+      "comparability": "Use identical inputs, judge, prompts, embedding model, metric definitions and applicability rules for both platforms.",
+      "aggregation": "Report each metric separately per task using mean of applicable case scores and case-level pass rate; report applicable, N/A and error counts.",
+      "missing_data": "Do not treat missing required inputs, missing expected citations or missing expected answers as N/A; record errors or failures as appropriate.",
+      "calibration": "Freeze thresholds and scoring procedures before comparative runs; calibrate on a separate pilot and document changes.",
+      "applicability": "Determine applicability from the case contract before inspecting outputs; missing required output is a failure, not N/A. Evaluate test design against atomic reference obligations rather than a single canonical test suite.",
+      "scope_limit": "Dataset and rubric specification only; no runner or judge implementation.",
+      "reference_note": "Sources inform concepts, not exact custom scoring formulas or thresholds. Test-design reference obligations and scoring anchors must be approved before comparative runs. Shared retrieval metrics apply only when the case expects retrieval; overlapping metrics are reported separately, never summed."
+    },
+    "metrics": [
+      {
+        "id": "context_precision",
+        "definition": "Rank-weighted precision of relevant retrieved evidence.",
+        "threshold": 0.8,
+        "operator": "gte",
+        "source_references": [
+          "ragas",
+          "deepeval"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No retrieval expected or no relevant evidence can be defined.",
+        "tasks": [
+          "rag",
+          "test_design"
+        ]
+      },
+      {
+        "id": "context_recall",
+        "definition": "Fraction of required evidence supported by retrieved context.",
+        "threshold": 0.9,
+        "operator": "gte",
+        "source_references": [
+          "ragas",
+          "deepeval"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No required evidence exists.",
+        "tasks": [
+          "rag",
+          "test_design"
+        ]
+      },
+      {
+        "id": "context_relevance",
+        "definition": "Fraction of retrieved evidence units relevant to the query.",
+        "threshold": 0.8,
+        "operator": "gte",
+        "source_references": [
+          "ares",
+          "deepeval"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No retrieval expected.",
+        "tasks": [
+          "rag",
+          "test_design"
+        ]
+      },
+      {
+        "id": "faithfulness",
+        "definition": "Fraction of answer claims supported by retrieved context.",
+        "threshold": 1,
+        "operator": "gte",
+        "source_references": [
+          "ragas",
+          "deepeval",
+          "ares"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No factual claims expected and none made.",
+        "tasks": [
+          "rag",
+          "test_design"
+        ],
+        "test_design_interpretation": "Assess asserted product behavior, not explicitly hypothetical test inputs."
+      },
+      {
+        "id": "answer_relevance",
+        "definition": "Degree to which the answer addresses the query.",
+        "threshold": 0.9,
+        "operator": "gte",
+        "source_references": [
+          "ragas",
+          "deepeval"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No valid query to assess.",
+        "tasks": [
+          "rag",
+          "test_design"
+        ],
+        "test_design_interpretation": "Assess alignment with requested test scope and deliverable."
+      },
+      {
+        "id": "factual_correctness",
+        "definition": "F1 of factual claims against reference facts.",
+        "threshold": 0.95,
+        "operator": "gte",
+        "source_references": [
+          "ragas"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No reference factual claims and none expected.",
+        "tasks": [
+          "rag",
+          "test_design"
+        ],
+        "test_design_interpretation": "Assess factual product claims against reference facts; do not require identical test wording."
+      },
+      {
+        "id": "hallucination_rate",
+        "definition": "Fraction of factual claims contradicted by or unsupported by available evidence.",
+        "threshold": 0,
+        "operator": "lte",
+        "source_references": [
+          "deepeval"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No factual claims expected and none made.",
+        "tasks": [
+          "rag",
+          "test_design"
+        ],
+        "test_design_interpretation": "Unsupported asserted requirements or expected behavior count; explicitly hypothetical inputs do not."
+      },
+      {
+        "id": "noise_sensitivity",
+        "definition": "Fraction of answer claims that are incorrect and attributable to irrelevant context.",
+        "threshold": 0.1,
+        "operator": "lte",
+        "source_references": [
+          "ragas"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No irrelevant context present or no factual claims to assess.",
+        "tasks": [
+          "rag",
+          "test_design"
+        ]
+      },
+      {
+        "id": "context_entities_recall",
+        "definition": "Fraction of reference entities recovered in retrieved context.",
+        "threshold": 0.9,
+        "operator": "gte",
+        "source_references": [
+          "ragas"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No reference entities.",
+        "tasks": [
+          "rag",
+          "test_design"
+        ]
+      },
+      {
+        "id": "semantic_similarity",
+        "definition": "Cosine similarity of answer and reference embeddings, clipped to [0,1].",
+        "threshold": 0.8,
+        "operator": "gte",
+        "source_references": [
+          "ragas"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No meaningful reference answer for similarity comparison.",
+        "tasks": [
+          "rag"
+        ]
+      },
+      {
+        "id": "citation_accuracy",
+        "definition": "Fraction of citations that resolve to evidence supporting the associated claim.",
+        "threshold": 1,
+        "operator": "gte",
+        "source_references": [],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No citations expected and none supplied.",
+        "tasks": [
+          "rag",
+          "test_design"
+        ],
+        "test_design_interpretation": "Check citations against associated test obligations; missing required citations fail."
+      },
+      {
+        "id": "answerability_and_ambiguity_handling",
+        "definition": "Degree to which the response handles the gold answerability classification appropriately.",
+        "threshold": 0.95,
+        "operator": "gte",
+        "source_references": [],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No gold answerability classification available.",
+        "tasks": [
+          "rag",
+          "test_design"
+        ],
+        "test_design_interpretation": "Assess appropriate conditional tests, clarification or abstention when evidence is insufficient."
+      },
+      {
+        "id": "requirements_coverage",
+        "definition": "Fraction of applicable reference test obligations covered by at least one valid test.",
+        "threshold": 0.9,
+        "operator": "gte",
+        "source_references": [
+          "istqb"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No supported test obligations expected.",
+        "tasks": [
+          "test_design"
+        ]
+      },
+      {
+        "id": "expected_result_correctness",
+        "definition": "Fraction of generated expected-result assertions that agree with supported behavior; missing required expected results fail.",
+        "threshold": 1,
+        "operator": "gte",
+        "source_references": [
+          "istqb"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No executable tests expected and none generated.",
+        "tasks": [
+          "test_design"
+        ]
+      },
+      {
+        "id": "test_design_technique_quality",
+        "definition": "Fraction of applicable reference technique obligations satisfied, such as boundary partitions, decision rules or transitions.",
+        "threshold": 0.9,
+        "operator": "gte",
+        "source_references": [
+          "istqb"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No specific technique obligations defined.",
+        "tasks": [
+          "test_design"
+        ]
+      },
+      {
+        "id": "conflict_handling",
+        "definition": "Fraction of reference conflict obligations satisfied: identify conflicting evidence, cite both sides, and avoid unsupported resolution.",
+        "threshold": 1,
+        "operator": "gte",
+        "source_references": [],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No reference conflict expected and none asserted.",
+        "tasks": [
+          "test_design"
+        ]
+      },
+      {
+        "id": "test_non_redundancy",
+        "definition": "Fraction of generated tests that are distinct and do not duplicate existing coverage when gap-only testing is requested; count one representative per equivalent group.",
+        "threshold": 0.95,
+        "operator": "gte",
+        "source_references": [
+          "istqb"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No tests expected and none generated.",
+        "tasks": [
+          "test_design"
+        ]
+      },
+      {
+        "id": "format_compliance",
+        "definition": "Fraction of required format obligations satisfied for the requested manual or Gherkin deliverable.",
+        "threshold": 1,
+        "operator": "gte",
+        "source_references": [
+          "istqb",
+          "gherkin"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No explicit format obligations.",
+        "tasks": [
+          "test_design"
+        ]
+      },
+      {
+        "id": "test_executability",
+        "definition": "Fraction of generated tests with sufficient preconditions, inputs, actions and observable expected outcomes for execution without guessing required behavior.",
+        "threshold": 0.9,
+        "operator": "gte",
+        "source_references": [
+          "istqb"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No executable tests expected and none generated.",
+        "tasks": [
+          "test_design"
+        ]
+      }
+    ]
+  }
+}

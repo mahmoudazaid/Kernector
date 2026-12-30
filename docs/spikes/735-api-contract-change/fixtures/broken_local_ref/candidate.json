@@ -1,0 +1,28 @@
+{
+  "components": {
+    "schemas": {}
+  },
+  "info": {
+    "title": "t",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/x": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "x"
+          }
+        }
+      }
+    }
+  }
+}

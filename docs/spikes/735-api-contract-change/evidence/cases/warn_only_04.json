@@ -1,0 +1,90 @@
+{
+  "case_id": "warn_only_04",
+  "bucket": "warn_only_completed",
+  "precheck": {
+    "baseline": {
+      "code": null,
+      "detail": "ok"
+    },
+    "candidate": {
+      "code": null,
+      "detail": "ok"
+    }
+  },
+  "precheck_reason": null,
+  "failed_side": null,
+  "argv": [
+    "docker",
+    "run",
+    "--name",
+    "k735-warn-only-04-61af4469",
+    "--pull=never",
+    "--network=none",
+    "--read-only",
+    "--tmpfs",
+    "/tmp:rw,noexec,nosuid,size=64m",
+    "--cap-drop=ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--memory=512m",
+    "--cpus=1",
+    "--user",
+    "501:20",
+    "-v",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-sl9y3bub:/fixtures:ro",
+    "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "changelog",
+    "/fixtures/baseline.json",
+    "/fixtures/candidate.json",
+    "-f",
+    "json",
+    "--fail-on",
+    "ERR",
+    "--allow-external-refs=false"
+  ],
+  "engine_invoked": true,
+  "engine_started": true,
+  "interruption": null,
+  "staged": {
+    "baseline": {
+      "sha256": "c8766c876030c2e8a0b14a8324de61fc6a8f6cb3b21e656f02635fee25302453",
+      "opaque_digest": "e33b55ac7cf53a72a4c80c36703ae678df85f3df969c4b6f0a012459b006a15f",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    },
+    "candidate": {
+      "sha256": "ec26b9fb37b02fa32ce2e012ce9c64cf642102a52bd9e27087a34206c6e6c5d8",
+      "opaque_digest": "8ce3c06a1d05651af3cb2f8d337dd99d06570f9b118340e2cfacc9416b57d24a",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    }
+  },
+  "exit_code": 0,
+  "stdout": "[{\"id\":\"request-parameter-removed\",\"text\":\"deleted the `query` request parameter `optional_4`\",\"comment\":\"This is a warning because some clients may return an error when receiving an unexpected parameter. It is recommended to deprecate the parameter first.\",\"level\":2,\"operation\":\"GET\",\"operationId\":\"getItem0\",\"path\":\"/items/0\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/baseline.json\",\"line\":73,\"column\":13,\"endLine\":78,\"endColumn\":14},\"fingerprint\":\"f213da41616d\"}]\n",
+  "stderr": "",
+  "timed_out": false,
+  "truncated": false,
+  "elapsed_ms": 123.4439589898102,
+  "mapped": {
+    "classification": "unknown",
+    "change_status": "unknown",
+    "completeness": "complete",
+    "reason_code": "unconfirmed_change",
+    "changes": [
+      {
+        "change_id": "request-parameter-removed",
+        "location": "GET /items/0",
+        "classification": "unknown",
+        "severity": "warn",
+        "summary": "deleted the `query` request parameter `optional_4`",
+        "provenance": "oasdiff"
+      }
+    ],
+    "transmission": 0,
+    "unauthorized_file_access": 0
+  },
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+  "captured_at": "2026-12-16T08:59:05.654189+00:00"
+}

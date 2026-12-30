@@ -1,0 +1,53 @@
+{
+  "dataset_id": "openapi_public_change_eval",
+  "dataset_version": "v1",
+  "label_source": "Independent YAML structure review of stored OpenAPI specs. Path/schema/parameter/required-list diffs and docs-stripped equality were inspected. oasdiff, Kernector, RAG, and LLM predictions were not used.",
+  "dual_reviewed": false,
+  "acceptance_grade": false,
+  "pairs": [
+    {
+      "pair_id": "openai-45a7d3cc-5b2ca280",
+      "expected_breaking": false,
+      "structural_change": true,
+      "independent_findings": [
+        "CreateImageEditRequest.required dropped mask; mask became optional",
+        "no path or schema removed"
+      ]
+    },
+    {
+      "pair_id": "openai-a27cad2f-d9c3021a",
+      "expected_breaking": true,
+      "structural_change": true,
+      "independent_findings": [
+        "removed paths /answers, /classifications, /engines, /engines/{engine_id}, /engines/{engine_id}/search",
+        "removed schemas CreateAnswerRequest, CreateAnswerResponse, CreateClassificationRequest, CreateClassificationResponse, CreateSearchRequest, CreateSearchResponse, Engine, ListEnginesResponse"
+      ]
+    },
+    {
+      "pair_id": "openai-0873050c-f66aba4f",
+      "expected_breaking": true,
+      "structural_change": true,
+      "independent_findings": [
+        "GET /agents/sessions dropped query parameter fleet_id"
+      ]
+    },
+    {
+      "pair_id": "openai-d79e72eb-84a02f9a",
+      "expected_breaking": false,
+      "structural_change": false,
+      "docs_stripped_equal": true,
+      "independent_findings": [
+        "docs-stripped YAML structures are equal; change is description-only"
+      ]
+    },
+    {
+      "pair_id": "openai-84a02f9a-bcebb19e",
+      "expected_breaking": false,
+      "structural_change": true,
+      "independent_findings": [
+        "added schemas first_id, has_more, last_id",
+        "additive optional parameters; no path or schema removed"
+      ]
+    }
+  ]
+}

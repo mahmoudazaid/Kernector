@@ -1,0 +1,411 @@
+{
+  "schema_version": "kernector.benchmarks.api_contract.historical_execution.v1",
+  "approval_status": "draft",
+  "acceptance_grade": false,
+  "source_branch": "feat/733-comparative-benchmark",
+  "source_path": "data/eval/private/oie-orange-v1/real_api_controlled_changes/results.json",
+  "source_sha256": "09f2b5fa0c313361f3a0f0e25d585839fd80698d8f666879ba6f15dc0e28b473",
+  "note": "Historical #733 controlled-change execution results preserved separately from applicability. These are diagnostic, not acceptance-grade, and were not re-executed.",
+  "executed": 28,
+  "matched_expected": 24,
+  "not_applicable": 10,
+  "blocked": 0,
+  "scenarios": [
+    {
+      "scenario_id": "private_spec_a-add-optional-path",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "classification": "non_breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "4b6925304dabef2fe28a3bb09746c26bd3029a7775437da838b0f932a1c8609a"
+    },
+    {
+      "scenario_id": "private_spec_a-remove-path",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": true,
+      "predicted_breaking": true,
+      "classification": "breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "4041d3ed8042b347f2fca437405af92af7cae67e2465b430bc8594ee70061a2a"
+    },
+    {
+      "scenario_id": "private_spec_a-add-optional-query-param",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "classification": "non_breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "958fe39166fd63bc91fca4a5117c5db7b1ccbb8548e03e8600e2d9e0ef153827"
+    },
+    {
+      "scenario_id": "private_spec_a-add-required-query-param",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": true,
+      "predicted_breaking": true,
+      "classification": "breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "4daa7b38fe3dafa0e279b35ff69fd241807b133768314d36d2adbccad1a94cbd"
+    },
+    {
+      "scenario_id": "private_spec_a-remove-query-param",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": true,
+      "predicted_breaking": null,
+      "classification": "unknown",
+      "change_status": "unknown",
+      "finding_count": 1,
+      "classification_matches_expected": false,
+      "candidate_sha256": "168a324822c3dc35b686efb771242c7b5d4b3fafa89fe22a0dea09597147921f"
+    },
+    {
+      "scenario_id": "private_spec_a-add-optional-schema-property",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "classification": "non_breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "16f0cf5fcf96233c4bab273628cf4dd441c46b8a30fbb1a9d15ec7fc5c225c86"
+    },
+    {
+      "scenario_id": "private_spec_a-add-required-schema-property",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": true,
+      "predicted_breaking": true,
+      "classification": "breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "2d034c3d65bbe6e81659330a80212a650002fc53f00b67fd4d6d482ae597810d"
+    },
+    {
+      "scenario_id": "private_spec_a-remove-schema",
+      "status": "NOT_APPLICABLE",
+      "reason": "mutation_not_applicable_to_this_specification",
+      "expected_breaking": true
+    },
+    {
+      "scenario_id": "private_spec_a-change-property-type",
+      "status": "NOT_APPLICABLE",
+      "reason": "mutation_not_applicable_to_this_specification",
+      "expected_breaking": true
+    },
+    {
+      "scenario_id": "private_spec_a-restrict-enum",
+      "status": "NOT_APPLICABLE",
+      "reason": "mutation_not_applicable_to_this_specification",
+      "expected_breaking": true
+    },
+    {
+      "scenario_id": "private_spec_a-add-enum-value",
+      "status": "NOT_APPLICABLE",
+      "reason": "mutation_not_applicable_to_this_specification",
+      "expected_breaking": false
+    },
+    {
+      "scenario_id": "private_spec_a-description-only",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": false,
+      "predicted_breaking": null,
+      "classification": "unknown",
+      "change_status": "unknown",
+      "finding_count": 0,
+      "classification_matches_expected": false,
+      "candidate_sha256": "67f573affa1d5bc2af585f23ae19e15dd46e3a5af998fcb12b9bdf799bdf9fef"
+    },
+    {
+      "scenario_id": "private_spec_a-add-security-scheme",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "classification": "non_breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "5c9f38720570603c6124a93aefac1cd0f71728929ff72b020f6b9b802d5769fe"
+    },
+    {
+      "scenario_id": "private_spec_a-require-security",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": true,
+      "predicted_breaking": false,
+      "classification": "non_breaking",
+      "change_status": "changed",
+      "finding_count": 2,
+      "classification_matches_expected": false,
+      "candidate_sha256": "98838dbe7fbd6b9364eaf006752dd2218db8fdbbd318060d3db9a107ae88d98d"
+    },
+    {
+      "scenario_id": "private_spec_a-remove-response-200",
+      "status": "NOT_APPLICABLE",
+      "reason": "mutation_not_applicable_to_this_specification",
+      "expected_breaking": true
+    },
+    {
+      "scenario_id": "private_spec_a-add-optional-header",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "classification": "non_breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "4589d0a2df83fda89fa6c36df9af4b344f4acf2ede9a571824794298ede5b9f0"
+    },
+    {
+      "scenario_id": "private_spec_a-add-required-header",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": true,
+      "predicted_breaking": true,
+      "classification": "breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "09409d0d830105ea804f98cad0f2d615fed32b02797abd05f21f31f54c9cb132"
+    },
+    {
+      "scenario_id": "private_spec_a-deprecate-operation",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "classification": "non_breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "83fad15e7e4143da04287d2006ed6035fb21e75ca88fb743b72b600d349e8d46"
+    },
+    {
+      "scenario_id": "private_spec_a-add-error-response",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "classification": "non_breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "830be77c2c6d7cd7c25089f4899a55d76d68fcb3e3d24e0b8820000eed1a9adb"
+    },
+    {
+      "scenario_id": "private_spec_b-add-optional-path",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "classification": "non_breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "fc07aa0be75bd4ad483ad05a4489522d32acf7211a4887ef97669248cce5c502"
+    },
+    {
+      "scenario_id": "private_spec_b-remove-path",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": true,
+      "predicted_breaking": true,
+      "classification": "breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "c2d72bcaf0bedaefc6277b45e5d80186e77292eb3755b6efa13bf9782d9d666a"
+    },
+    {
+      "scenario_id": "private_spec_b-add-optional-query-param",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "classification": "non_breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "f30f1b627d9b7f8e0f9009f1ab70df8a3e20e2a26faa4b792df54b361242db98"
+    },
+    {
+      "scenario_id": "private_spec_b-add-required-query-param",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": true,
+      "predicted_breaking": true,
+      "classification": "breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "37aeb65ce8387560c626feb5d42ee86805b2e67f22dc08105a6b35c76e28942e"
+    },
+    {
+      "scenario_id": "private_spec_b-remove-query-param",
+      "status": "NOT_APPLICABLE",
+      "reason": "mutation_not_applicable_to_this_specification",
+      "expected_breaking": true
+    },
+    {
+      "scenario_id": "private_spec_b-add-optional-schema-property",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "classification": "non_breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "01995fd70acae8d545b158ec45b23a5e70eee6eda3db52f31d46d829fd33b303"
+    },
+    {
+      "scenario_id": "private_spec_b-add-required-schema-property",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": true,
+      "predicted_breaking": true,
+      "classification": "breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "98696484998a1a02fdbe002a5b625c22f725e9f032ca0c0f9fb90e11512f1f9c"
+    },
+    {
+      "scenario_id": "private_spec_b-remove-schema",
+      "status": "NOT_APPLICABLE",
+      "reason": "mutation_not_applicable_to_this_specification",
+      "expected_breaking": true
+    },
+    {
+      "scenario_id": "private_spec_b-change-property-type",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": true,
+      "predicted_breaking": true,
+      "classification": "breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "f2617fd1d95b9c0ad457abea1d0ba80e5d99d586e943d547ae42f13b4b563ece"
+    },
+    {
+      "scenario_id": "private_spec_b-restrict-enum",
+      "status": "NOT_APPLICABLE",
+      "reason": "mutation_not_applicable_to_this_specification",
+      "expected_breaking": true
+    },
+    {
+      "scenario_id": "private_spec_b-add-enum-value",
+      "status": "NOT_APPLICABLE",
+      "reason": "mutation_not_applicable_to_this_specification",
+      "expected_breaking": false
+    },
+    {
+      "scenario_id": "private_spec_b-description-only",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": false,
+      "predicted_breaking": null,
+      "classification": "unknown",
+      "change_status": "unknown",
+      "finding_count": 0,
+      "classification_matches_expected": false,
+      "candidate_sha256": "c9fe3cf77cf213814d71da6cd9ec590a15b2f1e27a79b59cad79768c6821cfa9"
+    },
+    {
+      "scenario_id": "private_spec_b-add-security-scheme",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "classification": "non_breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "d1b64001864557a3bd7e7414e514532839b539827e628d5e7df7635ccb79198d"
+    },
+    {
+      "scenario_id": "private_spec_b-require-security",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": true,
+      "predicted_breaking": true,
+      "classification": "breaking",
+      "change_status": "changed",
+      "finding_count": 2,
+      "classification_matches_expected": true,
+      "candidate_sha256": "dd53989cdebb5a3d1047ecdb43869f56206dde0c1782ee29ea6bcd2fbe649cb4"
+    },
+    {
+      "scenario_id": "private_spec_b-remove-response-200",
+      "status": "NOT_APPLICABLE",
+      "reason": "mutation_not_applicable_to_this_specification",
+      "expected_breaking": true
+    },
+    {
+      "scenario_id": "private_spec_b-add-optional-header",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "classification": "non_breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "b3a5e79921f17c0514cee60c3b42f370b66c1acf7d56f6f3126dc30faaf1ce63"
+    },
+    {
+      "scenario_id": "private_spec_b-add-required-header",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": true,
+      "predicted_breaking": true,
+      "classification": "breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "734f14d81d0034181c6d32ddb4c667e9946b27dbb7b179a8159978c965adfff4"
+    },
+    {
+      "scenario_id": "private_spec_b-deprecate-operation",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "classification": "non_breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "6ed8e148a9e7744109e8c802a1c48c055f239e4d8f725c0b0a09fee3761915d1"
+    },
+    {
+      "scenario_id": "private_spec_b-add-error-response",
+      "status": "EXECUTED",
+      "reason": null,
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "classification": "non_breaking",
+      "change_status": "changed",
+      "finding_count": 1,
+      "classification_matches_expected": true,
+      "candidate_sha256": "4c5751f5b5f9783e610e60481aefe95491aa76ecee8a5ebbf090cb361a9e529b"
+    }
+  ]
+}

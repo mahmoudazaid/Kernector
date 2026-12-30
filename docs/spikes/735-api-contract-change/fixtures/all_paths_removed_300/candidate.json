@@ -1,0 +1,9 @@
+{
+  "info": {
+    "title": "t",
+    "version": "1"
+  },
+  "openapi": "3.0.0",
+  "paths": {},
+  "x-kernector-unsupported": true
+}

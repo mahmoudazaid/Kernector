@@ -1,0 +1,23 @@
+{
+  "schema_version": "kernector.benchmarks.change_impact.v1",
+  "approval_status": "draft",
+  "dual_reviewed": false,
+  "frozen": false,
+  "gt_freeze_id": null,
+  "dataset_id": "kernector.datasets.shopnova.v1",
+  "dataset_version": "v1",
+  "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "dataset_integrity_status": "corpus_hash_drift_awaiting_reapproval",
+  "protocol": "docs/spikes/734-planning-time-change-impact/PROTOCOL.md",
+  "eligible_core_count": 0,
+  "required_eligible_core_floor": 30,
+  "note": "Candidate IDs reuse the #733/#734 ShopNova set. Cases are ineligible until verifiable historical snapshots exist. Eligibility gates were not relaxed.",
+  "core_dimensions": [
+    "work_items",
+    "requirements",
+    "tests",
+    "conflicts"
+  ],
+  "eligibility": "PROTOCOL §5 fail-closed",
+  "scoring": "shared.scoring; GO requires frozen dual-reviewed GT"
+}

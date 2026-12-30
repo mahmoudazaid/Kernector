@@ -1,0 +1,115 @@
+{
+  "schema_version": "kernector.eval.v1",
+  "label_source": "Existing #102/#106 committed case labels. No labels were generated.",
+  "approval_status": "committed_suite",
+  "cases": [
+    {
+      "id": "single-source-retrieve",
+      "expected_source_ids": [
+        "checkout-retry"
+      ]
+    },
+    {
+      "id": "cross-source-retrieve",
+      "expected_source_ids": [
+        "payment-timeout-a",
+        "payment-timeout-b"
+      ]
+    },
+    {
+      "id": "irrelevant-ask",
+      "expected_answer_mode": "insufficient",
+      "expected_citations": [],
+      "reference_answer": "The available knowledge is insufficient to answer this question."
+    },
+    {
+      "id": "conflicting-ask",
+      "expected_source_ids": [
+        "inventory-sla-fast",
+        "inventory-sla-slow"
+      ],
+      "expected_answer_mode": "grounded",
+      "expected_citations": [
+        {
+          "source_id": "inventory-sla-fast",
+          "source_type": "knowledge_document"
+        },
+        {
+          "source_id": "inventory-sla-slow",
+          "source_type": "knowledge_document"
+        }
+      ],
+      "reference_answer": "The corpus contains conflicting inventory SLAs for stock reservation: forty seconds and four minutes."
+    },
+    {
+      "id": "unknown-source-kind-ask",
+      "expected_source_ids": [
+        "widget-sync"
+      ],
+      "expected_answer_mode": "grounded",
+      "expected_citations": [
+        {
+          "source_id": "widget-sync",
+          "source_type": "future-connector",
+          "chunk_index": 0
+        }
+      ],
+      "reference_answer": "Widget synchronizer handshake protocol uses nonce tokens."
+    },
+    {
+      "id": "citation-provenance-ask",
+      "expected_source_ids": [
+        "checkout-retry"
+      ],
+      "expected_answer_mode": "grounded",
+      "expected_citations": [
+        {
+          "source_id": "checkout-retry",
+          "source_type": "knowledge_document",
+          "chunk_index": 0
+        }
+      ],
+      "reference_answer": "Checkout retry uses exponential backoff with jitter on payment capture."
+    },
+    {
+      "id": "cross-source-ask",
+      "expected_source_ids": [
+        "payment-timeout-a",
+        "payment-timeout-b"
+      ],
+      "expected_answer_mode": "grounded",
+      "expected_citations": [
+        {
+          "source_id": "payment-timeout-a",
+          "source_type": "knowledge_document"
+        },
+        {
+          "source_id": "payment-timeout-b",
+          "source_type": "knowledge_document"
+        }
+      ],
+      "reference_answer": "Payment timeout uses a circuit breaker after repeated capture failures and enqueues a fallback queue when the breaker opens."
+    },
+    {
+      "id": "sd-password-reset-ask",
+      "expected_source_ids": [
+        "password-reset-srs",
+        "password-reset-story"
+      ],
+      "expected_answer_mode": "grounded",
+      "expected_citations": [
+        {
+          "source_id": "password-reset-srs",
+          "source_type": "srs",
+          "chunk_index": 0
+        },
+        {
+          "source_id": "password-reset-story",
+          "source_type": "user_story",
+          "chunk_index": 0
+        }
+      ],
+      "reference_answer": "The password reset email code is valid for 15 minutes after it is issued."
+    }
+  ]
+}

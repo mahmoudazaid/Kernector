@@ -1,0 +1,20 @@
+{
+  "record_id": "mb-synth-001-manual",
+  "case_id": "synth-case-001",
+  "reviewer_id": "rev-a",
+  "condition": "manual",
+  "order_index": 0,
+  "reviewer_experience_band": "intermediate",
+  "timings_minutes": {
+    "impact_analysis": 45.0,
+    "verification_correction": 10.0,
+    "missed_impact_investigation": 5.0,
+    "false_positive_investigation": 2.0
+  },
+  "quality": {
+    "missed_impacts_count": 1,
+    "false_positives_investigated_count": 0
+  },
+  "cost_per_analysis": 120.0,
+  "notes": "synthetic PROTOCOL §11 fixture"
+}

@@ -80,9 +80,13 @@ LIVE_JUDGE_PATH_FAILED = "live Judge answer path failed"
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[1]
 EVAL_DIR = _PROJECT_ROOT / "data" / "eval"
-EVAL_CORPUS_PATH = EVAL_DIR / "corpus.json"
-EVAL_CASES_PATH = EVAL_DIR / "cases.json"
-EVAL_BASELINE_PATH = EVAL_DIR / "baselines" / "rag-judge-baseline.json"
+EVAL_CORPUS_PATH = EVAL_DIR / "datasets" / "rag" / "v1" / "corpus.json"
+EVAL_CASES_PATH = EVAL_DIR / "benchmarks" / "rag" / "cases.json"
+EVAL_GT_PATH = EVAL_DIR / "benchmarks" / "rag" / "ground_truth.json"
+_CANONICAL_EVAL_CASES_PATH = EVAL_CASES_PATH
+EVAL_BASELINE_PATH = (
+    EVAL_DIR / "benchmarks" / "rag" / "baselines" / "rag-judge-baseline.json"
+)
 _LIVE_EVAL_COLLECTION = "kernector_eval_judge"
 logger = logging.getLogger(__name__)
 
@@ -105,6 +109,19 @@ _CASE_KEYS = frozenset(
 )
 _LABEL_KEYS = frozenset({"source_id", "source_type", "chunk_index"})
 _FILE_KEYS = frozenset({"schema_version", "cases"})
+_GT_FILE_KEYS = frozenset(
+    {"schema_version", "cases", "label_source", "approval_status"}
+)
+_GT_CASE_KEYS = frozenset(
+    {
+        "id",
+        "expected_source_ids",
+        "expected_answer_mode",
+        "expected_citations",
+        "expected_tool_result",
+        "reference_answer",
+    }
+)
 
 
 class _EmptyPrompts:
@@ -134,6 +151,11 @@ class _DisabledPackRunner:
 def load_eval_cases(path: Path | None = None) -> tuple[EvalCase, ...]:
     """Decode and validate eval cases before scoring.
 
+    Prediction inputs and ground-truth labels may live in separate files.
+    When a sibling ``ground_truth.json`` exists, labels are merged onto the
+    matching case ids. Combined case files that already contain labels remain
+    valid for tests and transitional callers.
+
     Args:
         path (Path | None): JSON object with ``schema_version`` and ``cases``.
             Defaults to ``EVAL_CASES_PATH``.
@@ -146,22 +168,7 @@ def load_eval_cases(path: Path | None = None) -> tuple[EvalCase, ...]:
         ApplicationValidationError: Schema or case contract violation.
     """
     cases_path = path if path is not None else EVAL_CASES_PATH
-    try:
-        text = cases_path.read_text(encoding="utf-8")
-    except FileNotFoundError as error:
-        raise KnowledgeLoadError(f"eval cases not found: {cases_path}") from error
-    except UnicodeDecodeError as error:
-        raise ApplicationValidationError("eval cases are not valid UTF-8") from error
-    except OSError as error:
-        raise KnowledgeLoadError(f"eval cases unreadable: {cases_path}") from error
-    try:
-        payload = json.loads(text)
-    except json.JSONDecodeError as error:
-        raise ApplicationValidationError("eval cases are not valid JSON") from error
-    if not isinstance(payload, dict):
-        raise ApplicationValidationError(
-            f"eval cases root must be an object, got {type(payload).__name__}"
-        )
+    payload = _read_json_object(cases_path, missing="eval cases")
     unknown = set(payload) - _FILE_KEYS
     if unknown:
         raise ApplicationValidationError("eval cases file has unknown fields")
@@ -172,7 +179,132 @@ def load_eval_cases(path: Path | None = None) -> tuple[EvalCase, ...]:
     raw_cases = payload.get("cases")
     if not isinstance(raw_cases, list):
         raise ApplicationValidationError("eval cases must be a JSON array")
-    return tuple(_case_from_mapping(item, index) for index, item in enumerate(raw_cases))
+    merged = _merge_ground_truth(raw_cases, _ground_truth_path(cases_path))
+    return tuple(_case_from_mapping(item, index) for index, item in enumerate(merged))
+
+
+def _read_json_object(path: Path, *, missing: str) -> dict:
+    """Load a JSON object from ``path``.
+
+    Args:
+        path (Path): File to read.
+        missing (str): Noun used in missing-file errors.
+
+    Returns:
+        dict: Parsed JSON object.
+
+    Raises:
+        KnowledgeLoadError: Missing file or unreadable path.
+        ApplicationValidationError: Invalid UTF-8, JSON, or non-object root.
+    """
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError as error:
+        raise KnowledgeLoadError(f"{missing} not found: {path}") from error
+    except UnicodeDecodeError as error:
+        raise ApplicationValidationError(f"{missing} are not valid UTF-8") from error
+    except OSError as error:
+        raise KnowledgeLoadError(f"{missing} unreadable: {path}") from error
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise ApplicationValidationError(f"{missing} are not valid JSON") from error
+    if not isinstance(payload, dict):
+        raise ApplicationValidationError(
+            f"{missing} root must be an object, got {type(payload).__name__}"
+        )
+    return payload
+
+
+def _ground_truth_path(cases_path: Path) -> Path | None:
+    """Return the ground-truth file for ``cases_path`` when one exists.
+
+    Args:
+        cases_path (Path): Prediction-input cases file.
+
+    Returns:
+        Path | None: Sibling or default ground-truth path, else ``None``.
+    """
+    sibling = cases_path.with_name("ground_truth.json")
+    if sibling.is_file():
+        return sibling
+    try:
+        canonical = cases_path.resolve() == _CANONICAL_EVAL_CASES_PATH.resolve()
+    except OSError:
+        canonical = cases_path == _CANONICAL_EVAL_CASES_PATH
+    if canonical and EVAL_GT_PATH.is_file():
+        return EVAL_GT_PATH
+    return None
+
+
+def _merge_ground_truth(raw_cases: list, gt_path: Path | None) -> list:
+    """Overlay ground-truth labels onto prediction inputs by case id.
+
+    Args:
+        raw_cases (list): Case objects from the prediction-input file.
+        gt_path (Path | None): Ground-truth file, or ``None`` to skip merging.
+
+    Returns:
+        list: Case objects with labels applied when ground truth is present.
+
+    Raises:
+        KnowledgeLoadError: Ground-truth file cannot be read.
+        ApplicationValidationError: Ground-truth schema or id mismatch.
+    """
+    if gt_path is None:
+        return raw_cases
+    payload = _read_json_object(gt_path, missing="eval ground truth")
+    unknown = set(payload) - _GT_FILE_KEYS
+    if unknown:
+        raise ApplicationValidationError("eval ground truth file has unknown fields")
+    if payload.get("schema_version") != EVAL_SCHEMA_VERSION:
+        raise ApplicationValidationError(
+            "eval ground truth schema_version must be kernector.eval.v1"
+        )
+    raw_labels = payload.get("cases")
+    if not isinstance(raw_labels, list):
+        raise ApplicationValidationError("eval ground truth cases must be a JSON array")
+    labels_by_id: dict[str, dict] = {}
+    for index, item in enumerate(raw_labels):
+        if not isinstance(item, dict):
+            raise ApplicationValidationError(
+                f"eval ground truth case {index} must be an object"
+            )
+        extra = set(item) - _GT_CASE_KEYS
+        if extra:
+            raise ApplicationValidationError(
+                f"eval ground truth case {index} has unknown fields"
+            )
+        case_id = item.get("id")
+        if not isinstance(case_id, str) or not case_id.strip():
+            raise ApplicationValidationError(
+                f"eval ground truth case {index} requires a non-empty id"
+            )
+        if case_id in labels_by_id:
+            raise ApplicationValidationError(
+                f"eval ground truth has duplicate id {case_id!r}"
+            )
+        labels_by_id[case_id] = item
+    merged: list = []
+    seen: set[str] = set()
+    for index, item in enumerate(raw_cases):
+        if not isinstance(item, dict):
+            merged.append(item)
+            continue
+        case_id = item.get("id")
+        if isinstance(case_id, str):
+            seen.add(case_id)
+            labels = labels_by_id.get(case_id)
+            if labels is not None:
+                overlay = {key: value for key, value in labels.items() if key != "id"}
+                item = {**item, **overlay}
+        merged.append(item)
+    missing = sorted(set(labels_by_id) - seen)
+    if missing:
+        raise ApplicationValidationError(
+            "eval ground truth ids missing from cases: " + ", ".join(missing)
+        )
+    return merged
 
 
 def build_evaluate_knowledge(

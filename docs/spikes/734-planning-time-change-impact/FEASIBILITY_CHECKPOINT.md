@@ -28,7 +28,7 @@ Heuristics ≠ dual-reviewed core cases. Yield to ≥30 core still **TBD** pendi
 
 ## Owner blockers (do not unblock in code)
 
-1. Approve `ISSUE_BODY_RESTORED.md` before any `gh issue edit 734`
+1. ~~Approve `ISSUE_BODY_RESTORED.md` before any `gh issue edit 734`~~ — **done** (issue body + Config G applied under `#734`)
 2. Reapprove corpus hash under drift status
 3. Authorize ShopNova dataset use for `#734` eval
 4. Assign dual reviewers + capacity for ≥30 core GT

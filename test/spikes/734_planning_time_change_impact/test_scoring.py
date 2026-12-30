@@ -1,17 +1,19 @@
-"""Scoring: Wilson lower CI drives Phase 1 targets."""
+"""Scoring: Wilson remains diagnostic; GO requires cluster bootstrap."""
 
 from __future__ import annotations
 
 from contracts.scoring import BinaryCounts, meets_phase1_targets, score_dimension
 
 
-def test_perfect_large_sample_meets_targets() -> None:
+def test_perfect_large_sample_wilson_diagnostic_only() -> None:
     score = score_dimension(
         BinaryCounts(true_positive=100, false_positive=0, false_negative=0)
     )
     assert score.precision == 1.0
     assert score.recall == 1.0
-    assert meets_phase1_targets(score)
+    assert score.ci_method == "wilson"
+    assert not meets_phase1_targets(score, require_cluster_bootstrap=True)
+    assert meets_phase1_targets(score, require_cluster_bootstrap=False)
 
 
 def test_point_estimate_high_but_ci_fails_small_sample() -> None:
@@ -22,7 +24,7 @@ def test_point_estimate_high_but_ci_fails_small_sample() -> None:
     assert score.precision == 0.9
     assert score.precision_ci_lower is not None
     assert score.precision_ci_lower < 0.90
-    assert not meets_phase1_targets(score)
+    assert not meets_phase1_targets(score, require_cluster_bootstrap=False)
 
 
 def test_zero_predictions_does_not_meet_targets() -> None:
@@ -30,4 +32,4 @@ def test_zero_predictions_does_not_meet_targets() -> None:
         BinaryCounts(true_positive=0, false_positive=0, false_negative=5)
     )
     assert score.precision is None
-    assert not meets_phase1_targets(score)
+    assert not meets_phase1_targets(score, require_cluster_bootstrap=False)

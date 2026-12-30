@@ -1,0 +1,21 @@
+{
+  "case_id": "pair_stripe-06",
+  "status": "draft",
+  "reviewer_a": "",
+  "reviewer_b": "",
+  "affected_files": [
+    "stripe/api_resources/subscription.py"
+  ],
+  "affected_tests": [
+    "tests/test_generated_examples.py"
+  ],
+  "excluded_paths": [
+    {
+      "path": "OPENAPI_VERSION",
+      "reason": "pass_a_meta_or_non_code"
+    }
+  ],
+  "disagreements": [],
+  "notes": "Draft heuristic curation only. PROTOCOL \u00a75 requires two named human reviewers before status=frozen; do not score until then.",
+  "curation_method": "heuristic_draft_pending_human_dual_review"
+}

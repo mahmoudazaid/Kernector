@@ -1,0 +1,61 @@
+{
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+  "sections": {
+    "engine_runtime": {
+      "case_count": 61,
+      "content_distinct_pairs": 61,
+      "buckets": {
+        "breaking": 19,
+        "incomplete": 3,
+        "invalid_or_unsupported": 10,
+        "known_engine_limit": 7,
+        "non_breaking": 12,
+        "unchanged": 5,
+        "warn_only_completed": 5
+      },
+      "oas30": 31,
+      "oas31": 23,
+      "local_ref_cases": 3,
+      "known_engine_limit_cases": 7,
+      "breaking_err_change_ids": [
+        "api-path-removed-without-deprecation",
+        "request-body-added-required",
+        "response-property-type-changed",
+        "response-required-property-removed",
+        "response-success-status-removed"
+      ],
+      "metrics": {
+        "case_breaking_recall": 1.0,
+        "case_breaking_precision": 1.0,
+        "overall_accuracy": 1.0,
+        "unchanged_detection": 1.0,
+        "safe_invalid_handling": 1.0,
+        "item_breaking_recall": 1.0,
+        "item_breaking_precision": 1.0,
+        "transmission": 0,
+        "unauthorized_file_access": 0,
+        "p95_ms": 166.64262500125915,
+        "p95_method": "nearest_rank_ceil",
+        "repeatability": 1.0
+      },
+      "counts": {
+        "correct_cases": 61,
+        "breaking_tp": 19,
+        "breaking_fp": 0,
+        "breaking_fn": 0,
+        "item_gold": 28,
+        "item_gold_matched": 28,
+        "item_predicted": 28,
+        "item_predicted_matched": 28
+      },
+      "misclassified": []
+    },
+    "synthetic_contract_tests": {
+      "note": "Counted separately in pytest; never mixed into engine scores.",
+      "contributes_to_engine_metrics": false
+    }
+  },
+  "non_waivable_failures": [],
+  "negotiable_failures": [],
+  "protocol_errors": []
+}

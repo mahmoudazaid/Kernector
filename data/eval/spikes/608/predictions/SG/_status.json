@@ -1,0 +1,5 @@
+{
+  "baseline_id": "SG",
+  "availability_status": "blocked",
+  "reason": "Sourcegraph search not implemented; do not invent scores"
+}

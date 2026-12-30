@@ -1,0 +1,32 @@
+{
+  "components": {
+    "schemas": {
+      "Inner": {
+        "type": "string"
+      }
+    }
+  },
+  "info": {
+    "title": "Nested Fragment Ref",
+    "version": "1.0.0"
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/nested": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas.json#/components/schemas/Outer"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    }
+  }
+}

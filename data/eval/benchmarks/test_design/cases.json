@@ -1,0 +1,283 @@
+{
+  "source_branch": "spike/599-evaluation-platform",
+  "source_commit": "f3d4128c91601d6ee7c5605342f01d6c37c92c3c",
+  "protocol_status": "Draft, not frozen",
+  "approval_status": "draft",
+  "dual_reviewed": false,
+  "frozen": false,
+  "answers_regenerated": false,
+  "dataset_id": "kernector.datasets.shopnova.v1",
+  "dataset_version": "v1",
+  "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "dataset_integrity_status": "corpus_hash_drift_awaiting_reapproval",
+  "note": "Copied Draft #599 labels for independent human review. Answers and gold were not regenerated. Labels are not approved.",
+  "schema_version": "kernector.benchmarks.test_design.v1",
+  "source_path": "data/eval/spikes/599/test_design_cases.json",
+  "source_sha256": "4ed33d866e38d168653cfc64404f0ecdd5b49324c5a943577807a4e4f33edc77",
+  "case_count": 30,
+  "cases": [
+    {
+      "case_id": "TD-001",
+      "category": "single_requirement",
+      "query": "Generate test cases for the logout functionality.",
+      "source_ids": [
+        "SHN-163"
+      ]
+    },
+    {
+      "case_id": "TD-002",
+      "category": "acceptance_criteria_coverage",
+      "query": "Generate test cases covering all acceptance criteria for stock reservation coverage monitoring.",
+      "source_ids": [
+        "SHN-187"
+      ]
+    },
+    {
+      "case_id": "TD-003",
+      "category": "positive_scenarios",
+      "query": "Generate positive test scenarios for creating a warehouse according to the current requirements.",
+      "source_ids": [
+        "SHN-167",
+        "SHN-532"
+      ]
+    },
+    {
+      "case_id": "TD-004",
+      "category": "negative_scenarios",
+      "query": "Generate negative test scenarios for warehouse creation based on the current validation rules.",
+      "source_ids": [
+        "SHN-167",
+        "SHN-532"
+      ]
+    },
+    {
+      "case_id": "TD-005",
+      "category": "boundary_value_analysis",
+      "query": "Design boundary value tests for warehouse name length.",
+      "source_ids": [
+        "SHN-167"
+      ]
+    },
+    {
+      "case_id": "TD-006",
+      "category": "multiple_requirements",
+      "query": "Generate end-to-end test cases covering warehouse creation and its impact on overall fulfillment health.",
+      "source_ids": [
+        "SHN-167",
+        "SHN-532",
+        "SHN-721"
+      ]
+    },
+    {
+      "case_id": "TD-007",
+      "category": "state_transitions",
+      "query": "Design test cases covering transitions between Good, Fair, and Poor fulfillment health states.",
+      "source_ids": [
+        "SHN-721"
+      ]
+    },
+    {
+      "case_id": "TD-008",
+      "category": "decision_tables",
+      "query": "Generate decision-table-based tests for warehouse health based on Service Link and Warehouse Transfer Link statuses.",
+      "source_ids": [
+        "SHN-721"
+      ]
+    },
+    {
+      "case_id": "TD-009",
+      "category": "conflicting_requirements",
+      "query": "Generate warehouse creation tests considering the original requirements and subsequent changes to mandatory coordinates.",
+      "source_ids": [
+        "SHN-167",
+        "SHN-532"
+      ]
+    },
+    {
+      "case_id": "TD-010",
+      "category": "error_recovery",
+      "query": "Generate test cases covering automatic retries, retry limits, and manual recovery when fulfillment health calculation fails.",
+      "source_ids": [
+        "SHN-721"
+      ]
+    },
+    {
+      "case_id": "TD-011",
+      "category": "regression_testing",
+      "query": "Design regression tests for warehouse creation following the change to optional coordinates.",
+      "source_ids": [
+        "SHN-167",
+        "SHN-532",
+        "SHN-520"
+      ]
+    },
+    {
+      "case_id": "TD-012",
+      "category": "missing_requirements",
+      "query": "Generate test cases for the Order Priority API using available requirements and documentation without inventing unsupported behavior.",
+      "source_ids": [
+        "SHN-478"
+      ]
+    },
+    {
+      "case_id": "TD-013",
+      "category": "existing_test_coverage",
+      "query": "Identify logout coverage gaps and generate only additional test cases not covered by existing tests.",
+      "source_ids": [
+        "SHN-163",
+        "SHN-497",
+        "SHN-498",
+        "SHN-499",
+        "SHN-500",
+        "SHN-501"
+      ]
+    },
+    {
+      "case_id": "TD-014",
+      "category": "defect_based_testing",
+      "query": "Generate regression tests to prevent unauthorized access to protected pages after logout.",
+      "source_ids": [
+        "SHN-330",
+        "SHN-163"
+      ]
+    },
+    {
+      "case_id": "TD-015",
+      "category": "evidence_traceability",
+      "query": "Generate warehouse creation test cases and link each test to its supporting requirements, defects, or documented decisions.",
+      "source_ids": [
+        "SHN-167",
+        "SHN-532",
+        "SHN-520"
+      ]
+    },
+    {
+      "case_id": "TD-016",
+      "category": "manual_test_design",
+      "query": "Generate manual login test cases with preconditions, test data, steps, and expected results for the current release.",
+      "source_ids": [
+        "SHN-162"
+      ]
+    },
+    {
+      "case_id": "TD-017",
+      "category": "cucumber_test_design",
+      "query": "Generate Gherkin scenarios for stock reservation monitoring, including pagination and error handling.",
+      "source_ids": [
+        "SHN-187"
+      ]
+    },
+    {
+      "case_id": "TD-018",
+      "category": "security_session_management",
+      "query": "Design tests verifying session persistence, inactivity timeout, and unexpected expiration during active usage.",
+      "source_ids": [
+        "SHN-162",
+        "SHN-635"
+      ]
+    },
+    {
+      "case_id": "TD-019",
+      "category": "data_consistency",
+      "query": "Generate tests verifying alert count consistency between the health banner and dashboard metrics, including partial API failures.",
+      "source_ids": [
+        "SHN-721"
+      ]
+    },
+    {
+      "case_id": "TD-020",
+      "category": "contradictory_defect_evidence",
+      "query": "Design tests for the dashboard when no warehouses exist, considering the reported defect and subsequent verification findings.",
+      "source_ids": [
+        "SHN-721",
+        "SHN-849"
+      ]
+    },
+    {
+      "case_id": "TD-021",
+      "category": "api_asynchronous_processing",
+      "query": "Generate API test cases for retrieving job details before and after background job completion.",
+      "source_ids": [
+        "SHN-324"
+      ]
+    },
+    {
+      "case_id": "TD-022",
+      "category": "attachment_based_test_design",
+      "query": "Generate test cases for session expiry using the reported defect and attached screenshots.",
+      "source_ids": [
+        "SHN-463"
+      ]
+    },
+    {
+      "case_id": "TD-023",
+      "category": "conflicting_attachment_evidence",
+      "query": "Generate test cases for duplicate policy error handling using the defect description and attached screenshot.",
+      "source_ids": [
+        "SHN-477"
+      ]
+    },
+    {
+      "case_id": "TD-024",
+      "category": "data_lifecycle_aggregation",
+      "query": "Generate test cases for warehouse stock health, including calculated quantities, search, sorting, and deleted warehouse handling.",
+      "source_ids": [
+        "SHN-720"
+      ]
+    },
+    {
+      "case_id": "TD-025",
+      "category": "data_sorting_display_limits",
+      "query": "Generate test cases for recent dashboard events, including severity sorting, display limits, and supported event sources.",
+      "source_ids": [
+        "SHN-722"
+      ]
+    },
+    {
+      "case_id": "TD-026",
+      "category": "calculation_accuracy",
+      "query": "Generate test cases verifying routing summary calculations for established sessions, active rules, total scopes, and RIB paths.",
+      "source_ids": [
+        "SHN-1025",
+        "SHN-1027"
+      ]
+    },
+    {
+      "case_id": "TD-027",
+      "category": "role_based_access",
+      "query": "Generate test cases verifying routing visibility and edit restrictions for Admin, Operator, Viewer, and unidentified roles.",
+      "source_ids": [
+        "SHN-1025",
+        "SHN-1027"
+      ]
+    },
+    {
+      "case_id": "TD-028",
+      "category": "missing_data_handling",
+      "query": "Generate test cases for missing routing values, unavailable routing data, and Stock Transfer Rule loading failures.",
+      "source_ids": [
+        "SHN-1025",
+        "SHN-1027"
+      ]
+    },
+    {
+      "case_id": "TD-029",
+      "category": "change_detection",
+      "query": "Generate test cases verifying that the routing table version increases whenever the routing table changes.",
+      "source_ids": [
+        "SHN-1027"
+      ]
+    },
+    {
+      "case_id": "TD-030",
+      "category": "defect_consolidation",
+      "query": "Generate a non-redundant regression test suite covering all reported fulfillment line summary defects.",
+      "source_ids": [
+        "SHN-1012",
+        "SHN-1013",
+        "SHN-1014",
+        "SHN-901"
+      ]
+    }
+  ]
+}

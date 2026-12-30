@@ -16,11 +16,13 @@ dependencies = [
     "mcp~=2.2.0",
     "numpy>=2.5.1",
     "openai>=3.0.0",
+    "openapi-spec-validator==0.9.0",
     "pypdf>=6.16.2",
     "python-dotenv>=1.2.2",
     "python-multipart>=0.0.32",
     "rank-bm25>=0.2.2",
     "requests>=2.34.2",
+    "spec2openapi==0.8.0",
     "uvicorn>=0.40.0",
 ]
 
@@ -53,5 +55,8 @@ venv = ".venv"
 [tool.pytest.ini_options]
 testpaths = ["test"]
 pythonpath = ["."]
+markers = [
+    "oasdiff_engine: real pinned oasdiff image; CI sets OASDIFF_INTEGRATION=1",
+]
 # Evidence trees under test/fixtures (e.g. mixed/tests/test_sample.py) are not tests.
 norecursedirs = ["fixtures", ".*", "build", "dist", "node_modules", "venv", ".venv"]

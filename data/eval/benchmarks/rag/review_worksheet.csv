@@ -1,0 +1,10 @@
+benchmark,case_id,split,review_status,eligible,missing_evidence,reviewer_a,reviewer_a_decision,reviewer_b,reviewer_b_decision,disagreement_notes,adjudicator,adjudication_decision
+rag.102_106,single-source-retrieve,,committed_suite,,,,,,,,,
+rag.102_106,cross-source-retrieve,,committed_suite,,,,,,,,,
+rag.102_106,irrelevant-ask,,committed_suite,,,,,,,,,
+rag.102_106,conflicting-ask,,committed_suite,,,,,,,,,
+rag.102_106,unknown-source-kind-ask,,committed_suite,,,,,,,,,
+rag.102_106,citation-provenance-ask,,committed_suite,,,,,,,,,
+rag.102_106,cross-source-ask,,committed_suite,,,,,,,,,
+rag.102_106,sd-password-reset-ask,,committed_suite,,,,,,,,,
+rag.102_106,pack-off-risk,,committed_suite,,,,,,,,,

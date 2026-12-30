@@ -1,0 +1,38 @@
+{
+  "case_id": "parse_error_json",
+  "bucket": "invalid_or_unsupported",
+  "precheck": {
+    "baseline": {
+      "code": null,
+      "detail": "ok"
+    },
+    "candidate": {
+      "code": "parse_error",
+      "detail": "yaml parse error: while parsing a flow mapping\n  in \"<unicode string>\", line 1, column 1:\n    {openapi: not-json\n    ^\nexpected ',' or '}', but got '<stream end>'\n  in \"<unicode string>\", line 2, colu"
+    }
+  },
+  "precheck_reason": "parse_error",
+  "failed_side": "candidate",
+  "argv": null,
+  "engine_invoked": false,
+  "engine_started": false,
+  "interruption": null,
+  "staged": null,
+  "exit_code": null,
+  "stdout": "",
+  "stderr": "",
+  "timed_out": false,
+  "truncated": false,
+  "elapsed_ms": 0.0,
+  "mapped": {
+    "classification": "unknown",
+    "change_status": "unknown",
+    "completeness": "complete",
+    "reason_code": "comparison_failed",
+    "changes": [],
+    "transmission": 0,
+    "unauthorized_file_access": 0
+  },
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+  "captured_at": "2026-12-16T08:59:02.847680+00:00"
+}
