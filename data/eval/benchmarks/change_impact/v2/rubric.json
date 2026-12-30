@@ -1,0 +1,30 @@
+{
+  "acceptance_grade": false,
+  "approval_status": "draft",
+  "core_dimensions": [
+    "work_items",
+    "requirements",
+    "tests",
+    "conflicts"
+  ],
+  "dataset_id": "kernector.datasets.shopnova.v1",
+  "dataset_integrity_status": "corpus_hash_drift_awaiting_reapproval",
+  "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "dataset_version": "v2",
+  "dual_reviewed": false,
+  "eligible_core_count": 0,
+  "eligible_core_requires": [
+    "verifiable planning-time snapshot",
+    "independent outcome evidence",
+    "explicit evidence cutoff",
+    "core dimensions scorable or abstained",
+    "dual review"
+  ],
+  "frozen": false,
+  "gt_freeze_id": null,
+  "note": "v2 inventories the preserved 30 v1 candidates plus three owner-approved replacement candidates. Eligible core count remains 0 because historical planning-time snapshots were not reconstructed. Eligibility gates were not relaxed.",
+  "protocol": "docs/spikes/734-planning-time-change-impact/PROTOCOL.md",
+  "required_eligible_core_floor": 30,
+  "schema_version": "kernector.benchmarks.change_impact.v2",
+  "source_branch": "feat/733-comparative-benchmark"
+}

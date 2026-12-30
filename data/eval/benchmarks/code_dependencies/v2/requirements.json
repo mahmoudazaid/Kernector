@@ -1,0 +1,195 @@
+{
+  "acceptance_grade": false,
+  "approval_status": "draft",
+  "cases": [
+    {
+      "case_id": "PROS-001",
+      "query": "Add a Cancelled SRE count card to the Stock Reservation Entry list, using native Cancelled status.",
+      "split": "tuning",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-002",
+      "query": "Treat any empty product name as blank, not only the seeded blank-name fixture.",
+      "split": "tuning",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-003",
+      "query": "Format the reserved quantity on the Stock Reservation Entry list with the same precision-0 Float formatter already used for delivered quantity.",
+      "split": "tuning",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-004",
+      "query": "Show the native source-document identifier on the Stock Reservation Entry list.",
+      "split": "tuning",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-005",
+      "query": "Exclude Partially Used from the reserved counter bucket while keeping Reserved and Partially Reserved.",
+      "split": "tuning",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-006",
+      "query": "Change the default Item CANCELLING banner so new Items do not default to defect mode.",
+      "split": "tuning",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-007",
+      "query": "Hide the SN Order Fulfillment header summary by default.",
+      "split": "tuning",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-008",
+      "query": "Reject SN Stock Transfer Config rules whose source and target warehouses are the same.",
+      "split": "tuning",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-009",
+      "query": "Render the warehouse summary on the SN Ops Dashboard form.",
+      "split": "tuning",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-010",
+      "query": "Change the warehouse utilization empty-state copy on SN Stock Item Ops.",
+      "split": "tuning",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-011",
+      "query": "Grant Inventory Viewer read-only access to SN Stock Transfer Config.",
+      "split": "tuning",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-012",
+      "query": "Change the empty health-banner copy on SN Ops Dashboard.",
+      "split": "tuning",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-013",
+      "query": "Reject transfer rules whose item group does not exist.",
+      "split": "tuning",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-014",
+      "query": "Add SN Transfer Partner to the ShopNova Ops workspace.",
+      "split": "tuning",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-015",
+      "query": "Keep the seeded blank-name fixture item with a blank product name for the list formatter.",
+      "split": "tuning",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-016",
+      "query": "Render the metrics table on the SN Ops Dashboard form.",
+      "split": "held_out",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-017",
+      "query": "Add an assertion on Stock Reservation Entry counter selectors. Playwright capture currently records screenshots only.",
+      "split": "held_out",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-018",
+      "query": "Change the missing-item return link on SN Stock Item Ops.",
+      "split": "held_out",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-019",
+      "query": "Change the default transfer-rule priority from 10 to another integer.",
+      "split": "held_out",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-020",
+      "query": "Change how SN Channel Metric fill-rate percentage is seeded and stored.",
+      "split": "held_out",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-021",
+      "query": "Change SN KPI Policy numeric limit handling.",
+      "split": "held_out",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-022",
+      "query": "Change phase-3 seed warehouse utilization fixtures for SN Stock Item Ops.",
+      "split": "held_out",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-023",
+      "query": "Drop an additional superseded ShopNova DocType during setup and the force-drop script.",
+      "split": "held_out",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-024",
+      "query": "Keep native stock reservation enabled by the ShopNova master-data and phase-2 seed scripts.",
+      "split": "held_out",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-025",
+      "query": "Change SN Stock Item Ops page title handling on refresh.",
+      "split": "held_out",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-026",
+      "query": "Change the SN Warehouse Transfer Link authorization flag default or seed values.",
+      "split": "held_out",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-027",
+      "query": "Change the ShopNova brand CSS color.",
+      "split": "held_out",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-028",
+      "query": "Keep SN Stock Transfer Config validation running through the Frappe Document save path.",
+      "split": "held_out",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-029",
+      "query": "Change ERPNext Stock Settings stock-reservation enablement used by ShopNova setup.",
+      "split": "held_out",
+      "temporal_label": "prospective"
+    },
+    {
+      "case_id": "PROS-030",
+      "query": "Keep the reservation counter API callable as a Frappe whitelisted method.",
+      "split": "held_out",
+      "temporal_label": "prospective"
+    }
+  ],
+  "dataset_id": "kernector.datasets.shopnova.source_snapshot.v1",
+  "dataset_sha256": "b3789fbbe27f31fe4704a92b94c193bf6cab056173dcd957e9200035b5291d0b",
+  "dataset_version": "v1",
+  "dual_reviewed": false,
+  "eligible_core_count": 0,
+  "frozen": false,
+  "note": "Requirements were written independently of Graphify and Kernector predictions.",
+  "source_branch": "feat/733-comparative-benchmark",
+  "temporal_label": "prospective"
+}

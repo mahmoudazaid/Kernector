@@ -1,0 +1,20 @@
+{
+  "approval_status": "draft",
+  "benchmark_id": "kernector.benchmarks.api_downstream_impact.draft.v2",
+  "dataset_id": "kernector.datasets.openapi.v2",
+  "dataset_version": "v2",
+  "dual_reviewed": false,
+  "files": {
+    "README.md": "822b90ab1690a36c72bd03cad85409e2ac068397e12a984ee71ee4f2ba081523",
+    "cases.json": "fb162dc6e06e2572bcff8c5aeaa28437d58e22600eade163834e32149a5c3164",
+    "ground_truth.json": "78a0d78be855815bc40d8fb6710625456502f6435736b7b955c26b9664a8300a",
+    "review_worksheet.csv": "5e91267969662d12bdc74ede2b0b30ad3ca58966984ed96c1e72afe68cf3e4f1",
+    "rubric.json": "b79867050acaa9032d13ed1afed72a987da842fc78068a8776a00aa593b128a7"
+  },
+  "frozen": false,
+  "gt_freeze_id": null,
+  "linked_api_benchmark": "benchmarks/api_contract/v2/",
+  "note": "Downstream impact is UNKNOWN when consumer evidence is absent. UNKNOWN is not NOT_APPLICABLE and is not a true negative.",
+  "schema_version": "kernector.benchmarks.api_downstream_impact.v2",
+  "source_branch": "feat/733-comparative-benchmark"
+}

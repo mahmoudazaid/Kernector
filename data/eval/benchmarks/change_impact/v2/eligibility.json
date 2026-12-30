@@ -1,0 +1,755 @@
+{
+  "acceptance_grade": false,
+  "approval_status": "draft",
+  "cases": [
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-187",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-187"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-533",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-533"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-337",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-337"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-738",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-738"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-508",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-508"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1012",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1012"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1013",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1013"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1014",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1014"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1023",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1023"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1024",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1024"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1025",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1025"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1026",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1026"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1027",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1027"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1028",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1028"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1030",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1030"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1031",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1031"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1032",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1032"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1033",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1033"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1034",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1034"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1036",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1036"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1037",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1037"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1038",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1038"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1039",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1039"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1040",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1040"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1041",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1041"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1042",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1042"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1043",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1043"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1044",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1044"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1052",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1052"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable"
+      ],
+      "case_id": "cia-SHN-1056",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-1056"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable",
+        "independent_review_pending",
+        "leakage_check_pending",
+        "replacement_candidate_not_inserted"
+      ],
+      "case_id": "cia-SHN-662",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-662"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable",
+        "independent_review_pending",
+        "leakage_check_pending",
+        "replacement_candidate_not_inserted"
+      ],
+      "case_id": "cia-SHN-681",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-681"
+    },
+    {
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "outcome_evidence_missing",
+        "evidence_cutoff_missing",
+        "core_dimensions_not_scorable_or_abstained",
+        "dual_review_capacity_unavailable",
+        "independent_review_pending",
+        "leakage_check_pending",
+        "replacement_candidate_not_inserted"
+      ],
+      "case_id": "cia-SHN-938",
+      "eligible_core": false,
+      "planning_snapshot_reconstructable": false,
+      "reconstructed_from_current_ticket": false,
+      "requested_evidence": [
+        "historical planning revision id",
+        "planning snapshot content hash",
+        "revision timestamp at or before evidence cutoff",
+        "explicit evidence cutoff timestamp",
+        "independent outcome evidence",
+        "two independent human reviewers"
+      ],
+      "source_id": "SHN-938"
+    }
+  ],
+  "dataset_id": "kernector.datasets.shopnova.v1",
+  "dataset_integrity_status": "corpus_hash_drift_awaiting_reapproval",
+  "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "dataset_version": "v2",
+  "dual_reviewed": false,
+  "eligible_core_count": 0,
+  "eligible_core_shortfall": 30,
+  "frozen": false,
+  "gt_freeze_id": null,
+  "note": "v2 inventories the preserved 30 v1 candidates plus three owner-approved replacement candidates. Eligible core count remains 0 because historical planning-time snapshots were not reconstructed. Eligibility gates were not relaxed.",
+  "protocol": "docs/spikes/734-planning-time-change-impact/PROTOCOL.md",
+  "required_eligible_core_floor": 30,
+  "schema_version": "kernector.benchmarks.change_impact.v2",
+  "source_branch": "feat/733-comparative-benchmark"
+}

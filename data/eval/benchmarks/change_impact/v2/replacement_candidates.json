@@ -1,0 +1,66 @@
+{
+  "approval_status": "candidates_only",
+  "cases": [
+    {
+      "eligible_core": false,
+      "independent_review": "pending",
+      "leakage_check": "pending",
+      "observed_leakage_hits": [
+        "shopnova/public/js/shopnova.js",
+        "docs/feature_mapping.md",
+        "scripts/seed_phase2.py",
+        "scenarios/phase2.json"
+      ],
+      "owner_decision": "APPROVE_AS_REPLACEMENT_CANDIDATE",
+      "related_source_ids": [
+        "SHN-655",
+        "SHN-555"
+      ],
+      "source_id": "SHN-662",
+      "source_type": "bug",
+      "split": null,
+      "status": "Ready for delivery",
+      "title": "Wrong Info Banner when lifecycle_status= CANCELLING"
+    },
+    {
+      "eligible_core": false,
+      "independent_review": "pending",
+      "leakage_check": "pending",
+      "observed_leakage_hits": [
+        "shopnova/scripts/seed_phase3.py",
+        "scenarios/phase3.json"
+      ],
+      "owner_decision": "APPROVE_AS_REPLACEMENT_CANDIDATE",
+      "related_source_ids": [
+        "SHN-674",
+        "SHN-557"
+      ],
+      "source_id": "SHN-681",
+      "source_type": "bug",
+      "split": null,
+      "status": "Open",
+      "title": "Page Title when the status FAILD is not \"[Stock Item name] \u2014 Failed\""
+    },
+    {
+      "eligible_core": false,
+      "independent_review": "pending",
+      "leakage_check": "pending",
+      "observed_leakage_hits": [
+        "scenarios/phase3.json"
+      ],
+      "owner_decision": "APPROVE_AS_REPLACEMENT_CANDIDATE",
+      "related_source_ids": [
+        "SHN-926",
+        "SHN-897"
+      ],
+      "source_id": "SHN-938",
+      "source_type": "bug",
+      "split": null,
+      "status": "Ready for delivery",
+      "title": "Item details header stock health dash missing Unable to calculate stock health tooltip"
+    }
+  ],
+  "inserted_into_current_30": false,
+  "note": "Owner approved these tickets as replacement candidates only. Independent review and leakage checks remain pending. Observed snapshot hits are recorded for owner review and do not complete the leakage check.",
+  "splits_changed": false
+}

@@ -1,0 +1,19 @@
+{
+  "acceptance_grade": false,
+  "approval_status": "draft",
+  "dataset_id": "kernector.datasets.shopnova.source_snapshot.v1",
+  "dataset_sha256": "b3789fbbe27f31fe4704a92b94c193bf6cab056173dcd957e9200035b5291d0b",
+  "dataset_version": "v1",
+  "dual_reviewed": false,
+  "eligible_core_count": 0,
+  "frozen": false,
+  "label_categories": {
+    "possible_impact": "POSSIBLE_IMPACT",
+    "required_impact": "REQUIRED_IMPACT",
+    "supporting_evidence": "SUPPORTING_EVIDENCE"
+  },
+  "note": "Draft prospective rubric. Unknown labels are not negatives. Empty expected_tests stay unscored when ShopNova has no unit tests.",
+  "schema_version": "kernector.benchmarks.code_dependencies.v2",
+  "source_branch": "feat/733-comparative-benchmark",
+  "temporal_label": "prospective"
+}

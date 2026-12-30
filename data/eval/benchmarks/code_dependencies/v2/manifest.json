@@ -1,0 +1,63 @@
+{
+  "acceptance_grade": false,
+  "approval_status": "draft",
+  "benchmark_id": "kernector.benchmarks.code_dependencies.draft.v2",
+  "dataset_id": "kernector.datasets.shopnova.source_snapshot.v1",
+  "dataset_sha256": "b3789fbbe27f31fe4704a92b94c193bf6cab056173dcd957e9200035b5291d0b",
+  "dataset_version": "v1",
+  "dual_reviewed": false,
+  "eligible_core_count": 0,
+  "erpnext_snapshot_id": "kernector.datasets.erpnext.source_snapshot.v1",
+  "files": {
+    "README.md": "8b72a2ba66397d4be55c8c67d50a7430ee0b61fa942db5219d8fb616c08467ec",
+    "cases.json": "f38adf3e3b5fa26b157df5e18d32a5757592c1b2a49619a7da52dcb35042a9e8",
+    "ground_truth.json": "de3d9c6b22196bb9d142d0790c26b7155caf842e29e24b54bbf737dbfee66b2a",
+    "requirements.json": "421239fba45511653d49d8101b422e77eca7934327004cbd2f461510985ba0ff",
+    "review_worksheet.csv": "706fd7237aadc0bf682e01639064e5a65845c546df7ec6342d89af1d5f5be349",
+    "rubric.json": "029ed3d1115a86df7766a36d60b88f9e2467638f4da6aa509348e5c1d6bd8905"
+  },
+  "frappe_pin_id": "kernector.datasets.frappe.source_pin.v1",
+  "frozen": false,
+  "gt_freeze_id": null,
+  "note": "Draft prospective package. Not frozen.",
+  "schema_version": "kernector.benchmarks.code_dependencies.v2",
+  "source_branch": "feat/733-comparative-benchmark",
+  "split": {
+    "held_out_case_ids": [
+      "PROS-016",
+      "PROS-017",
+      "PROS-018",
+      "PROS-019",
+      "PROS-020",
+      "PROS-021",
+      "PROS-022",
+      "PROS-023",
+      "PROS-024",
+      "PROS-025",
+      "PROS-026",
+      "PROS-027",
+      "PROS-028",
+      "PROS-029",
+      "PROS-030"
+    ],
+    "policy": "First 15 prospective IDs are tuning; remaining 15 are held-out.",
+    "tuning_case_ids": [
+      "PROS-001",
+      "PROS-002",
+      "PROS-003",
+      "PROS-004",
+      "PROS-005",
+      "PROS-006",
+      "PROS-007",
+      "PROS-008",
+      "PROS-009",
+      "PROS-010",
+      "PROS-011",
+      "PROS-012",
+      "PROS-013",
+      "PROS-014",
+      "PROS-015"
+    ]
+  },
+  "temporal_label": "prospective"
+}

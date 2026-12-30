@@ -3,8 +3,9 @@
 Cross-source scenarios linking API changes to consumers, Jira work items,
 source dependencies, tests, and documentation.
 
-Every current row is `NOT_APPLICABLE`. Downstream impact is not claimed
-because consumer and cross-source evidence is missing.
+Every current row is `UNKNOWN`. Downstream impact is not claimed
+because consumer and cross-source evidence is missing. `UNKNOWN` is
+not `NOT_APPLICABLE` and is not a true negative.
 
 | File | Role |
 | --- | --- |

@@ -1,0 +1,45 @@
+{
+  "chars": 162640,
+  "corpus": "shopnova_snapshot_v1",
+  "credit_before": {
+    "http_status": 200,
+    "is_free_tier": false,
+    "limit": 35,
+    "limit_remaining": 26.762646654,
+    "usage": 8.237353346
+  },
+  "embed_unit_cost_usd_per_token": 1e-08,
+  "erpnext_frappe_index": "not_required_for_this_subset",
+  "estimated_at": "2026-12-30T11:01:19.373428+00:00",
+  "estimated_chat_tokens_upper": 35000,
+  "estimated_embed_tokens": 40660,
+  "estimated_index_embed_cost_usd": 0.0004066,
+  "estimated_query_embed_cost_usd": 3.2e-06,
+  "estimated_total_eval_cost_note": "Index embeddings are well below $0.01. Chat cost is measured after K0/K1. ERPNext/Frappe 11k-file indexing was not required because the five prospective cases are ShopNova-only.",
+  "excluded": [
+    "graphify-out/cache/stat-index.json"
+  ],
+  "ingestible_files": 51,
+  "key_present": true,
+  "key_replaced": false,
+  "lexical_substituted": false,
+  "live_catalog_used": false,
+  "production_chunks_500_50": 385,
+  "skipped_empty": [
+    "shopnova/scripts/__init__.py",
+    "shopnova/shopnova/__init__.py",
+    "shopnova/shopnova/doctype/sn_channel_metric/__init__.py",
+    "shopnova/shopnova/doctype/sn_fulfillment_line/__init__.py",
+    "shopnova/shopnova/doctype/sn_kpi_policy/__init__.py",
+    "shopnova/shopnova/doctype/sn_ops_dashboard/__init__.py",
+    "shopnova/shopnova/doctype/sn_ops_metric_row/__init__.py",
+    "shopnova/shopnova/doctype/sn_order_fulfillment/__init__.py",
+    "shopnova/shopnova/doctype/sn_stock_item_ops/__init__.py",
+    "shopnova/shopnova/doctype/sn_stock_item_ops_line/__init__.py",
+    "shopnova/shopnova/doctype/sn_stock_transfer_config/__init__.py",
+    "shopnova/shopnova/doctype/sn_stock_transfer_rule/__init__.py",
+    "shopnova/shopnova/doctype/sn_transfer_partner/__init__.py",
+    "shopnova/shopnova/doctype/sn_warehouse_transfer_link/__init__.py"
+  ],
+  "unit_cost_basis": "t188u live embedding probe: 8 tokens cost 8e-08 USD"
+}

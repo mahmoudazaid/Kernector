@@ -1,0 +1,467 @@
+{
+  "acceptance_grade": false,
+  "approval_status": "draft",
+  "code_blockers": {
+    "config_a_ask_pipeline": "Prospective scenarios have no reconstructable planning-time ticket snapshots. Full Config A ask/impact classification was not executed.",
+    "config_g_native_mcp_session": "No authorized recorded Graphify MCP + Claude + Jira session. jira CLI is absent. Native Graphify CLI retrieval (G1) was executed instead of simulating Config G."
+  },
+  "code_retrieval": {
+    "integrated_graphify": {
+      "held_out": {
+        "dependency_accuracy": {
+          "false_negative": 0,
+          "false_positive": 0,
+          "mean_f1": null,
+          "mean_precision": null,
+          "mean_recall": null,
+          "n_cases": 15,
+          "n_scored": 0,
+          "n_unscored": 15,
+          "true_positive": 0,
+          "unscored_reasons": [
+            "no_dependency_predictions"
+          ]
+        },
+        "end_to_end_impact": {
+          "false_negative": 0,
+          "false_positive": 0,
+          "mean_f1": null,
+          "mean_precision": null,
+          "mean_recall": null,
+          "n_cases": 15,
+          "n_scored": 0,
+          "n_unscored": 15,
+          "true_positive": 0,
+          "unscored_reasons": [
+            "empty_gold",
+            "no_impact_predictions"
+          ]
+        },
+        "retrieval": {
+          "false_negative": 18,
+          "false_positive": 265,
+          "mean_f1": 0.14096726439863697,
+          "mean_precision": 0.06835111748155227,
+          "mean_recall": 0.5166666666666667,
+          "n_cases": 15,
+          "n_scored": 15,
+          "n_unscored": 0,
+          "true_positive": 15,
+          "unscored_reasons": []
+        }
+      },
+      "tuning": {
+        "dependency_accuracy": {
+          "false_negative": 0,
+          "false_positive": 0,
+          "mean_f1": null,
+          "mean_precision": null,
+          "mean_recall": null,
+          "n_cases": 15,
+          "n_scored": 0,
+          "n_unscored": 15,
+          "true_positive": 0,
+          "unscored_reasons": [
+            "no_dependency_predictions"
+          ]
+        },
+        "end_to_end_impact": {
+          "false_negative": 0,
+          "false_positive": 0,
+          "mean_f1": null,
+          "mean_precision": null,
+          "mean_recall": null,
+          "n_cases": 15,
+          "n_scored": 0,
+          "n_unscored": 15,
+          "true_positive": 0,
+          "unscored_reasons": [
+            "empty_gold",
+            "no_impact_predictions"
+          ]
+        },
+        "retrieval": {
+          "false_negative": 20,
+          "false_positive": 338,
+          "mean_f1": 0.09401817467334708,
+          "mean_precision": 0.034632557458644415,
+          "mean_recall": 0.40444444444444444,
+          "n_cases": 15,
+          "n_scored": 15,
+          "n_unscored": 0,
+          "true_positive": 12,
+          "unscored_reasons": []
+        }
+      }
+    },
+    "kernector_rag": {
+      "held_out": {
+        "dependency_accuracy": {
+          "false_negative": 0,
+          "false_positive": 0,
+          "mean_f1": null,
+          "mean_precision": null,
+          "mean_recall": null,
+          "n_cases": 15,
+          "n_scored": 0,
+          "n_unscored": 15,
+          "true_positive": 0,
+          "unscored_reasons": [
+            "no_dependency_predictions"
+          ]
+        },
+        "end_to_end_impact": {
+          "false_negative": 0,
+          "false_positive": 0,
+          "mean_f1": null,
+          "mean_precision": null,
+          "mean_recall": null,
+          "n_cases": 15,
+          "n_scored": 0,
+          "n_unscored": 15,
+          "true_positive": 0,
+          "unscored_reasons": [
+            "empty_gold",
+            "no_impact_predictions"
+          ]
+        },
+        "retrieval": {
+          "false_negative": 11,
+          "false_positive": 334,
+          "mean_f1": 0.119438048723763,
+          "mean_precision": 0.06147342995169082,
+          "mean_recall": 0.711111111111111,
+          "n_cases": 15,
+          "n_scored": 15,
+          "n_unscored": 0,
+          "true_positive": 22,
+          "unscored_reasons": []
+        }
+      },
+      "tuning": {
+        "dependency_accuracy": {
+          "false_negative": 0,
+          "false_positive": 0,
+          "mean_f1": null,
+          "mean_precision": null,
+          "mean_recall": null,
+          "n_cases": 15,
+          "n_scored": 0,
+          "n_unscored": 15,
+          "true_positive": 0,
+          "unscored_reasons": [
+            "no_dependency_predictions"
+          ]
+        },
+        "end_to_end_impact": {
+          "false_negative": 0,
+          "false_positive": 0,
+          "mean_f1": null,
+          "mean_precision": null,
+          "mean_recall": null,
+          "n_cases": 15,
+          "n_scored": 0,
+          "n_unscored": 15,
+          "true_positive": 0,
+          "unscored_reasons": [
+            "empty_gold",
+            "no_impact_predictions"
+          ]
+        },
+        "retrieval": {
+          "false_negative": 13,
+          "false_positive": 335,
+          "mean_f1": 0.09813919413919413,
+          "mean_precision": 0.0538647342995169,
+          "mean_recall": 0.6377777777777778,
+          "n_cases": 15,
+          "n_scored": 15,
+          "n_unscored": 0,
+          "true_positive": 19,
+          "unscored_reasons": []
+        }
+      }
+    },
+    "native_graphify": {
+      "held_out": {
+        "dependency_accuracy": {
+          "false_negative": 0,
+          "false_positive": 0,
+          "mean_f1": null,
+          "mean_precision": null,
+          "mean_recall": null,
+          "n_cases": 15,
+          "n_scored": 0,
+          "n_unscored": 15,
+          "true_positive": 0,
+          "unscored_reasons": [
+            "no_dependency_predictions"
+          ]
+        },
+        "end_to_end_impact": {
+          "false_negative": 0,
+          "false_positive": 0,
+          "mean_f1": null,
+          "mean_precision": null,
+          "mean_recall": null,
+          "n_cases": 15,
+          "n_scored": 0,
+          "n_unscored": 15,
+          "true_positive": 0,
+          "unscored_reasons": [
+            "empty_gold",
+            "no_impact_predictions"
+          ]
+        },
+        "retrieval": {
+          "false_negative": 18,
+          "false_positive": 660,
+          "mean_f1": 0.07124385211421512,
+          "mean_precision": 0.030826850083388667,
+          "mean_recall": 0.5166666666666667,
+          "n_cases": 15,
+          "n_scored": 15,
+          "n_unscored": 0,
+          "true_positive": 15,
+          "unscored_reasons": []
+        }
+      },
+      "tuning": {
+        "dependency_accuracy": {
+          "false_negative": 0,
+          "false_positive": 0,
+          "mean_f1": null,
+          "mean_precision": null,
+          "mean_recall": null,
+          "n_cases": 15,
+          "n_scored": 0,
+          "n_unscored": 15,
+          "true_positive": 0,
+          "unscored_reasons": [
+            "no_dependency_predictions"
+          ]
+        },
+        "end_to_end_impact": {
+          "false_negative": 0,
+          "false_positive": 0,
+          "mean_f1": null,
+          "mean_precision": null,
+          "mean_recall": null,
+          "n_cases": 15,
+          "n_scored": 0,
+          "n_unscored": 15,
+          "true_positive": 0,
+          "unscored_reasons": [
+            "empty_gold",
+            "no_impact_predictions"
+          ]
+        },
+        "retrieval": {
+          "false_negative": 19,
+          "false_positive": 1804,
+          "mean_f1": 0.06693364078295037,
+          "mean_precision": 0.026826369607433752,
+          "mean_recall": 0.43777777777777777,
+          "n_cases": 15,
+          "n_scored": 15,
+          "n_unscored": 0,
+          "true_positive": 13,
+          "unscored_reasons": []
+        }
+      }
+    }
+  },
+  "completed_at": "2026-12-29T13:48:37.981300Z",
+  "contract_classification": {
+    "controlled": {
+      "eval_compat_v2_overlay": {
+        "accuracy": 1.0,
+        "classified": 8,
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "true_negative": 5,
+        "true_positive": 3,
+        "unknown": 0
+      },
+      "kernector_mapping": {
+        "accuracy": 0.8571428571428571,
+        "classified": 7,
+        "f1": 0.8,
+        "false_negative": 1,
+        "false_positive": 0,
+        "precision": 1.0,
+        "recall": 0.6666666666666666,
+        "true_negative": 4,
+        "true_positive": 2,
+        "unknown": 1
+      },
+      "native_oasdiff": {
+        "accuracy": 0.875,
+        "classified": 8,
+        "f1": 0.8,
+        "false_negative": 1,
+        "false_positive": 0,
+        "precision": 1.0,
+        "recall": 0.6666666666666666,
+        "true_negative": 5,
+        "true_positive": 2,
+        "unknown": 0
+      }
+    },
+    "historical_valid": {
+      "eval_compat_v2_overlay": {
+        "accuracy": 1.0,
+        "classified": 1,
+        "f1": null,
+        "false_negative": 0,
+        "false_positive": 0,
+        "precision": null,
+        "recall": null,
+        "true_negative": 1,
+        "true_positive": 0,
+        "unknown": 0
+      },
+      "kernector_mapping": {
+        "accuracy": 1.0,
+        "classified": 1,
+        "f1": null,
+        "false_negative": 0,
+        "false_positive": 0,
+        "precision": null,
+        "recall": null,
+        "true_negative": 1,
+        "true_positive": 0,
+        "unknown": 0
+      },
+      "native_oasdiff": {
+        "accuracy": 1.0,
+        "classified": 1,
+        "f1": null,
+        "false_negative": 0,
+        "false_positive": 0,
+        "precision": null,
+        "recall": null,
+        "true_negative": 1,
+        "true_positive": 0,
+        "unknown": 0
+      }
+    }
+  },
+  "diagnostic_only": true,
+  "end_to_end_impact": {
+    "api": {
+      "downstream_case_count": 15,
+      "note": "API consumer impact remains UNKNOWN. Contract classification is not treated as end-to-end downstream impact.",
+      "reason": "downstream_unknown",
+      "scored": false
+    },
+    "code": {
+      "integrated_graphify": {
+        "held_out": {
+          "false_negative": 0,
+          "false_positive": 0,
+          "mean_f1": null,
+          "mean_precision": null,
+          "mean_recall": null,
+          "n_cases": 15,
+          "n_scored": 0,
+          "n_unscored": 15,
+          "true_positive": 0,
+          "unscored_reasons": [
+            "empty_gold",
+            "no_impact_predictions"
+          ]
+        },
+        "tuning": {
+          "false_negative": 0,
+          "false_positive": 0,
+          "mean_f1": null,
+          "mean_precision": null,
+          "mean_recall": null,
+          "n_cases": 15,
+          "n_scored": 0,
+          "n_unscored": 15,
+          "true_positive": 0,
+          "unscored_reasons": [
+            "empty_gold",
+            "no_impact_predictions"
+          ]
+        }
+      },
+      "kernector_rag": {
+        "held_out": {
+          "false_negative": 0,
+          "false_positive": 0,
+          "mean_f1": null,
+          "mean_precision": null,
+          "mean_recall": null,
+          "n_cases": 15,
+          "n_scored": 0,
+          "n_unscored": 15,
+          "true_positive": 0,
+          "unscored_reasons": [
+            "empty_gold",
+            "no_impact_predictions"
+          ]
+        },
+        "tuning": {
+          "false_negative": 0,
+          "false_positive": 0,
+          "mean_f1": null,
+          "mean_precision": null,
+          "mean_recall": null,
+          "n_cases": 15,
+          "n_scored": 0,
+          "n_unscored": 15,
+          "true_positive": 0,
+          "unscored_reasons": [
+            "empty_gold",
+            "no_impact_predictions"
+          ]
+        }
+      },
+      "native_graphify": {
+        "held_out": {
+          "false_negative": 0,
+          "false_positive": 0,
+          "mean_f1": null,
+          "mean_precision": null,
+          "mean_recall": null,
+          "n_cases": 15,
+          "n_scored": 0,
+          "n_unscored": 15,
+          "true_positive": 0,
+          "unscored_reasons": [
+            "empty_gold",
+            "no_impact_predictions"
+          ]
+        },
+        "tuning": {
+          "false_negative": 0,
+          "false_positive": 0,
+          "mean_f1": null,
+          "mean_precision": null,
+          "mean_recall": null,
+          "n_cases": 15,
+          "n_scored": 0,
+          "n_unscored": 15,
+          "true_positive": 0,
+          "unscored_reasons": [
+            "empty_gold",
+            "no_impact_predictions"
+          ]
+        }
+      }
+    }
+  },
+  "frozen": false,
+  "held_out_used_for_tuning": false,
+  "historical_results_overwritten": false,
+  "identical_inputs": true,
+  "run_id": "t170u",
+  "started_at": "2026-12-29T13:21:52.475984Z",
+  "temporal_label": "prospective"
+}

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>#733 t177u comparative dashboard</title>
+  <style>
+    body { font-family: sans-serif; margin: 24px; color: #111; }
+    nav button { margin-right: 8px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+    th, td { border: 1px solid #ccc; padding: 6px; text-align: left; vertical-align: top; }
+    .card { display: inline-block; border: 1px solid #ccc; padding: 12px; margin: 6px; min-width: 180px; }
+    .note { color: #444; }
+  </style>
+</head>
+<body>
+  <h1>#733 comparative dashboard — t177u</h1>
+  <p class="note">DIAGNOSTIC. Not acceptance-grade. Labels remain draft / unapproved / not dual-reviewed.
+  Official ERPNext six-question benchmark: methodology-inspired replication, not an official reproduction.
+  Archived previous reports: 733-t177u-prearchive-20261229T161951Z.</p>
+  <nav>
+    <button onclick="show('exec')">Executive Summary</button>
+    <button onclick="show('official')">Official Benchmark</button>
+    <button onclick="show('native')">Native Graphify vs Agent</button>
+    <button onclick="show('kernector')">Kernector RAG vs RAG+Graphify</button>
+    <button onclick="show('framework')">Framework Coverage</button>
+    <button onclick="show('cases')">Case Evidence and Traces</button>
+    <button onclick="show('arch')">Architecture Recommendations</button>
+    <button onclick="show('limits')">Limitations</button>
+  </nav>
+  <section id="exec" class="tab active">
+    <h2>Executive Summary</h2>
+    <div class="card">N0 held-out key-fact coverage<br><strong>0.878</strong></div>
+    <div class="card">N1 held-out key-fact coverage<br><strong>0.844</strong></div>
+    <div class="card">N1 Graphify-used cases<br><strong>30/30</strong></div>
+    <div class="card">K0 Hybrid RAG<br><strong>BLOCKED</strong></div>
+    <div class="card">K1 Hybrid RAG + Graphify<br><strong>BLOCKED</strong></div>
+    <div class="card">Official ERPNext reproduction<br><strong>BLOCKED</strong></div>
+    <p>Incremental N1−N0 key-fact coverage (all cases): -0.017</p>
+    <p>Incremental N1−N0 impact F1 (all cases): -0.074</p>
+    <p>Native Graphify recommendation: <strong>DEFER</strong>. Kernector Hybrid RAG: <strong>DEFER</strong>.</p>
+    <p>Requested turn cap was 14. Actual mean turns: N0 14.900, N1 16.767.</p>
+  </section>
+  <section id="official" class="tab">
+    <h2>Official Graphify ERPNext benchmark</h2>
+    <p>Status: <strong>methodology-inspired replication</strong></p>
+    <p>Official reproduction: False</p>
+    <ul>
+      <li>official six questions unpublished in Graphify-Labs/graphify v8 tree</li><li>crosstool harness unpublished</li><li>MOONSHOT_API_KEY unset; Kimi K2.6 judge unavailable</li><li>available coding-agent model is claude-opus-5-6, not Opus 4.8</li><li>no paid API or additional paid services installed</li>
+    </ul>
+    <p>Published claimed scores are marketing/benchmark claims and are not measured Kernector results.</p>
+  </section>
+  <section id="native" class="tab">
+    <h2>Native coding agent vs native Graphify</h2>
+    <table>
+      <tr><th>Config</th><th>Key-fact coverage</th><th>Impact P</th><th>Impact R</th><th>Impact F1</th><th>File-pair dep F1</th><th>Kind-exact dep F1</th><th>Correctness</th><th>Citation grounding</th><th>FP mean</th><th>Tokens</th><th>Latency ms</th><th>Cost USD</th><th>Turns</th></tr>
+      <tr><td>N0 all</td><td>0.826</td><td>0.958</td><td>0.896</td><td>0.910</td><td>0.244</td><td>0.013</td><td>0.800</td><td>0.936</td><td>0.100</td><td>129749.767</td><td>34697.200</td><td>0.459</td><td>14.900</td></tr>
+      <tr><td>N1 all</td><td>0.809</td><td>0.885</td><td>0.833</td><td>0.836</td><td>0.191</td><td>0.017</td><td>0.800</td><td>0.928</td><td>0.133</td><td>168043.333</td><td>57680.200</td><td>0.563</td><td>16.767</td></tr>
+      <tr><td>N0 held-out</td><td>0.878</td><td>0.955</td><td>0.955</td><td>0.955</td><td>0.245</td><td>0.027</td><td>0.933</td><td>0.913</td><td>0.067</td><td>126456.067</td><td>35269.400</td><td>0.448</td><td>14.533</td></tr>
+      <tr><td>N1 held-out</td><td>0.844</td><td>0.818</td><td>0.818</td><td>0.818</td><td>0.228</td><td>0.033</td><td>0.867</td><td>0.904</td><td>0.067</td><td>151629.400</td><td>53607.400</td><td>0.539</td><td>15.200</td></tr>
+    </table>
+    <p>N1 is valid only where tool traces show Graphify CLI use. File retrieval alone is not treated as Graphify value.</p>
+  </section>
+  <section id="kernector" class="tab">
+    <h2>Kernector Hybrid RAG vs RAG + Graphify</h2>
+    <p>K0 and K1 are BLOCKED. Lexical retrieval was not substituted for Hybrid RAG.</p>
+    <pre>{
+  &quot;catalog_documents&quot;: 182,
+  &quot;catalog_source_types&quot;: {
+    &quot;github&quot;: 161,
+    &quot;jira&quot;: 17,
+    &quot;knowledge_document&quot;: 4
+  },
+  &quot;chroma_persist_exists&quot;: true,
+  &quot;embedding_api_key_present&quot;: false,
+  &quot;hybrid_alpha&quot;: 0.5,
+  &quot;hybrid_enabled&quot;: true,
+  &quot;never_substituted_lexical&quot;: true,
+  &quot;reasons&quot;: [
+    &quot;live catalog is GitHub/Jira/knowledge docs, not ShopNova/ERPNext/Frappe snapshots&quot;,
+    &quot;no reconstructable planning-time ticket snapshots for Config A/K0&quot;,
+    &quot;no snapshot-bound hybrid index&quot;,
+    &quot;embedding credentials absent&quot;
+  ],
+  &quot;retrieval_limit&quot;: 5,
+  &quot;snapshot_bound_hybrid_index&quot;: false,
+  &quot;status&quot;: &quot;BLOCKED&quot;,
+  &quot;workspace_ai_credentials&quot;: 0
+}</pre>
+    <p>Native vs integrated Graphify: N1 used the official CLI workflow. G1/G7 remain Kernector evaluation variants from archived t170u/t175u file-retrieval runs and are not mixed into these N0/N1 scores.</p>
+    <pre>{
+  &quot;framework_enrichment&quot;: &quot;poc/graphify_framework_enrichment.py is Kernector evaluation-only.&quot;,
+  &quot;g1&quot;: &quot;Kernector eval variant: sentence queries plus affected plus registration recovery. Registration recovery is Kernector enrichment, not native Graphify.&quot;,
+  &quot;g7&quot;: &quot;Kernector eval variant: G5 plus entity-aware rerank and file budget. File retrieval only; not native graph traversal answers.&quot;,
+  &quot;native_skill&quot;: &quot;Existing graph first; terse def/callers/callees for structural lookups; query/path/explain/affected; iterative source Read.&quot;
+}</pre>
+  </section>
+  <section id="framework" class="tab">
+    <h2>Framework relationship coverage</h2>
+    <table>
+      <tr><th>Graph</th><th>Nodes</th><th>Doctype JSON in snapshot</th><th>Doctype JSON in graph</th><th>Cross-file edges</th><th>JS↔Python edges</th><th>hooks incident edges</th></tr>
+      <tr><td>ShopNova</td><td>173</td><td>12</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+      <tr><td>ERPNext</td><td>38112</td><td>760</td><td>0</td><td>35963</td><td>0</td><td>0</td></tr>
+      <tr><td>Frappe</td><td>62306</td><td>364</td><td>1</td><td>61000</td><td>4</td><td>144</td></tr>
+    </table>
+    <p>DocType JSON decline probe: {&quot;edges&quot;: 0, &quot;error&quot;: null, &quot;nodes&quot;: 0, &quot;sample&quot;: &quot;data/eval/spikes/734/.run/snapshots/shopnova_v1/shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json&quot;, &quot;skipped&quot;: &quot;data json (not a config/manifest)&quot;}</p>
+    <p>Cross-repository relationships are queried as three separate graphs. Native merge-graphs exists; Kernector G1 unions three queries.</p>
+  </section>
+  <section id="cases" class="tab">
+    <h2>Case-level evidence</h2>
+    <table>
+      <tr><th>Case</th><th>Split</th><th>N0 coverage</th><th>N1 coverage</th><th>N0 impact F1</th><th>N1 impact F1</th><th>N0 file-pair F1</th><th>N1 file-pair F1</th><th>N1 Graphify used</th><th>N1 Graphify ops</th><th>N1 tools</th></tr>
+      <tr><td>PROS-001</td><td>tuning</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0.400</td><td>0.400</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Glob, Bash, Read, Read, Read, Read, Read, Grep, Grep, Read, Bash, Bash, Grep, Grep, Bash</td></tr><tr><td>PROS-002</td><td>tuning</td><td>0.500</td><td>0.500</td><td>1.000</td><td>1.000</td><td>0.200</td><td>0.000</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Glob, Read, Read, Read, Read, Read, Grep, Bash, Bash, Grep, Grep, Grep, Read, Grep, Bash, Read, Read, Read, Grep, Grep, Read, Read, Read, Bash, Grep, Read</td></tr><tr><td>PROS-003</td><td>tuning</td><td>0.500</td><td>0.500</td><td>1.000</td><td>1.000</td><td>0.286</td><td>0.333</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Bash, Grep, Read, Grep, Read, Read, Read, Bash, Grep, Grep, Bash, Grep, Grep, Read, Bash, Grep, Grep</td></tr><tr><td>PROS-004</td><td>tuning</td><td>0.600</td><td>0.600</td><td>UNKNOWN</td><td>UNKNOWN</td><td>0.400</td><td>0.167</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Glob, Glob, Read, Read, Read, Read, Read, Bash, Grep, Grep, Grep, Read, Read, Read, Grep, Read, Read, Bash, Read, Read, Read, Grep, Bash, Grep, Grep</td></tr><tr><td>PROS-005</td><td>tuning</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0.333</td><td>0.333</td><td>yes</td><td>query, path, explain, affected, callers, callees</td><td>Bash, Bash, Grep, Grep, Bash, Read, Grep, Read, Read, Glob, Read, Read, Read, Bash, Grep</td></tr><tr><td>PROS-006</td><td>tuning</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0.000</td><td>0.000</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Grep, Bash, Read, Read, Grep, Grep, Bash, Bash, Grep, Grep, Grep, Read, Bash</td></tr><tr><td>PROS-007</td><td>tuning</td><td>1.000</td><td>1.000</td><td>0.667</td><td>0.667</td><td>0.333</td><td>0.286</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Glob, Bash, Read, Read, Read, Read, Grep, Grep, Grep, Bash, Read, Grep, Grep, Read, Bash</td></tr><tr><td>PROS-008</td><td>tuning</td><td>0.500</td><td>0.500</td><td>1.000</td><td>1.000</td><td>0.286</td><td>0.000</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Glob, Bash, Read, Read, Read, Read, Read, Read, Grep, Glob, Grep, Read, Read, Grep, Bash, Bash</td></tr><tr><td>PROS-009</td><td>tuning</td><td>0.500</td><td>0.500</td><td>1.000</td><td>1.000</td><td>0.333</td><td>0.250</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Glob, Read, Read, Read, Read, Read, Read, Bash, Grep, Read, Bash, Grep, Grep, Grep</td></tr><tr><td>PROS-010</td><td>tuning</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0.333</td><td>0.250</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Read, Bash, Grep, Read, Read, Bash, Grep</td></tr><tr><td>PROS-011</td><td>tuning</td><td>1.000</td><td>1.000</td><td>0.667</td><td>0.667</td><td>0.000</td><td>0.000</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Bash, Bash, Read, Read, Read, Read, Bash, Grep, Grep, Grep, Read, Read, Bash, Grep, Grep</td></tr><tr><td>PROS-012</td><td>tuning</td><td>1.000</td><td>1.000</td><td>0.667</td><td>0.400</td><td>0.250</td><td>0.286</td><td>yes</td><td>query, explain, affected</td><td>Bash, Grep, Read, Read, Grep, Bash, Read, Read, Read, Read, Grep, Read</td></tr><tr><td>PROS-013</td><td>tuning</td><td>0.500</td><td>0.500</td><td>0.667</td><td>0.667</td><td>0.286</td><td>0.000</td><td>yes</td><td>query, path, explain, affected, def</td><td>Bash, Grep, Bash, Bash, Bash, Bash, Bash, Read, Read, Grep</td></tr><tr><td>PROS-014</td><td>tuning</td><td>0.500</td><td>0.500</td><td>0.667</td><td>0.667</td><td>0.200</td><td>0.000</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Bash, Grep, Glob, Read, Read, Grep, Bash, Grep, Grep, Bash, Grep, Read, Read, Grep, Grep, Grep, Bash, Read, Grep, Read, Read, Grep, Grep</td></tr><tr><td>PROS-015</td><td>tuning</td><td>1.000</td><td>1.000</td><td>UNKNOWN</td><td>UNKNOWN</td><td>0.000</td><td>0.000</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Glob, Read, Read, Read, Bash, Grep, Grep, Grep, Bash, Read, Grep, Read, Read, Read</td></tr><tr><td>PROS-016</td><td>held_out</td><td>0.333</td><td>0.333</td><td>1.000</td><td>0.000</td><td>0.286</td><td>0.286</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Glob, Bash, Read, Read, Read, Read, Read, Grep, Read, Read, Bash, Bash, Read, Read, Grep, Read, Read, Grep, Read, Grep, Grep, Bash</td></tr><tr><td>PROS-017</td><td>held_out</td><td>1.000</td><td>1.000</td><td>UNKNOWN</td><td>UNKNOWN</td><td>0.250</td><td>0.286</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Glob, Bash, Read, Read, Read, Read, Read, Read, Grep, Read, Read, Read</td></tr><tr><td>PROS-018</td><td>held_out</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0.250</td><td>0.286</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Read, Bash, Grep, Read, Read, Read, Read, Bash, Grep, Grep</td></tr><tr><td>PROS-019</td><td>held_out</td><td>0.500</td><td>0.500</td><td>1.000</td><td>1.000</td><td>0.286</td><td>0.286</td><td>yes</td><td>query, path, explain, affected, def, callers</td><td>Bash, Grep, Grep, Bash, Read, Read, Read, Read, Grep, Grep, Grep, Bash, Read, Read, Grep</td></tr><tr><td>PROS-020</td><td>held_out</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0.286</td><td>0.286</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Bash, Read, Read, Read, Grep, Grep, Glob</td></tr><tr><td>PROS-021</td><td>held_out</td><td>1.000</td><td>0.500</td><td>0.500</td><td>0.000</td><td>0.333</td><td>0.000</td><td>yes</td><td>query, path, explain, affected, def</td><td>Bash, Grep, Bash, Read, Read, Bash, Grep, Grep, Bash, Bash, Grep</td></tr><tr><td>PROS-022</td><td>held_out</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0.000</td><td>0.000</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Bash, Read, Read, Read, Read, Grep, Bash, Grep, Read, Read, Read</td></tr><tr><td>PROS-023</td><td>held_out</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0.000</td><td>0.000</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Read, Read, Read, Grep, Glob, Bash, Grep, Read, Read, Bash, Grep, Grep</td></tr><tr><td>PROS-024</td><td>held_out</td><td>0.667</td><td>0.667</td><td>UNKNOWN</td><td>UNKNOWN</td><td>0.364</td><td>0.364</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Bash, Grep, Grep, Read, Read, Bash, Grep, Grep, Grep, Read, Read, Read, Grep, Read, Bash, Read, Grep</td></tr><tr><td>PROS-025</td><td>held_out</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0.222</td><td>0.167</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Bash, Read, Grep, Grep, Read, Bash, Read, Read, Read, Grep, Read, Read, Read</td></tr><tr><td>PROS-026</td><td>held_out</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0.286</td><td>0.333</td><td>yes</td><td>query, path, explain, affected</td><td>Bash, Grep, Read, Read, Read, Grep, Bash, Bash, Read, Read, Glob, Grep, Grep, Read</td></tr><tr><td>PROS-027</td><td>held_out</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0.400</td><td>0.500</td><td>yes</td><td>query, explain, affected</td><td>Bash, Grep, Glob, Read, Read, Grep, Bash</td></tr><tr><td>PROS-028</td><td>held_out</td><td>1.000</td><td>1.000</td><td>UNKNOWN</td><td>UNKNOWN</td><td>0.250</td><td>0.222</td><td>yes</td><td>query, path, explain, affected, def, callers, callees</td><td>Bash, Grep, Bash, Read, Read, Read, Read, Read, Read, Grep, Glob, Bash, Grep, Read, Read, Grep, Grep</td></tr><tr><td>PROS-029</td><td>held_out</td><td>0.667</td><td>0.667</td><td>1.000</td><td>1.000</td><td>0.182</td><td>0.154</td><td>yes</td><td>query, path, explain, affected, def, callers</td><td>Bash, Grep, Grep, Bash, Read, Read, Read, Read, Read, Grep, Read, Grep, Bash, Grep, Grep, Read, Read, Grep, Bash, Grep</td></tr><tr><td>PROS-030</td><td>held_out</td><td>1.000</td><td>1.000</td><td>UNKNOWN</td><td>UNKNOWN</td><td>0.286</td><td>0.250</td><td>yes</td><td>query, path, explain, affected, def, callers</td><td>Bash, Grep, Bash, Bash, Read, Read, Read, Read, Read, Grep</td></tr>
+    </table>
+    <p>Full traces: runs/exploratory/t177u/n0_sessions.json, n1_sessions.json, native_cli_traces.json.</p>
+  </section>
+  <section id="arch" class="tab">
+    <h2>Architecture recommendations</h2>
+    <ul>
+      <li>Native Graphify in the coding-agent loop: <strong>DEFER</strong></li>
+      <li>Kernector Hybrid RAG (K0): <strong>DEFER</strong> — blocked</li>
+      <li>Kernector Hybrid RAG + integrated Graphify (K1): <strong>DEFER</strong> — blocked</li>
+      <li>Framework DocType JSON / hooks / JS-to-Python: <strong>IMPROVE</strong> only as evaluation enrichment; native Graphify declines data JSON by design</li>
+      <li>Production Graphify implementation: <strong>REJECT</strong> for this ticket</li>
+      <li>Official ERPNext claimed 82.0% vs 70.8%: not used as a Kernector decision input</li>
+    </ul>
+    <p>Preserved oasdiff findings (not rerun): native accuracy 0.875, F1 0.800.</p>
+  </section>
+  <section id="limits" class="tab">
+    <h2>Limitations</h2>
+    <ul>
+      <li>Diagnostic only; acceptance_grade false; Ground Truth remains draft.</li>
+      <li>Official six ERPNext questions and Kimi judge were unavailable.</li>
+      <li>Answer correctness is GT-aligned required-impact recovery, not a dual-reviewed human grade.</li>
+      <li>Key-fact coverage is diagnostic path mention against draft GT, not official Kimi partial-credit grading.</li>
+      <li>Kind-exact dependency F1 requires the draft GT relationship labels; file-pair F1 is the relationship metric that ignores invented kind strings.</li>
+      <li>Empty required-impact gold stays unscored for impact P/R/F1.</li>
+      <li>Token totals include cache read and cache creation tokens.</li>
+      <li>The requested 14-turn cap was not enforced by the Claude CLI; actual turns are reported.</li>
+      <li>K0/K1 blocked; no lexical substitute.</li>
+      <li>Held-out cases were scored after the run and were not used for tuning.</li>
+      <li>Historical t170u/t175u retrieval scores are archived separately and not mixed into N0/N1.</li>
+      <li>Installed Graphify is 0.9.130 from PyPI graphifyy; skill is packaged but not installed into Cursor.</li>
+      <li>Native Graphify declines DocType/data JSON; ShopNova hooks remain isolated; JS-to-Python edges are absent on ShopNova.</li>
+    </ul>
+  </section>
+  <script>
+    function show(id) {
+      document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+  </script>
+</body>
+</html>

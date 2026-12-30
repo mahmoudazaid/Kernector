@@ -1,0 +1,148 @@
+{
+  "approval_status": "draft",
+  "cases": [
+    {
+      "api_case_id": "openai-45a7d3cc-5b2ca280",
+      "api_group": "historical_pairs",
+      "case_id": "down-openai-45a7d3cc-5b2ca280",
+      "dataset_refs": [
+        "datasets/openapi/v1",
+        "datasets/shopnova/v1"
+      ]
+    },
+    {
+      "api_case_id": "openai-a27cad2f-d9c3021a",
+      "api_group": "historical_pairs",
+      "case_id": "down-openai-a27cad2f-d9c3021a",
+      "dataset_refs": [
+        "datasets/openapi/v1",
+        "datasets/shopnova/v1"
+      ]
+    },
+    {
+      "api_case_id": "openai-0873050c-f66aba4f",
+      "api_group": "historical_pairs",
+      "case_id": "down-openai-0873050c-f66aba4f",
+      "dataset_refs": [
+        "datasets/openapi/v1",
+        "datasets/shopnova/v1"
+      ]
+    },
+    {
+      "api_case_id": "openai-d79e72eb-84a02f9a",
+      "api_group": "historical_pairs",
+      "case_id": "down-openai-d79e72eb-84a02f9a",
+      "dataset_refs": [
+        "datasets/openapi/v1",
+        "datasets/shopnova/v1"
+      ]
+    },
+    {
+      "api_case_id": "openai-84a02f9a-bcebb19e",
+      "api_group": "historical_pairs",
+      "case_id": "down-openai-84a02f9a-bcebb19e",
+      "dataset_refs": [
+        "datasets/openapi/v1",
+        "datasets/shopnova/v1"
+      ]
+    },
+    {
+      "api_case_id": "openai-8fc7f83b-45a7d3cc",
+      "api_group": "historical_pairs",
+      "case_id": "down-openai-8fc7f83b-45a7d3cc",
+      "dataset_refs": [
+        "datasets/openapi/v2",
+        "datasets/shopnova/v1"
+      ]
+    },
+    {
+      "api_case_id": "openai-a9b863bd-8fc7f83b",
+      "api_group": "historical_pairs",
+      "case_id": "down-openai-a9b863bd-8fc7f83b",
+      "dataset_refs": [
+        "datasets/openapi/v2",
+        "datasets/shopnova/v1"
+      ]
+    },
+    {
+      "api_case_id": "ctrl-openai-8fc7-remove-models",
+      "api_group": "controlled_pairs",
+      "case_id": "down-ctrl-openai-8fc7-remove-models",
+      "dataset_refs": [
+        "datasets/openapi/v2",
+        "datasets/shopnova/v1"
+      ]
+    },
+    {
+      "api_case_id": "ctrl-openai-8fc7-required-models-query",
+      "api_group": "controlled_pairs",
+      "case_id": "down-ctrl-openai-8fc7-required-models-query",
+      "dataset_refs": [
+        "datasets/openapi/v2",
+        "datasets/shopnova/v1"
+      ]
+    },
+    {
+      "api_case_id": "ctrl-openai-8fc7-remove-completion-model-required",
+      "api_group": "controlled_pairs",
+      "case_id": "down-ctrl-openai-8fc7-remove-completion-model-required",
+      "dataset_refs": [
+        "datasets/openapi/v2",
+        "datasets/shopnova/v1"
+      ]
+    },
+    {
+      "api_case_id": "ctrl-openai-8fc7-remove-engines",
+      "api_group": "controlled_pairs",
+      "case_id": "down-ctrl-openai-8fc7-remove-engines",
+      "dataset_refs": [
+        "datasets/openapi/v2",
+        "datasets/shopnova/v1"
+      ]
+    },
+    {
+      "api_case_id": "ctrl-openai-8fc7-optional-models-query",
+      "api_group": "controlled_pairs",
+      "case_id": "down-ctrl-openai-8fc7-optional-models-query",
+      "dataset_refs": [
+        "datasets/openapi/v2",
+        "datasets/shopnova/v1"
+      ]
+    },
+    {
+      "api_case_id": "ctrl-openai-8fc7-description-only",
+      "api_group": "controlled_pairs",
+      "case_id": "down-ctrl-openai-8fc7-description-only",
+      "dataset_refs": [
+        "datasets/openapi/v2",
+        "datasets/shopnova/v1"
+      ]
+    },
+    {
+      "api_case_id": "ctrl-openai-8fc7-optional-list-models-property",
+      "api_group": "controlled_pairs",
+      "case_id": "down-ctrl-openai-8fc7-optional-list-models-property",
+      "dataset_refs": [
+        "datasets/openapi/v2",
+        "datasets/shopnova/v1"
+      ]
+    },
+    {
+      "api_case_id": "ctrl-openai-8fc7-add-path",
+      "api_group": "controlled_pairs",
+      "case_id": "down-ctrl-openai-8fc7-add-path",
+      "dataset_refs": [
+        "datasets/openapi/v2",
+        "datasets/shopnova/v1"
+      ]
+    }
+  ],
+  "dataset_id": "kernector.datasets.openapi.v2",
+  "dataset_version": "v2",
+  "dual_reviewed": false,
+  "frozen": false,
+  "linked_api_benchmark": "benchmarks/api_contract/v2/",
+  "note": "Downstream impact is UNKNOWN when consumer evidence is absent. UNKNOWN is not NOT_APPLICABLE and is not a true negative.",
+  "schema_version": "kernector.benchmarks.api_downstream_impact.v2",
+  "source_branch": "feat/733-comparative-benchmark"
+}

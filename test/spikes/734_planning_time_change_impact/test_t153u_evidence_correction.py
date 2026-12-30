@@ -413,7 +413,8 @@ def test_acceptance_gates_remain_enforced() -> None:
     downstream = load_json(
         EVAL_ROOT / "benchmarks" / "api_downstream_impact" / "ground_truth.json"
     )
-    assert all(item["downstream_impact"] == "NOT_APPLICABLE" for item in downstream["cases"])
+    assert all(item["downstream_impact"] == "UNKNOWN" for item in downstream["cases"])
+    assert all(item["claimed_downstream_impact"] is False for item in downstream["cases"])
     code_deps = load_json(EVAL_ROOT / "benchmarks" / "code_dependencies" / "ground_truth.json")
     assert code_deps["frozen"] is False
     assert code_deps["dual_reviewed"] is False

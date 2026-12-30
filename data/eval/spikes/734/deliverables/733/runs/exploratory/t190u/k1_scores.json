@@ -1,0 +1,649 @@
+{
+  "cases": [
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-001",
+      "citation_count": 9,
+      "citation_grounded": 7,
+      "citation_grounding": 0.7777777777777778,
+      "config_id": "K1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 2,
+        "false_positive": 4,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/hooks.py->doctype_list_js->shopnova/public/js/sre_list.js",
+        "shopnova/public/js/sre_list.js->js_to_python_api->shopnova/api.py"
+      ],
+      "elapsed_ms": 4848,
+      "error": null,
+      "false_positives": [
+        "shopnova/scripts/seed_phase2.py",
+        "docs/feature_mapping.md"
+      ],
+      "file_pair_dependencies": {
+        "f1": 0.3333333333333333,
+        "false_negative": 1,
+        "false_positive": 3,
+        "possible_matched": [],
+        "precision": 0.25,
+        "reason": "ok",
+        "recall": 0.5,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/hooks.py->shopnova/public/js/sre_list.js",
+        "shopnova/public/js/sre_list.js->shopnova/api.py"
+      ],
+      "graphify_commands": [
+        "graphify query <question> --graph <shopnova_snapshot_graph>"
+      ],
+      "graphify_ops": [
+        "query"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 0.6666666666666666,
+        "false_negative": 0,
+        "false_positive": 2,
+        "possible_matched": [],
+        "precision": 0.5,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 2,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 0.6666666666666666,
+      "key_facts": [
+        "shopnova/api.py",
+        "shopnova/public/js/sre_list.js",
+        "shopnova/hooks.py"
+      ],
+      "key_facts_covered": [
+        "shopnova/api.py",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "num_turns": 1,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/public/js/sre_list.js->calls->shopnova/api.py",
+        "shopnova/api.py->queries->Stock Reservation Entry",
+        "shopnova/scripts/seed_phase2.py->seeds->Stock Reservation Entry",
+        "docs/feature_mapping.md->documents->Stock Reservation Entry"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/public/js/sre_list.js->shopnova/api.py",
+        "shopnova/api.py->Stock Reservation Entry",
+        "shopnova/scripts/seed_phase2.py->Stock Reservation Entry",
+        "docs/feature_mapping.md->Stock Reservation Entry"
+      ],
+      "predicted_impact": [
+        "shopnova/public/js/sre_list.js",
+        "shopnova/api.py",
+        "shopnova/scripts/seed_phase2.py",
+        "docs/feature_mapping.md"
+      ],
+      "required_impact": [
+        "shopnova/api.py",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "split": "tuning",
+      "tool_names": [
+        "hybrid_rag",
+        "read_retrieved_source",
+        "graphify_query"
+      ],
+      "total_cost_usd": null,
+      "usage": {
+        "completion_tokens": 965,
+        "cost": null,
+        "input_tokens": 11950,
+        "output_tokens": 965,
+        "prompt_tokens": 11950,
+        "total_tokens": 12915
+      }
+    },
+    {
+      "answer_correctness": 0.0,
+      "case_id": "PROS-004",
+      "citation_count": 7,
+      "citation_grounded": 5,
+      "citation_grounding": 0.7142857142857143,
+      "config_id": "K1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 3,
+        "false_positive": 2,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "frappe/public/js/frappe/list/list_view.js->title_field_list_column->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+        "frappe/model/meta.py->title_field_list_fields->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+        "shopnova/hooks.py->list_overlay_registration->shopnova/public/js/sre_list.js"
+      ],
+      "elapsed_ms": 6105,
+      "error": null,
+      "false_positives": [
+        "shopnova/public/js/sre_list.js"
+      ],
+      "file_pair_dependencies": {
+        "f1": 0.0,
+        "false_negative": 3,
+        "false_positive": 2,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "frappe/public/js/frappe/list/list_view.js->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+        "frappe/model/meta.py->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+        "shopnova/hooks.py->shopnova/public/js/sre_list.js"
+      ],
+      "graphify_commands": [
+        "graphify query <question> --graph <shopnova_snapshot_graph>"
+      ],
+      "graphify_ops": [
+        "query"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": null,
+        "false_negative": 0,
+        "false_positive": 0,
+        "precision": null,
+        "reason": "empty_gold",
+        "recall": null,
+        "scored": false,
+        "true_positive": 0
+      },
+      "key_fact_coverage": 0.2,
+      "key_facts": [
+        "frappe/public/js/frappe/list/list_view.js",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+        "frappe/model/meta.py",
+        "shopnova/hooks.py",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "key_facts_covered": [
+        "shopnova/public/js/sre_list.js"
+      ],
+      "num_turns": 1,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/public/js/sre_list.js->calls->shopnova/api.py",
+        "shopnova/public/js/sre_list.js->extends_listview->Stock Reservation Entry"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/public/js/sre_list.js->shopnova/api.py",
+        "shopnova/public/js/sre_list.js->Stock Reservation Entry"
+      ],
+      "predicted_impact": [
+        "shopnova/public/js/sre_list.js"
+      ],
+      "required_impact": [],
+      "split": "tuning",
+      "tool_names": [
+        "hybrid_rag",
+        "read_retrieved_source",
+        "graphify_query"
+      ],
+      "total_cost_usd": null,
+      "usage": {
+        "completion_tokens": 1173,
+        "cost": null,
+        "input_tokens": 8963,
+        "output_tokens": 1173,
+        "prompt_tokens": 8963,
+        "total_tokens": 10136
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-008",
+      "citation_count": 19,
+      "citation_grounded": 19,
+      "citation_grounding": 1.0,
+      "config_id": "K1",
+      "dependencies": {
+        "f1": 0.5,
+        "false_negative": 0,
+        "false_positive": 2,
+        "possible_matched": [],
+        "precision": 0.3333333333333333,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->child_table->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "elapsed_ms": 10852,
+      "error": null,
+      "false_positives": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+        "shopnova/scripts/seed_phase2.py",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "file_pair_dependencies": {
+        "f1": 0.5,
+        "false_negative": 0,
+        "false_positive": 2,
+        "possible_matched": [],
+        "precision": 0.3333333333333333,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "graphify_commands": [
+        "graphify query <question> --graph <shopnova_snapshot_graph>"
+      ],
+      "graphify_ops": [
+        "query"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 0.4,
+        "false_negative": 0,
+        "false_positive": 3,
+        "possible_matched": [],
+        "precision": 0.25,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "key_facts_covered": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "num_turns": 1,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->child_table->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+        "shopnova/scripts/seed_phase2.py->creates->shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/scripts/seed_phase3.py->creates->shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+        "shopnova/scripts/seed_phase2.py->shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/scripts/seed_phase3.py->shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py"
+      ],
+      "predicted_impact": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+        "shopnova/scripts/seed_phase2.py",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "required_impact": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py"
+      ],
+      "split": "tuning",
+      "tool_names": [
+        "hybrid_rag",
+        "read_retrieved_source",
+        "graphify_query"
+      ],
+      "total_cost_usd": null,
+      "usage": {
+        "completion_tokens": 1680,
+        "cost": null,
+        "input_tokens": 8772,
+        "output_tokens": 1680,
+        "prompt_tokens": 8772,
+        "total_tokens": 10452
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-009",
+      "citation_count": 5,
+      "citation_grounded": 5,
+      "citation_grounding": 1.0,
+      "config_id": "K1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 2,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/public/js/ops_dashboard.js->form_field_binding->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json"
+      ],
+      "elapsed_ms": 4564,
+      "error": null,
+      "false_positives": [
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json"
+      ],
+      "file_pair_dependencies": {
+        "f1": 0.6666666666666666,
+        "false_negative": 0,
+        "false_positive": 1,
+        "possible_matched": [],
+        "precision": 0.5,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/public/js/ops_dashboard.js->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json"
+      ],
+      "graphify_commands": [
+        "graphify query <question> --graph <shopnova_snapshot_graph>"
+      ],
+      "graphify_ops": [
+        "query"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 0.6666666666666666,
+        "false_negative": 0,
+        "false_positive": 1,
+        "possible_matched": [
+          "shopnova/scripts/seed_phase3.py"
+        ],
+        "precision": 0.5,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json"
+      ],
+      "key_facts_covered": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json"
+      ],
+      "num_turns": 1,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/public/js/ops_dashboard.js->form_script_reads_doctype_fields->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+        "shopnova/scripts/seed_phase3.py->seeds_doctype_records->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/public/js/ops_dashboard.js->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+        "shopnova/scripts/seed_phase3.py->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json"
+      ],
+      "predicted_impact": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "required_impact": [
+        "shopnova/public/js/ops_dashboard.js"
+      ],
+      "split": "tuning",
+      "tool_names": [
+        "hybrid_rag",
+        "read_retrieved_source",
+        "graphify_query"
+      ],
+      "total_cost_usd": null,
+      "usage": {
+        "completion_tokens": 821,
+        "cost": null,
+        "input_tokens": 12201,
+        "output_tokens": 821,
+        "prompt_tokens": 12201,
+        "total_tokens": 13022
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-012",
+      "citation_count": 6,
+      "citation_grounded": 4,
+      "citation_grounding": 0.6666666666666666,
+      "config_id": "K1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 4,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/hooks.py->doctype_js->shopnova/public/js/ops_dashboard.js"
+      ],
+      "elapsed_ms": 3781,
+      "error": null,
+      "false_positives": [
+        "shopnova/scripts/seed_phase3.py",
+        "scenarios/phase3.json"
+      ],
+      "file_pair_dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 3,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/hooks.py->shopnova/public/js/ops_dashboard.js"
+      ],
+      "graphify_commands": [
+        "graphify query <question> --graph <shopnova_snapshot_graph>"
+      ],
+      "graphify_ops": [
+        "query"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 0.5,
+        "false_negative": 0,
+        "false_positive": 2,
+        "possible_matched": [],
+        "precision": 0.3333333333333333,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 0.5,
+      "key_facts": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/hooks.py"
+      ],
+      "key_facts_covered": [
+        "shopnova/public/js/ops_dashboard.js"
+      ],
+      "num_turns": 1,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/public/js/ops_dashboard.js->contains->shopnova/public/js/ops_dashboard.js",
+        "shopnova/public/js/ops_dashboard.js->calls->shopnova/public/js/ops_dashboard.js",
+        "shopnova/public/js/ops_dashboard.js->calls->shopnova/public/js/ops_dashboard.js",
+        "shopnova/public/js/ops_dashboard.js->calls->shopnova/public/js/ops_dashboard.js",
+        "shopnova/public/js/ops_dashboard.js->calls->shopnova/public/js/ops_dashboard.js",
+        "shopnova/scripts/seed_phase3.py->seeds_route->scenarios/phase3.json",
+        "playwright/recapture_banners.py->renders_banner->shopnova/public/js/ops_dashboard.js"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/public/js/ops_dashboard.js->shopnova/public/js/ops_dashboard.js",
+        "shopnova/scripts/seed_phase3.py->scenarios/phase3.json",
+        "playwright/recapture_banners.py->shopnova/public/js/ops_dashboard.js"
+      ],
+      "predicted_impact": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/scripts/seed_phase3.py",
+        "scenarios/phase3.json"
+      ],
+      "required_impact": [
+        "shopnova/public/js/ops_dashboard.js"
+      ],
+      "split": "tuning",
+      "tool_names": [
+        "hybrid_rag",
+        "read_retrieved_source",
+        "graphify_query"
+      ],
+      "total_cost_usd": null,
+      "usage": {
+        "completion_tokens": 1041,
+        "cost": null,
+        "input_tokens": 10203,
+        "output_tokens": 1041,
+        "prompt_tokens": 10203,
+        "total_tokens": 11244
+      }
+    }
+  ],
+  "config_id": "K1",
+  "summary": {
+    "all": {
+      "graphify_used_cases": 5,
+      "mean_answer_correctness": 0.8,
+      "mean_citation_grounding": 0.8317460317460318,
+      "mean_cost_usd": null,
+      "mean_dependency_f1": 0.1,
+      "mean_false_positives": 1.8,
+      "mean_file_pair_f1": 0.3,
+      "mean_file_pair_precision": 0.21666666666666665,
+      "mean_file_pair_recall": 0.5,
+      "mean_impact_f1": 0.5583333333333333,
+      "mean_impact_precision": 0.3958333333333333,
+      "mean_impact_recall": 1.0,
+      "mean_key_fact_coverage": 0.6733333333333333,
+      "mean_latency_ms": 6030.0,
+      "mean_tokens": 11553.8,
+      "mean_turns": 1.0,
+      "n_cases": 5
+    },
+    "held_out": {
+      "graphify_used_cases": 0,
+      "mean_answer_correctness": null,
+      "mean_citation_grounding": null,
+      "mean_cost_usd": null,
+      "mean_dependency_f1": null,
+      "mean_false_positives": null,
+      "mean_file_pair_f1": null,
+      "mean_file_pair_precision": null,
+      "mean_file_pair_recall": null,
+      "mean_impact_f1": null,
+      "mean_impact_precision": null,
+      "mean_impact_recall": null,
+      "mean_key_fact_coverage": null,
+      "mean_latency_ms": null,
+      "mean_tokens": null,
+      "mean_turns": null,
+      "n_cases": 0
+    },
+    "tuning": {
+      "graphify_used_cases": 5,
+      "mean_answer_correctness": 0.8,
+      "mean_citation_grounding": 0.8317460317460318,
+      "mean_cost_usd": null,
+      "mean_dependency_f1": 0.1,
+      "mean_false_positives": 1.8,
+      "mean_file_pair_f1": 0.3,
+      "mean_file_pair_precision": 0.21666666666666665,
+      "mean_file_pair_recall": 0.5,
+      "mean_impact_f1": 0.5583333333333333,
+      "mean_impact_precision": 0.3958333333333333,
+      "mean_impact_recall": 1.0,
+      "mean_key_fact_coverage": 0.6733333333333333,
+      "mean_latency_ms": 6030.0,
+      "mean_tokens": 11553.8,
+      "mean_turns": 1.0,
+      "n_cases": 5
+    }
+  }
+}

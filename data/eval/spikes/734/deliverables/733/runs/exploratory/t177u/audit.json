@@ -1,0 +1,276 @@
+{
+  "acceptance_grade": false,
+  "approval_status": "draft",
+  "cli_commands_documented": [
+    "query",
+    "path",
+    "explain",
+    "affected",
+    "def",
+    "callers",
+    "callees",
+    "extract",
+    "install",
+    "merge-graphs"
+  ],
+  "cli_present": true,
+  "erpnext": {
+    "cross_file_edges": 35963,
+    "doctype_json_files_in_graph": 0,
+    "edges": 107418,
+    "graph": "data/eval/spikes/734/.run/graphify/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json",
+    "hooks_incident_edges": 0,
+    "js_python_edges": 0,
+    "json_source_files_in_graph": 6,
+    "json_source_files_sample": [
+      "banking/package.json",
+      "banking/tsconfig.app.json",
+      "banking/tsconfig.json",
+      "banking/tsconfig.node.json",
+      "islands/package.json",
+      "package.json"
+    ],
+    "nodes": 38112,
+    "nodes_missing_source_file": 1271,
+    "snapshot_doctype_json_files": 760,
+    "snapshot_json_files": 5759
+  },
+  "extract_json_doctype_probe": {
+    "edges": 0,
+    "error": null,
+    "nodes": 0,
+    "sample": "data/eval/spikes/734/.run/snapshots/shopnova_v1/shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+    "skipped": "data json (not a config/manifest)"
+  },
+  "frappe": {
+    "cross_file_edges": 61000,
+    "doctype_json_files_in_graph": 1,
+    "edges": 169651,
+    "graph": "data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/graphify-out/graph.json",
+    "hooks_incident_edges": 144,
+    "js_python_edges": 4,
+    "json_source_files_in_graph": 15,
+    "json_source_files_sample": [
+      "cypress/tsconfig.json",
+      "flow/harness/ui/app/package.json",
+      "flow/harness/ui/core/package.json",
+      "flow/harness/ui/package.json",
+      "flow/package.json",
+      "frappe/core/doctype/package/package.json",
+      "frappe/public/studio/.vite/manifest.json",
+      "island-toolchain/package.json",
+      "jsconfig.json",
+      "package.json",
+      "studio/frontend/cypress/tsconfig.json",
+      "studio/frontend/package.json"
+    ],
+    "nodes": 62306,
+    "nodes_missing_source_file": 1324,
+    "snapshot_doctype_json_files": 364,
+    "snapshot_json_files": 3412
+  },
+  "g1_g7_vs_native": {
+    "framework_enrichment": "poc/graphify_framework_enrichment.py is Kernector evaluation-only.",
+    "g1": "Kernector eval variant: sentence queries plus affected plus registration recovery. Registration recovery is Kernector enrichment, not native Graphify.",
+    "g7": "Kernector eval variant: G5 plus entity-aware rerank and file budget. File retrieval only; not native graph traversal answers.",
+    "native_skill": "Existing graph first; terse def/callers/callees for structural lookups; query/path/explain/affected; iterative source Read."
+  },
+  "generated_at": "2026-12-29T15:19:14.876290+00:00",
+  "graphs_reused": true,
+  "hybrid_rag": {
+    "catalog_documents": 182,
+    "catalog_source_types": {
+      "github": 161,
+      "jira": 17,
+      "knowledge_document": 4
+    },
+    "chroma_persist_exists": true,
+    "embedding_api_key_present": false,
+    "hybrid_alpha": 0.5,
+    "hybrid_enabled": true,
+    "never_substituted_lexical": true,
+    "reasons": [
+      "live catalog is GitHub/Jira/knowledge docs, not ShopNova/ERPNext/Frappe snapshots",
+      "no reconstructable planning-time ticket snapshots for Config A/K0",
+      "no snapshot-bound hybrid index",
+      "embedding credentials absent"
+    ],
+    "retrieval_limit": 5,
+    "snapshot_bound_hybrid_index": false,
+    "status": "BLOCKED",
+    "workspace_ai_credentials": 0
+  },
+  "installed_version_stdout": "graphify 0.9.130",
+  "mcp_binary_present": true,
+  "mcp_help_ok": true,
+  "native_cli_probes": {
+    "affected_sre_list": {
+      "args": [
+        "affected",
+        "sre_list.js",
+        "--graph",
+        "./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json"
+      ],
+      "elapsed_ms": 337.7,
+      "exit_code": 0,
+      "mentioned_files": [],
+      "stderr_preview": "",
+      "stdout_preview": "Affected nodes for sre_list.js\nRelations: calls, indirect_call, references, imports, imports_from, dynamic_import, re_exports, inherits, extends, implements, uses, mixes_in, embeds, defines, requires\nDepth: 2\nNo affected nodes found.\n"
+    },
+    "callers_reservation_counters": {
+      "args": [
+        "callers",
+        "reservation_counters",
+        "--graph",
+        "./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json"
+      ],
+      "elapsed_ms": 122.4,
+      "exit_code": 0,
+      "mentioned_files": [],
+      "stderr_preview": "",
+      "stdout_preview": "rg agrees\n"
+    },
+    "def_reservation_counters": {
+      "args": [
+        "def",
+        "reservation_counters",
+        "--graph",
+        "./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json"
+      ],
+      "elapsed_ms": 147.7,
+      "exit_code": 0,
+      "mentioned_files": [
+        "shopnova/api.py"
+      ],
+      "stderr_preview": "",
+      "stdout_preview": "shopnova/api.py:9  def reservation_counters():\n"
+    },
+    "explain_hooks": {
+      "args": [
+        "explain",
+        "shopnova_hooks",
+        "--graph",
+        "./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json"
+      ],
+      "elapsed_ms": 294.9,
+      "exit_code": 0,
+      "mentioned_files": [
+        "shopnova/hooks.py"
+      ],
+      "stderr_preview": "",
+      "stdout_preview": "Node: hooks.py\n  ID:        shopnova_hooks\n  Source:    shopnova/hooks.py L1\n  Type:      code\n  Community: 16\n  Degree:    0\n"
+    },
+    "path_js_to_python": {
+      "args": [
+        "path",
+        "inject_counter_bar",
+        "reservation_counters",
+        "--graph",
+        "./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json"
+      ],
+      "elapsed_ms": 351.5,
+      "exit_code": 0,
+      "mentioned_files": [],
+      "stderr_preview": "",
+      "stdout_preview": "No directed path found between 'inject_counter_bar' and 'reservation_counters'. Re-run with --undirected to search ignoring edge direction.\n"
+    },
+    "query_doctype_json": {
+      "args": [
+        "query",
+        "sn_ops_dashboard.json",
+        "--graph",
+        "./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json"
+      ],
+      "elapsed_ms": 369.6,
+      "exit_code": 0,
+      "mentioned_files": [
+        "playwright/capture_phase2.py",
+        "playwright/capture_phase3.py",
+        "playwright/recapture_banners.py",
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/scripts/seed_phase3.py",
+        "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.py",
+        "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+        "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.py",
+        "shopnova/shopnova/doctype/sn_ops_dashboard/__init__.py",
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py",
+        "shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.py",
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+        "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py",
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+      ],
+      "stderr_preview": "",
+      "stdout_preview": "Graph: data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json (173 nodes) | Traversal: BFS depth=2 | Start: ['SNOpsDashboard', 'sn_ops_dashboard.py', 'sn_ops_dashboard/__init__.py', 'json', 'ops_dashboard.js', 'SNStockTransferConfig'] | 72 nodes found\n\n[!] TRUNCATED: showing 70 of 72 nodes (~2000-token budget). The answer may be among the 2 cut nodes \u2014 raise the token budget to 2045 to get all 72 (CLI: --budget 2045, MCP: token_budget=2045). To narrow the result, lower the traversal depth or get_node for a specific symbol.\n\nNODE sn_ops_dashboard/__init__.py [src=shopnova/shopnova/doctype/sn_ops_dashboard/__init__.py loc=None community=22]\nNODE sn_ops_dashboard.py [src=shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py loc=L1 community=0]\nNODE SNOpsDashboard [src=shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py loc=L5 community=0]\nNODE json [src= loc= community=1]\nNODE ops_dashboard.js [src=shopnova/public/js/ops_dashboard.js loc=L1 community=7]\nNODE SNStockTransferConfig [src=shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py loc=L5 community=0]\nNODE render_banner() [src=shopnova/public/js/ops_dashboard.js loc=L25 community=7]\nNODE banner_host() [src=shopnova/public/js/ops_dashboard.js loc=L15 community=7]\nNODE onload() [src=shopnova/public/js/ops_dashboard.js loc=L4 community=7]\nNODE onload_post_render() [src=shopnova/public/js/ops_dashboard.js loc=L7 community=7]\nNODE refresh() [src=shopnova/public/js/ops_dashboard.js loc=L10 community=7]\nNODE sn_ops_metric_row.py [src=shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.py loc=L1 community=0]\nNODE sn_stock_item_ops.py [src=shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py loc=L1 community=0]\nNODE sn_stock_item_ops_line.py [src=shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py loc=L1 community=0]\nNODE sn_channel_metric.py [src=shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.py loc=L1 community=0]\nNODE sn_fulfillment_line.py [src=shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py loc=L1 community=0]\nNODE sn_kpi_policy.py [src=shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.py loc=L1 community=0]\nNODE sn_order_fulfillment.py [src=shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py loc=L1 community=0]\nNODE sn_stock_transfer_config.py [src=shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py "
+    },
+    "query_pros001": {
+      "args": [
+        "query",
+        "Add a Cancelled SRE count card to the Stock Reservation Entry list, using native Cancelled status.",
+        "--graph",
+        "./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json"
+      ],
+      "elapsed_ms": 383.6,
+      "exit_code": 0,
+      "mentioned_files": [
+        "shopnova/api.py",
+        "shopnova/public/js/sre_list.js",
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/scripts/seed_phase2.py"
+      ],
+      "stderr_preview": "",
+      "stdout_preview": "Graph: data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json (173 nodes) | Traversal: BFS depth=2 | Start: ['sre_list.js', 'SHN-185 summary cards mapped to native SRE statuses.', 'reservation_counters()', 'stock_item_ops.js', '_seed_native_reservations()'] | 30 nodes found\n\n[i] Complete answer over budget: all 30 nodes and 44 edges shown (~2523 tokens vs the requested ~2000-token budget). Edges are never dropped once every node fits, so this is already the full answer \u2014 raising --budget further will not shrink it. Use a smaller traversal depth or get_node for a specific symbol to reduce size instead.\n\nNODE sre_list.js [src=shopnova/public/js/sre_list.js loc=L1 community=9]\nNODE SHN-185 summary cards mapped to native SRE statuses. [src=shopnova/api.py loc=L10 community=8]\nNODE reservation_counters() [src=shopnova/api.py loc=L9 community=8]\nNODE _seed_native_reservations() [src=shopnova/scripts/seed_phase2.py loc=L299 community=4]\nNODE stock_item_ops.js [src=shopnova/public/js/stock_item_ops.js loc=L1 community=10]\nNODE inject_counter_bar() [src=shopnova/public/js/sre_list.js loc=L78 community=9]\nNODE delivered_qty() [src=shopnova/public/js/sre_list.js loc=L46 community=9]\nNODE ensure_delivered_column() [src=shopnova/public/js/sre_list.js loc=L61 community=9]\nNODE item_code() [src=shopnova/public/js/sre_list.js loc=L25 community=9]\nNODE ShopNova whitelisted API helpers for list counters and scenarios. [src=shopnova/api.py loc=L1 community=8]\nNODE _enable_stock_reservation() [src=shopnova/scripts/seed_phase2.py loc=L29 community=4]\nNODE Seed Phase-2 ShopNova fixtures on native ERPNext + thin custom screens. Run\u2026 [src=shopnova/scripts/seed_phase2.py loc=L1 community=4]\nNODE _seed_stock() [src=shopnova/scripts/seed_phase2.py loc=L239 community=4]\nNODE refresh() [src=shopnova/public/js/stock_item_ops.js loc=L4 community=10]\nNODE render_empty() [src=shopnova/public/js/stock_item_ops.js loc=L66 community=10]\nNODE render_header() [src=shopnova/public/js/stock_item_ops.js loc=L20 community=10]\nNODE render_volume_share() [src=shopnova/public/js/stock_item_ops.js loc=L39 community=10]\nNODE whitelist [src= loc= community=8]\nNODE shopnova/scripts/seed_phase2.py [src=shopnova/scripts/seed_phase2.py loc=L1 community=4]\nNODE run() [src=shopnova/scripts/seed_phase2.py loc=L9 community=4]\nNODE _company() [src=shopnova/scripts/seed_phase2.py loc=L80 community=4]\nNODE _ensure_project() [src=shopnova/scripts/seed_phase2.py loc=L279 community=4"
+    }
+  },
+  "official_erpnext_benchmark": {
+    "blockers": [
+      "official six questions unpublished in Graphify-Labs/graphify v8 tree",
+      "crosstool harness unpublished",
+      "MOONSHOT_API_KEY unset; Kimi K2.6 judge unavailable",
+      "available coding-agent model is claude-opus-5-6, not Opus 4.8",
+      "no paid API or additional paid services installed"
+    ],
+    "claimed_scores_are_not_kernector_measurements": true,
+    "documented": {
+      "agent": "Claude Opus 4.8",
+      "claimed_graphify_coverage": 0.82,
+      "claimed_grep_coverage": 0.708,
+      "claimed_tokens_per_query": 140000,
+      "floor": "grep/read/list plus one code-intelligence tool",
+      "judge": "Kimi K2.6",
+      "max_turns": 14,
+      "metric": "key-fact coverage = (covered + 0.5*partial)/total",
+      "n_questions": 6,
+      "suite": "ERPNext cross-tool"
+    },
+    "label": "methodology-inspired replication",
+    "official_reproduction": false,
+    "replication_corpus": "prospective v2 ShopNova cases with ShopNova/ERPNext/Frappe snapshots",
+    "replication_max_turns_requested": 14,
+    "replication_model": "claude-opus-5-6",
+    "source": "https://github.com/Graphify-Labs/graphify/blob/v8/BENCHMARKS.md"
+  },
+  "official_package": "graphifyy",
+  "rebuild_reason": "DocType JSON is declined by native extract_json as data JSON; rebuild would not add those nodes.",
+  "rebuild_required": false,
+  "run_id": "t177u",
+  "shopnova": {
+    "cross_file_edges": 0,
+    "doctype_json_files_in_graph": 0,
+    "edges": 237,
+    "graph": "data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+    "hooks_incident_edges": 0,
+    "js_python_edges": 0,
+    "json_source_files_in_graph": 0,
+    "json_source_files_sample": [],
+    "nodes": 173,
+    "nodes_missing_source_file": 24,
+    "snapshot_doctype_json_files": 12,
+    "snapshot_json_files": 15
+  },
+  "skill_installed_in_cursor_or_agents": false,
+  "skill_packaged": true
+}

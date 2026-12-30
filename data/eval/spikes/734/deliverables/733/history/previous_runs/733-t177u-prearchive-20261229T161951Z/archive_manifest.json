@@ -1,0 +1,13 @@
+{
+  "archived_at": "2026-12-29T16:19:51.580133+00:00",
+  "files": {
+    "canonical": {
+      "path": "history/previous_runs/733-t177u-prearchive-20261229T161951Z/comparative_dashboard.html",
+      "sha256": "0baa1ae7fd0644d4a4520a2a638087a7cc353455152dcfb7a59a6c2a59957309"
+    },
+    "t175u": {
+      "path": "history/previous_runs/733-t177u-prearchive-20261229T161951Z/t175u_comparative_dashboard.html",
+      "sha256": "4ead58675dcd4907c6fcfdf98497b0c1da0a18d3a2d411fabd35da520100e67c"
+    }
+  }
+}

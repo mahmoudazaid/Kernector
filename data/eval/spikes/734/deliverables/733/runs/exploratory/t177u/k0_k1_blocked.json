@@ -1,0 +1,10 @@
+{
+  "K0": {
+    "reason": "Actual Kernector Hybrid RAG cannot run on snapshot-bound prospective cases.",
+    "status": "BLOCKED"
+  },
+  "K1": {
+    "reason": "K1 requires actual Hybrid RAG plus integrated Graphify; Hybrid RAG is blocked.",
+    "status": "BLOCKED"
+  }
+}

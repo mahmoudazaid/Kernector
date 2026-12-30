@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>#733 t185u comparative dashboard</title>
+  <style>
+    body { font-family: sans-serif; margin: 24px; color: #111; max-width: 1280px; }
+    nav button { margin-right: 8px; margin-bottom: 6px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+    th, td { border: 1px solid #ccc; padding: 6px; text-align: left; vertical-align: top; }
+    .card { display: inline-block; border: 1px solid #ccc; padding: 12px; margin: 6px; min-width: 180px; }
+    .note { color: #444; }
+    code { font-size: 12px; }
+    pre { white-space: pre-wrap; background: #f6f6f6; padding: 10px; }
+  </style>
+</head>
+<body>
+  <h1>#733 comparative dashboard — t185u</h1>
+  <p class="note">EXPLORATORY. Not acceptance-grade. Labels remain draft / unapproved / not dual-reviewed.
+  Official ERPNext six-question benchmark remains a methodology-inspired replication, not an official reproduction.
+  Archived previous reports: 733-t177u-prearchive-20261229T161951Z and 733-t185u-prearchive-20261230T094758Z.
+  New N0s/N1s subset scores are not mixed with historical t177u 30-case scores.</p>
+  <nav>
+    <button onclick="show('exec')">Executive Summary</button>
+    <button onclick="show('official')">Official Benchmark</button>
+    <button onclick="show('native')">Native Graphify vs Agent</button>
+    <button onclick="show('kernector')">Kernector RAG vs RAG+Graphify</button>
+    <button onclick="show('framework')">Framework Coverage</button>
+    <button onclick="show('cases')">Case Evidence and Traces</button>
+    <button onclick="show('arch')">Architecture Recommendations</button>
+    <button onclick="show('limits')">Limitations</button>
+  </nav>
+
+  <section id="exec" class="tab active">
+    <h2>Executive Summary</h2>
+    <div class="card">N0s subset key-fact coverage<br><strong>0.720</strong></div>
+    <div class="card">N1s subset key-fact coverage<br><strong>0.720</strong></div>
+    <div class="card">N0s / N1s impact F1<br><strong>0.917 / 0.917</strong></div>
+    <div class="card">N1s Graphify-used cases<br><strong>5/5</strong></div>
+    <div class="card">K0 Hybrid RAG<br><strong>BLOCKED</strong></div>
+    <div class="card">K1 Hybrid RAG + Graphify<br><strong>BLOCKED</strong></div>
+    <div class="card">Official ERPNext reproduction<br><strong>BLOCKED</strong></div>
+    <div class="card">Recommendation<br><strong>IMPROVE</strong></div>
+    <p>Corrected native Graphify on the predetermined 5-case subset produced no incremental key-fact coverage or impact F1 versus the matching N0s baseline. File-pair dependency F1 rose by 0.002. Mean turns fell from 15.2 to 6.8. Mean tokens rose from 118135 to 155191. Mean cost stayed essentially unchanged at 0.463 vs 0.464 USD.</p>
+    <p>Native merge-graphs concatenated the three snapshot graphs and unified 79 external import nodes. File-tagged cross-repository edges among ShopNova, ERPNext, and Frappe source files: <strong>0</strong>. ShopNova still has 0 DocType JSON nodes, 0 JS-to-Python edges, and isolated hooks.</p>
+    <p>K0/K1 remain blocked: no authorized OpenRouter/OpenAI/Gemini embedding credential, no workspace embedding profile, and production <code>build_embedding_model</code> does not accept Ollama chat models. Lexical retrieval was not substituted. Historical planning snapshots were not required and were not reconstructed.</p>
+    <p>t177u regression root causes, from existing traces and source: PROS-012 agent over-inclusion plus Playwright graph noise; PROS-016 excessive Frappe graph usage plus a native-grid reading that dropped the required JS file; PROS-021 missing JSON graph coverage plus selection of the empty Python controller.</p>
+    <p>Historical t177u 30-case N1−N0 impact F1 was −0.074 under a forced Graphify prompt. That historical result is preserved and is not reused as a t185u score.</p>
+  </section>
+
+  <section id="official" class="tab">
+    <h2>Official Graphify ERPNext benchmark</h2>
+    <p>Status: <strong>methodology-inspired replication</strong></p>
+    <p>Official reproduction: False</p>
+    <ul>
+      <li>official six questions unpublished in Graphify-Labs/graphify v8 tree</li>
+      <li>crosstool harness unpublished</li>
+      <li>MOONSHOT_API_KEY unset; Kimi K2.6 judge unavailable</li>
+      <li>available coding-agent model is claude-opus-5-6, not Opus 4.8</li>
+      <li>no paid API or additional paid services installed</li>
+    </ul>
+    <p>Published claimed scores are marketing/benchmark claims and are not measured Kernector results. t185u did not rerun this benchmark.</p>
+  </section>
+
+  <section id="native" class="tab">
+    <h2>Native coding agent vs native Graphify</h2>
+    <p>t185u corrected usage: official Graphify skill installed into the isolated Claude Code evaluation project; agent may choose graph tools; query/explain/affected/path were not forced; existing snapshot graphs were reused; no custom framework enrichment; no graph rebuild.</p>
+    <p>Predetermined subset, declared before sessions: PROS-001, PROS-004, PROS-008, PROS-009, PROS-012. All tuning. Held-out PROS-016 and PROS-021 were not rerun.</p>
+    <table>
+      <tr><th>Config</th><th>Key-fact coverage</th><th>Impact P</th><th>Impact R</th><th>Impact F1</th><th>File-pair dep F1</th><th>Kind-exact dep F1</th><th>Correctness</th><th>Citation grounding</th><th>FP mean</th><th>Tokens</th><th>Latency ms</th><th>Cost USD</th><th>Turns</th></tr>
+      <tr><td>N0s subset</td><td>0.720</td><td>0.875</td><td>1.000</td><td>0.917</td><td>0.341</td><td>0.000</td><td>0.800</td><td>0.872</td><td>0.400</td><td>118135.200</td><td>39889.660</td><td>0.463</td><td>15.200</td></tr>
+      <tr><td>N1s subset</td><td>0.720</td><td>0.875</td><td>1.000</td><td>0.917</td><td>0.343</td><td>0.000</td><td>0.800</td><td>0.862</td><td>0.400</td><td>155190.600</td><td>40737.680</td><td>0.464</td><td>6.800</td></tr>
+    </table>
+    <p>N1s−N0s: coverage 0.000; impact F1 0.000; file-pair F1 +0.002; citation grounding −0.010; tokens +37055; latency +848 ms; cost +0.001 USD; turns −8.400.</p>
+    <p>N1s Graphify operations actually used: PROS-001 query/def/callers; PROS-004 query/path/explain/def; PROS-008 query/def; PROS-009 query/def; PROS-012 query. The agent did not run query, path, explain, and affected on every case.</p>
+    <p>Skill install evidence: Claude Code 2.x, model claude-opus-5-6, isolated cwd, skill name graphify visible. Repo <code>.claude</code> and home skill directories were left unchanged.</p>
+    <h3>Historical t177u 30-case scores (not mixed into subset means)</h3>
+    <table>
+      <tr><th>Config</th><th>Key-fact coverage</th><th>Impact F1</th><th>File-pair dep F1</th><th>Citation grounding</th><th>Tokens</th><th>Latency ms</th><th>Cost USD</th><th>Turns</th></tr>
+      <tr><td>t177u N0 all</td><td>0.826</td><td>0.910</td><td>0.244</td><td>0.936</td><td>129749.767</td><td>34697.200</td><td>0.459</td><td>14.900</td></tr>
+      <tr><td>t177u N1 all</td><td>0.809</td><td>0.836</td><td>0.191</td><td>0.928</td><td>168043.333</td><td>57680.200</td><td>0.563</td><td>16.767</td></tr>
+    </table>
+    <p>t177u N1 forced “You MUST use native Graphify graph queries before answering” and used query/path/explain/affected on nearly every case. That is not native skill usage.</p>
+  </section>
+
+  <section id="kernector" class="tab">
+    <h2>Kernector Hybrid RAG vs RAG + Graphify</h2>
+    <p>K0 and K1 are BLOCKED. Lexical retrieval was not substituted for Hybrid RAG. Live catalog documents were not used. No snapshot-bound hybrid index was built.</p>
+    <table>
+      <tr><th>Config</th><th>Impact F1</th><th>File-pair dep F1</th><th>Citation grounding</th><th>Latency</th><th>Tokens</th><th>Cost</th><th>Status</th></tr>
+      <tr><td>K0 actual Hybrid RAG</td><td>UNKNOWN</td><td>UNKNOWN</td><td>UNKNOWN</td><td>UNKNOWN</td><td>UNKNOWN</td><td>UNKNOWN</td><td>BLOCKED</td></tr>
+      <tr><td>K1 identical Hybrid RAG + Graphify</td><td>UNKNOWN</td><td>UNKNOWN</td><td>UNKNOWN</td><td>UNKNOWN</td><td>UNKNOWN</td><td>UNKNOWN</td><td>BLOCKED</td></tr>
+    </table>
+    <pre>{
+  "status": "BLOCKED",
+  "hybrid_enabled": true,
+  "hybrid_alpha": 0.5,
+  "retrieval_limit": 5,
+  "openrouter_key_present": false,
+  "openai_key_present": false,
+  "gemini_key_present": false,
+  "anthropic_key_present": false,
+  "index_built": false,
+  "k0_ran": false,
+  "k1_ran": false,
+  "live_catalog_used": false,
+  "lexical_substituted": false,
+  "embedding": "ConfigurationError Missing OPENROUTER_API_KEY",
+  "ingest": "ConfigurationError Missing OPENROUTER_API_KEY",
+  "retrieve": "ConfigurationError Missing OPENROUTER_API_KEY",
+  "workspace_embedding": "ProfileNotFoundError profile not found",
+  "workspace_chat": "ProfileNotFoundError profile not found",
+  "blockers": [
+    "no authorized OpenRouter, OpenAI, or Gemini embedding credential",
+    "workspace AI embedding profile not found",
+    "Kernector build_embedding_model supports OpenRouter, OpenAI, and Gemini only; Ollama chat models are not an authorized embedding adapter"
+  ]
+}</pre>
+    <p>Prospective K0/K1 would have used the same 5-case subset, same model, same snapshots, and the same source access as N0s/N1s. Planning-time historical ticket snapshots were not required.</p>
+    <p>Native vs integrated Graphify: t185u N1s used the installed official skill and CLI. G1/G7 remain archived Kernector evaluation variants and are not mixed into these scores.</p>
+  </section>
+
+  <section id="framework" class="tab">
+    <h2>Framework relationship coverage</h2>
+    <table>
+      <tr><th>Graph</th><th>Nodes</th><th>Doctype JSON in snapshot</th><th>Doctype JSON in graph</th><th>Cross-file edges</th><th>JS↔Python edges</th><th>hooks incident edges</th></tr>
+      <tr><td>ShopNova snapshot</td><td>173</td><td>12</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+      <tr><td>ERPNext snapshot</td><td>38112</td><td>760</td><td>0</td><td>35963</td><td>0</td><td>0</td></tr>
+      <tr><td>Frappe snapshot</td><td>62306</td><td>364</td><td>1</td><td>61000</td><td>4</td><td>144</td></tr>
+      <tr><td>Native merged snapshot graphs</td><td>100512</td><td>1136</td><td>1</td><td>file-tagged cross-repo 0</td><td>not re-enriched</td><td>not re-enriched</td></tr>
+    </table>
+    <p>Native merge command succeeded. Merged graph: 100512 nodes, 268107 edges, 79 unified external nodes. ID-prefix counts: ShopNova 164, ERPNext 37824, Frappe 61672, unprefixed/external 852.</p>
+    <p>File-tagged edges whose both endpoints have ShopNova, ERPNext, or Frappe source files: tagged 207859, cross-repo <strong>0</strong>. ShopNova calls to the unified external stub node <code>frappe</code>: 14. Those are import-stub calls, not DocType/hooks/JS-to-Python framework relationships.</p>
+    <p>Directed <code>path</code> from <code>ops_dashboard.js</code> to <code>frappe/public/js/frappe/form/form.js</code> was not found. Directed <code>path</code> from ShopNova hooks to ERPNext hooks was not found.</p>
+    <p>Merged <code>query "SN Ops Dashboard health banner"</code> started at Frappe/ERPNext name collisions (<code>banner()</code>, <code>HEALTH</code>, <code>Dashboard</code>) plus ShopNova. ShopNova-only graph query stayed local to <code>ops_dashboard.js</code>. Merged query <code>sn_kpi_policy.json threshold</code> expanded to 860 nodes including unrelated <code>threshold</code> hits.</p>
+    <p>DocType JSON decline probe remains: Graphify skipped ShopNova data JSON. t185u did not implement custom framework enrichment and did not rebuild graphs.</p>
+  </section>
+
+  <section id="cases" class="tab">
+    <h2>t185u subset case evidence</h2>
+    <table>
+      <tr><th>Case</th><th>Split</th><th>N0s coverage</th><th>N1s coverage</th><th>N0s impact F1</th><th>N1s impact F1</th><th>N0s file-pair F1</th><th>N1s file-pair F1</th><th>N0s cite</th><th>N1s cite</th><th>N0s turns</th><th>N1s turns</th><th>N1s Graphify ops</th><th>N0s / N1s predicted impact</th></tr>
+      <tr><td>PROS-001</td><td>tuning</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0.400</td><td>0.364</td><td>0.824</td><td>0.895</td><td>20</td><td>8</td><td>query, def, callers</td><td>api.py, sre_list.js / same</td></tr>
+      <tr><td>PROS-004</td><td>tuning</td><td>0.600</td><td>0.600</td><td>UNKNOWN</td><td>UNKNOWN</td><td>0.400</td><td>0.444</td><td>1.000</td><td>0.941</td><td>18</td><td>10</td><td>query, path, explain, def</td><td>sre_list.js / same; empty required-impact gold unscored</td></tr>
+      <tr><td>PROS-008</td><td>tuning</td><td>0.500</td><td>0.500</td><td>1.000</td><td>1.000</td><td>0.286</td><td>0.286</td><td>0.923</td><td>0.929</td><td>16</td><td>5</td><td>query, def</td><td>sn_stock_transfer_config.py / same</td></tr>
+      <tr><td>PROS-009</td><td>tuning</td><td>0.500</td><td>0.500</td><td>1.000</td><td>1.000</td><td>0.333</td><td>0.286</td><td>1.000</td><td>1.000</td><td>11</td><td>6</td><td>query, def</td><td>ops_dashboard.js / same</td></tr>
+      <tr><td>PROS-012</td><td>tuning</td><td>1.000</td><td>1.000</td><td>0.667</td><td>0.667</td><td>0.286</td><td>0.333</td><td>0.615</td><td>0.545</td><td>11</td><td>5</td><td>query</td><td>ops_dashboard.js, seed_phase3.py / same</td></tr>
+    </table>
+    <p>Requested turn cap was 14. Actual turns exceeded 14 on N0s PROS-001/004/008. Token totals include cache read and cache creation tokens.</p>
+    <p>Traces: runs/exploratory/t185u/n0s_sessions.json, n1s_sessions.json, n0s_scores.json, n1s_scores.json.</p>
+
+    <h2>t177u regression investigation</h2>
+    <p>Held-out cases were analyzed from existing t177u N0/N1 traces only. No held-out rerun. No scoring retune. Findings verified against ShopNova snapshot source.</p>
+    <table>
+      <tr><th>Case</th><th>Split</th><th>t177u N0 impact F1</th><th>t177u N1 impact F1</th><th>Primary causes</th><th>Source verification</th></tr>
+      <tr>
+        <td>PROS-012</td>
+        <td>tuning</td>
+        <td>0.667</td>
+        <td>0.400</td>
+        <td>Agent reasoning; context noise. Kind-exact scoring mismatch is contributing.</td>
+        <td>ops_dashboard.js line 34 is the JS empty default. seed_phase3.py line 209 stores banner_text “No warehouses configured”, and render_banner prefers frm.doc.banner_text. Playwright capture_phase3.py and recapture_banners.py duplicate the fallback copy. Draft GT required only ops_dashboard.js. N1 listed the Playwright files after ShopNova query starts included recapture_banners.py.</td>
+      </tr>
+      <tr>
+        <td>PROS-016</td>
+        <td>held_out</td>
+        <td>1.000</td>
+        <td>0.000</td>
+        <td>Excessive graph tool usage; context noise; agent reasoning. Missing JSON graph edges are contributing.</td>
+        <td>ops_dashboard.js only paints the health banner and never reads frm.doc.metrics. sn_ops_dashboard.json metrics is a Table with options SN Ops Metric Row. N0 listed ops_dashboard.js. N1 spent 25 turns querying Frappe ControlTable/grid, concluded the native Table already renders metrics, and listed no impacted files. Draft GT requires ops_dashboard.js.</td>
+      </tr>
+      <tr>
+        <td>PROS-021</td>
+        <td>held_out</td>
+        <td>0.500</td>
+        <td>0.000</td>
+        <td>Missing graph relationships for JSON; agent reasoning. Frappe validation context and forced graph ops are contributing.</td>
+        <td>sn_kpi_policy.json threshold is Float with no bounds. sn_kpi_policy.py is an empty Document subclass. seed_phase3.py ensure_kpi_policies writes 98.0/120.0/4.0/5.0. ShopNova graph contains the Python controller and seed, not the JSON. N0 listed JSON plus the empty controller. N1 listed only the controller after querying Frappe _validate_non_negative/_validate_length.</td>
+      </tr>
+    </table>
+    <table>
+      <tr><th>Cause class</th><th>PROS-012</th><th>PROS-016</th><th>PROS-021</th></tr>
+      <tr><td>Missing graph relationships</td><td>contributing</td><td>contributing</td><td>primary for the JSON miss</td></tr>
+      <tr><td>Incorrect graph traversal</td><td>not primary</td><td>contributing</td><td>contributing</td></tr>
+      <tr><td>Excessive graph tool usage</td><td>low</td><td>primary</td><td>contributing</td></tr>
+      <tr><td>Context noise</td><td>primary</td><td>primary</td><td>contributing</td></tr>
+      <tr><td>Agent reasoning</td><td>primary</td><td>primary</td><td>primary</td></tr>
+      <tr><td>Scoring defects</td><td>contributing</td><td>not primary</td><td>contributing; gold itself matches stored threshold and seed writes</td></tr>
+    </table>
+    <p>Corrected N1s PROS-012 used ShopNova-only query, 5 turns, and did not list Playwright files. Both N0s and N1s still listed seed_phase3.py, so the remaining PROS-012 false positive is agent reasoning against tight draft gold, not forced Graphify usage.</p>
+    <p>Historical t177u case table remains in archive 733-t185u-prearchive-20261230T094758Z. Traces: runs/exploratory/t177u/n0_sessions.json, n1_sessions.json, native_cli_traces.json.</p>
+  </section>
+
+  <section id="arch" class="tab">
+    <h2>Architecture recommendations</h2>
+    <ul>
+      <li>Overall t185u recommendation: <strong>IMPROVE</strong></li>
+      <li>Native Graphify skill usage in the coding-agent loop: keep evaluating; corrected subset showed no accuracy gain and higher tokens</li>
+      <li>Forced query/path/explain/affected on every case: <strong>REJECT</strong>; native skill lets the agent choose tools</li>
+      <li>Native merge-graphs as a ShopNova framework-relationship solution: <strong>REJECT</strong> for current snapshot graphs; merge does not create ShopNova-to-Frappe/ERPNext DocType, hooks, or JS-to-Python edges</li>
+      <li>Kernector Hybrid RAG (K0): <strong>DEFER</strong> — blocked on embedding credentials</li>
+      <li>Kernector Hybrid RAG + Graphify (K1): <strong>DEFER</strong> — blocked</li>
+      <li>Framework DocType JSON / hooks / JS-to-Python: <strong>IMPROVE</strong> only as evaluation coverage; native Graphify declines data JSON by design; custom enrichment was out of scope</li>
+      <li>Production Graphify implementation: <strong>REJECT</strong> for this ticket</li>
+      <li>ADOPT is not supported: subset impact F1 and coverage did not improve, K0/K1 did not run, and merge does not supply the missing framework relationships</li>
+    </ul>
+    <p>Preserved oasdiff findings (not rerun): native accuracy 0.875, F1 0.800.</p>
+  </section>
+
+  <section id="limits" class="tab">
+    <h2>Limitations and remaining blockers</h2>
+    <ul>
+      <li>EXPLORATORY only; acceptance_grade false; Ground Truth remains draft.</li>
+      <li>New agent comparison is a 5-case tuning subset, not a 30-case rerun.</li>
+      <li>Held-out PROS-016 and PROS-021 were analyzed from existing traces and were not used for tuning.</li>
+      <li>K0/K1 blocked: no authorized embedding credential, no workspace AI profile, Ollama embeddings are not a production adapter.</li>
+      <li>Authorized Claude Code chat is not a Kernector embedding API.</li>
+      <li>Adding Ollama embedding support would be production development and was not done.</li>
+      <li>Live catalog remains GitHub/Jira/knowledge docs and was not used as a snapshot-bound index.</li>
+      <li>Official six ERPNext questions and Kimi judge remain unavailable.</li>
+      <li>Answer correctness is GT-aligned required-impact recovery, not a dual-reviewed human grade.</li>
+      <li>Kind-exact dependency F1 requires draft GT relationship labels; file-pair F1 ignores invented kind strings.</li>
+      <li>Empty required-impact gold stays unscored for impact P/R/F1.</li>
+      <li>The requested 14-turn cap was not enforced by the Claude CLI; actual turns are reported.</li>
+      <li>N1s used Bash for Graphify CLI, source reads, and search because that is the isolated evaluation permission set.</li>
+      <li>Native merge unified import stubs and did not rebuild snapshot graphs.</li>
+      <li>Historical t170u/t175u retrieval scores and t177u 30-case scores are archived separately and not mixed into N0s/N1s means.</li>
+    </ul>
+  </section>
+  <script>
+    function show(id) {
+      document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+{
+  "acceptance_grade": false,
+  "approval_status": "draft",
+  "benchmark_id": "kernector.benchmarks.change_impact.draft.v2",
+  "case_count": 33,
+  "dataset_id": "kernector.datasets.shopnova.v1",
+  "dataset_integrity_status": "corpus_hash_drift_awaiting_reapproval",
+  "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "dataset_version": "v2",
+  "dual_reviewed": false,
+  "eligible_core_count": 0,
+  "eligible_core_shortfall": 30,
+  "files": {
+    "README.md": "1a80ae89e2919df67c22fd20ecee3ea8da075d93c803e2e413659f4e225b2ed1",
+    "cases.json": "80d7b401913f1e2831a8681bce94922ae9a5cc5698403528b9e3b26da2a7124f",
+    "eligibility.json": "db0d6167c3241e8b1a494f3d0566fe7ccbea8c904b5332d549f79d8e4d712a59",
+    "ground_truth.json": "89fac9a837202e7b4462ea7a249997f93d8ddf05a6dec551e5455623397c6f71",
+    "replacement_candidates.json": "9594ec3beb68645d0732e48a13da54912ee1365c984ff072f01235d0bc760912",
+    "review_worksheet.csv": "3e821eb80ed754f8ce4a7a638ce36a1832ca6a2c5e957d2e6c586550172a0ec1",
+    "rubric.json": "a8e914a997f4cf36229ebb3ecee7171bfd2a52c6a30363ee25d809468c9e95cf"
+  },
+  "frozen": false,
+  "gt_freeze_id": null,
+  "note": "v2 inventories the preserved 30 v1 candidates plus three owner-approved replacement candidates. Eligible core count remains 0 because historical planning-time snapshots were not reconstructed. Eligibility gates were not relaxed.",
+  "protocol": "docs/spikes/734-planning-time-change-impact/PROTOCOL.md",
+  "required_eligible_core_floor": 30,
+  "schema_version": "kernector.benchmarks.change_impact.v2",
+  "source_branch": "feat/733-comparative-benchmark",
+  "split": {
+    "held_out_case_ids": [
+      "SHN-1031",
+      "SHN-1032",
+      "SHN-1033",
+      "SHN-1034",
+      "SHN-1036",
+      "SHN-1037",
+      "SHN-1038",
+      "SHN-1039",
+      "SHN-1040",
+      "SHN-1041",
+      "SHN-1042",
+      "SHN-1043",
+      "SHN-1044",
+      "SHN-1052",
+      "SHN-1056"
+    ],
+    "replacement_candidates_unsplit": [
+      "SHN-662",
+      "SHN-681",
+      "SHN-938"
+    ],
+    "tuning_case_ids": [
+      "SHN-187",
+      "SHN-533",
+      "SHN-337",
+      "SHN-738",
+      "SHN-508",
+      "SHN-1012",
+      "SHN-1013",
+      "SHN-1014",
+      "SHN-1023",
+      "SHN-1024",
+      "SHN-1025",
+      "SHN-1026",
+      "SHN-1027",
+      "SHN-1028",
+      "SHN-1030"
+    ]
+  }
+}

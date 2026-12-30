@@ -17,15 +17,20 @@ data/eval/
 │   ├── frappe/source_pins/v1/         # clean Frappe pin verification
 │   ├── rag/v1/                      # #102/#106 RAG corpus
 │   ├── openapi/v1/                  # Public OpenAPI revision pairs
+│   ├── openapi/v2/                  # Newly fetched genuine OpenAPI revisions plus controlled mutations
 │   └── private/                     # Local confidential datasets and source zips
 ├── benchmarks/
 │   ├── rag/             # #102/#106 suite plus draft #599 ShopNova RAG
 │   ├── test_design/     # Draft #599 review candidates
 │   ├── judge_calibration/  # Draft #599 review candidates
 │   ├── code_dependencies/  # Draft Graphify review candidates
+│   ├── code_dependencies/v2/  # 30 prospective proposed-change scenarios
 │   ├── change_impact/   # Ineligible #734 candidates pending snapshots
+│   ├── change_impact/v2/ # v1 IDs plus replacement candidates; still ineligible
 │   ├── api_contract/    # OpenAPI expected labels (not acceptance-grade)
-│   └── api_downstream_impact/  # NOT_APPLICABLE until consumer evidence exists
+│   ├── api_contract/v2/ # Genuine v2 OpenAPI pairs plus controlled revision pairs
+│   ├── api_downstream_impact/  # UNKNOWN until consumer evidence exists
+│   └── api_downstream_impact/v2/  # UNKNOWN until consumer evidence exists
 ├── shared/              # Loaders, schemas, scoring, validation, reporting
 ├── spikes/              # Spike-owned harnesses and historical evidence
 ├── REVIEW.md            # Dual-review, adjudication, and freeze workflow
@@ -71,6 +76,7 @@ Prediction adapters load `cases.json` through `shared.loaders.prediction`.
 | Frappe source pin v1 | `datasets/frappe/source_pins/v1/` | Clean HEAD `314dec450f578db4f4cd1987b152563648b32010` |
 | RAG v1 | `datasets/rag/v1/` | Corpus `68339bc7ba109eacc589e1b4164d9363ce0df303997666bfb5142a5df21ce117` |
 | OpenAPI v1 | `datasets/openapi/v1/` | Spec hashes in `dataset_meta.json`; not acceptance-grade |
+| OpenAPI v2 | `datasets/openapi/v2/` | Newly fetched genuine specs; v1 preserved; not acceptance-grade |
 
 Private datasets: set `KERNECTOR_EVAL_PRIVATE_DATASET_ROOT` or place files under
 `datasets/private/` or the compatibility path `private/`. Never commit them.

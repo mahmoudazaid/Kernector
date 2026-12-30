@@ -1,23 +1,20 @@
 {
-  "schema_version": "kernector.benchmarks.code_dependencies.v1",
-  "approval_status": "draft",
-  "dual_reviewed": false,
-  "frozen": false,
   "acceptance_grade": false,
+  "approval_status": "draft",
   "dataset_id": "kernector.datasets.shopnova.v1",
-  "dataset_version": "v1",
   "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
-  "source_branch": "feat/733-comparative-benchmark",
-  "source_commit": "140a0d60621b969c24dc0f31837f3ee35b8be65d",
-  "source_labels_path": "data/eval/spikes/734/deliverables/733/rca/graphify/graphify_standalone_after_score.json",
-  "source_labels_sha256": "618095aaecc02cbc613188e1cde02c90ce988600d5093aaef8ce8370f7a26a84",
-  "retrieval_scores_excluded": true,
-  "note": "Draft review candidates only. Graphify retrieval scoring stays separate from end-to-end impact scoring. Shared retrieval comparisons must match equivalent file-path evidence entities and the same source access.",
+  "dataset_version": "v1",
   "dimensions": {
-    "retrieval": {
-      "entity": "source_file_path",
-      "match": "exact_relative_path",
-      "independent_of": "end_to_end_impact"
+    "dependency_accuracy": {
+      "entity": "verified_source_backed_relationship",
+      "excludes": [
+        "whitelisted_method"
+      ],
+      "independent_of": [
+        "retrieval",
+        "end_to_end_impact"
+      ],
+      "match": "source_file_relationship_target_file"
     },
     "end_to_end_impact": {
       "entities": [
@@ -26,12 +23,139 @@
         "functions",
         "tests"
       ],
-      "requires_approved_ground_truth": true
+      "excludes": [
+        "possible_impact",
+        "supporting_evidence",
+        "verified_dependencies",
+        "candidate_inventory",
+        "unrelated_evidence"
+      ],
+      "gold": "required_impact",
+      "optional": "possible_impact",
+      "requires_approved_ground_truth": true,
+      "unknown_scopes": {
+        "impact": "case impact is unscored",
+        "tests": "unlabeled predicted tests are abstained"
+      }
+    },
+    "retrieval": {
+      "entity": "source_file_path",
+      "independent_of": [
+        "dependency_accuracy",
+        "end_to_end_impact"
+      ],
+      "match": "exact_relative_path"
     }
   },
+  "dual_reviewed": false,
+  "frozen": false,
+  "label_categories": {
+    "missing_evidence": {
+      "definition": "Unresolved or unavailable information.",
+      "distinct_from": "NOT_APPLICABLE",
+      "unknown_is_true_negative": false
+    },
+    "observed_changes": {
+      "definition": "Actual implementation changes, only where independently verified revision pairs exist.",
+      "requires_verified_revision_pairs": true
+    },
+    "possible_impact": {
+      "counts_as_end_to_end_impact_gold": false,
+      "definition": "Implementation-dependent modification with supporting evidence.",
+      "label": "POSSIBLE_IMPACT",
+      "mandatory_recall_target": false,
+      "penalized_when_predicted": false
+    },
+    "required_impact": {
+      "counts_as_end_to_end_impact_gold": true,
+      "definition": "Modification reasonably necessary to satisfy the requirement.",
+      "label": "REQUIRED_IMPACT",
+      "mandatory_recall_target": true,
+      "requires_existing_implementation": false,
+      "stored_in": [
+        "expected_impacted_source_files",
+        "expected_classes",
+        "expected_functions",
+        "expected_impacted_tests"
+      ]
+    },
+    "supporting_evidence": {
+      "counts_as_end_to_end_impact_gold": false,
+      "definition": "Relevant context without an expected modification.",
+      "label": "SUPPORTING_EVIDENCE",
+      "mandatory_recall_target": false,
+      "may_count_as_retrieval_relevance": true
+    },
+    "unrelated_evidence": {
+      "counts_as_end_to_end_impact_gold": false,
+      "definition": "Entities demonstrably unrelated to the requested change."
+    },
+    "verified_dependencies": {
+      "automatically_counts_as_impacted_entity": false,
+      "definition": "Actual source-backed relationships between identifiable entities, each confirmed by a token on the cited snapshot source line.",
+      "scored_under": "dependency_accuracy"
+    }
+  },
+  "methodology": {
+    "acceptance_scoring_exclusions": {
+      "diagnostic": "A cancelled ticket is retained for diagnosis and excluded from acceptance scoring until its historical scope and impact are verified.",
+      "test_evidence": "A test record is evidence for the change request it verifies and is not scored as a standalone change request."
+    },
+    "alternative_implementations_penalized": false,
+    "applied_to_all_cases": true,
+    "candidate_inventory_is_impact_gold": false,
+    "empty_denominators_are_true_negatives": false,
+    "empty_retrieval_gold_is_unscored": true,
+    "evaluation_modes": [
+      "current_snapshot_analysis",
+      "historical_planning_time"
+    ],
+    "excluded_cases_are_true_negatives": false,
+    "expected_changes_are_not_existing_dependencies": true,
+    "historical_planning_time_requires": [
+      "evidence_cutoff",
+      "source_snapshot_at_or_before_cutoff"
+    ],
+    "historical_scores_may_influence_ground_truth": false,
+    "implementation_required_for_expected_impact": false,
+    "owner_methodology_decision": "APPROVE_WITH_CORRECTIONS",
+    "pilot_case_id": "SHN-187",
+    "predictions_may_influence_ground_truth": false,
+    "prior_decisions_carry_over_to_changed_labels": false,
+    "revision_pairs_required_for_test_impact": false,
+    "test_impact_policy": {
+      "POSSIBLE_IMPACT": "Changes to the test depend on the implementation or on whether an existing test is reused.",
+      "REQUIRED_IMPACT": "A linked test's steps or expected results must change to cover the requirement.",
+      "SUPPORTING_EVIDENCE": "The test already specifies the intended behavior and serves as verification context."
+    },
+    "unknown_impacts_are_true_negatives": false,
+    "whitelist_exposure_is_dependency_edge": false
+  },
+  "note": "Draft review candidates only. Retrieval relevance, dependency accuracy, and end-to-end impact accuracy stay separate. Shared retrieval comparisons must match equivalent file-path evidence entities and the same source access. Historical Graphify scores are provenance only and must not label Ground Truth.",
+  "retrieval_scores_excluded": true,
+  "review_preparation": {
+    "batch_size": 5,
+    "readiness": [
+      "READY_FOR_APPROVAL",
+      "NEEDS_CORRECTIONS",
+      "NEEDS_EVIDENCE"
+    ],
+    "readiness_is_approval": false,
+    "worksheet": "review_worksheet.csv"
+  },
+  "schema_version": "kernector.benchmarks.code_dependencies.v1",
   "shared_retrieval_comparison": {
+    "competitors": [
+      "Kernector",
+      "native Graphify",
+      "integrated Graphify"
+    ],
     "evidence_entity": "source_file_path",
-    "source_access": "same ShopNova and ERPNext/Frappe trees",
-    "forbidden": "Graphify graph node ids as gold labels"
-  }
+    "forbidden": "Graphify graph node ids as gold labels",
+    "source_access": "same ShopNova and ERPNext/Frappe trees"
+  },
+  "source_branch": "feat/733-comparative-benchmark",
+  "source_commit": "140a0d60621b969c24dc0f31837f3ee35b8be65d",
+  "source_labels_path": "data/eval/spikes/734/deliverables/733/rca/graphify/graphify_standalone_after_score.json",
+  "source_labels_sha256": "618095aaecc02cbc613188e1cde02c90ce988600d5093aaef8ce8370f7a26a84"
 }
