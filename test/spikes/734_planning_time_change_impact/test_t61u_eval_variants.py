@@ -799,3 +799,70 @@ def test_structural_comparison_detects_deprecation_security_and_error_response()
     error_result = compare_openapi(baseline, error)
     assert "response-non-success-status-added" in error_result["change_ids"]
     assert classify_change_ids(error_result["change_ids"])["classification"] == "non_breaking"
+
+
+def test_strip_docs_preserves_schema_properties_named_title_description_tags() -> None:
+    document = {
+        "openapi": "3.0.0",
+        "info": {"title": "demo", "version": "1", "description": "docs"},
+        "paths": {},
+        "components": {
+            "schemas": {
+                "Item": {
+                    "type": "object",
+                    "properties": {
+                        "title": {"type": "string"},
+                        "description": {"type": "string"},
+                        "tags": {"type": "array", "items": {"type": "string"}},
+                    },
+                }
+            }
+        },
+    }
+    stripped = strip_docs(document)
+    properties = stripped["components"]["schemas"]["Item"]["properties"]
+    assert set(properties) == {"title", "description", "tags"}
+    assert "title" not in stripped["info"]
+    assert "description" not in stripped["info"]
+
+
+def test_compare_openapi_detects_removed_schema_property_named_title() -> None:
+    baseline = {
+        "openapi": "3.0.0",
+        "info": {"title": "demo", "version": "1"},
+        "paths": {},
+        "components": {
+            "schemas": {
+                "Item": {
+                    "type": "object",
+                    "properties": {
+                        "title": {"type": "string"},
+                        "price": {"type": "number"},
+                    },
+                }
+            }
+        },
+    }
+    candidate = {
+        "openapi": "3.0.0",
+        "info": {"title": "demo", "version": "1"},
+        "paths": {},
+        "components": {
+            "schemas": {
+                "Item": {
+                    "type": "object",
+                    "properties": {"price": {"type": "number"}},
+                }
+            }
+        },
+    }
+    result = compare_openapi(baseline, candidate)
+    assert "request-property-removed" in result["change_ids"]
+    assert result["unchanged"] is False
+    assert strip_docs(baseline) != strip_docs(candidate)
+
+
+def test_classify_change_ids_checks_breaking_before_unchanged() -> None:
+    classified = classify_change_ids(["response-property-removed"], unchanged=True)
+    assert classified["classification"] == "breaking"
+    assert classified["reason"] == "consumer_incompatible_change_identifiers"

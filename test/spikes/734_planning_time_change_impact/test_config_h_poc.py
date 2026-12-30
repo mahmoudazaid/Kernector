@@ -169,6 +169,7 @@ def test_h1_requires_config_d_evidence() -> None:
 
 
 def test_h1_combines_graphify_rag_and_oasdiff_evidence() -> None:
+    ask = _FakeAsk(_ANSWER)
     result = run_config_h1_case(
         _ctx("H1"),
         planning_snapshot={
@@ -183,7 +184,7 @@ def test_h1_combines_graphify_rag_and_oasdiff_evidence() -> None:
         d_pins=_d_pins(),
         assemble_fn=lambda _req: {"bundle": "ok"},
         list_relationships_fn=lambda *_a, **_k: (),
-        ask=_FakeAsk(_ANSWER),
+        ask=ask,
         ask_request_factory=lambda **kwargs: AskRequest(**kwargs),
         citation_context=_citation_ctx(),
         graph_paths=["shopnova/graph.json"],
@@ -198,9 +199,19 @@ def test_h1_combines_graphify_rag_and_oasdiff_evidence() -> None:
     assert result.contract_evidence["finding_count"] == 1
     assert result.graphify_hit_count == 1
     assert result.citations_valid is True
+    query = ask.calls[0][0].query
+    assert "oasdiff evidence:" in query
+    assert "chg-1" in query
 
 
 def test_h2_combines_graphify_primary_and_oasdiff_evidence() -> None:
+    asks: list[_FakeAsk] = []
+
+    def _ask_factory(_selection: Any) -> _FakeAsk:
+        ask = _FakeAsk(_ANSWER)
+        asks.append(ask)
+        return ask
+
     result = run_config_h2_case(
         _ctx("H2"),
         planning_snapshot={
@@ -224,9 +235,12 @@ def test_h2_combines_graphify_primary_and_oasdiff_evidence() -> None:
         retrieve_fn=lambda **_k: _hit(),
         # Isolation: Graphify-only ask; do not wrap a FakeAsk lacking
         # AskKnowledge._rewrite_and_retrieve.
-        ask_factory=lambda _selection: _FakeAsk(_ANSWER),
+        ask_factory=_ask_factory,
     )
     assert result.config == "H2"
     assert result.prediction["config"] == "H2"
     assert result.contract_evidence["baseline_revision_id"] == "rev-base"
     assert result.graphify_hit_count == 1
+    query = asks[0].calls[0][0].query
+    assert "oasdiff evidence:" in query
+    assert "chg-1" in query

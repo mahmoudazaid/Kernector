@@ -38,6 +38,7 @@ def build_impact_query(
     graphify_summary: str | None = None,
     graphify_budget_share: float | None = None,
     citation_catalog: str | None = None,
+    oasdiff_summary: str | None = None,
 ) -> tuple[str, bool]:
     """
     Compose the user query for impact identification (not GT).
@@ -49,6 +50,8 @@ def build_impact_query(
     Graphify may use a dedicated lane via ``graphify_summary`` /
     ``graphify_budget_share`` so it does not compete inside assemble text.
     ``citation_catalog`` restates validator support rules for visible IDs.
+    ``oasdiff_summary`` is included in the header so Config E/H models
+    receive persisted contract-diff findings.
     Returns ``(query, truncated)``.
     """
     catalog_body = (citation_catalog or "").strip()
@@ -80,6 +83,11 @@ def build_impact_query(
         "Return JSON with keys: impacts, abstained_dimensions, "
         "unsupported_dimensions, no_impact, product_gaps.\n"
         f"Planning snapshot: {json.dumps(planning_snapshot, sort_keys=True)}\n"
+        + (
+            f"oasdiff evidence: {oasdiff_summary.strip()}\n"
+            if (oasdiff_summary or "").strip()
+            else ""
+        )
     )
     graphify_text = graphify_summary or ""
     suffix_template = (

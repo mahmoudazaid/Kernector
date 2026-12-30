@@ -20,25 +20,24 @@ from shared.snapshots.source_snapshot import (
 )
 
 EVAL_ROOT = Path(__file__).resolve().parents[2]
+_SNAPSHOT_ROOT = EVAL_ROOT / "datasets"
 DEFAULT_ROOTS = {
     "shopnova": Path(
         os.environ.get(
             "SHOPNOVA_SOURCE_ROOT",
-            "/Users/oie/development/shopnova-erp/apps/shopnova",
+            str(_SNAPSHOT_ROOT / "shopnova" / "source_snapshots" / "v1" / "tree"),
         )
     ),
     "erpnext": Path(
         os.environ.get(
             "ERPNEXT_SOURCE_ROOT",
-            "/Users/oie/development/shopnova-erp/frappe_docker/development/"
-            "frappe-bench/apps/erpnext",
+            str(_SNAPSHOT_ROOT / "erpnext" / "source_snapshots" / "v1" / "tree"),
         )
     ),
     "frappe": Path(
         os.environ.get(
             "FRAPPE_SOURCE_ROOT",
-            "/Users/oie/development/shopnova-erp/frappe_docker/development/"
-            "frappe-bench/apps/frappe",
+            str(_SNAPSHOT_ROOT / "frappe" / "source_snapshots" / "v1" / "tree"),
         )
     ),
 }

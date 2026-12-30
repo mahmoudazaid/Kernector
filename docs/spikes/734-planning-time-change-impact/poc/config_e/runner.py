@@ -10,7 +10,11 @@ from contracts.citation_validation import CitationContext
 from contracts.evaluation_modes import EvaluationMode, tag_result
 from contracts.predictions import ImpactPrediction, validate_prediction
 
-from poc.config_d.runner import ConfigDRunnerError, run_config_d_case
+from poc.config_d.runner import (
+    ConfigDRunnerError,
+    format_oasdiff_evidence,
+    run_config_d_case,
+)
 from poc.eval_context import EvalRunContext
 from poc.runner import ConfigARunnerError, run_config_a_case
 
@@ -106,6 +110,7 @@ def run_config_e_case(
             citation_context=citation_context,
             shopnova_content=shopnova_content,
             evaluation_mode=evaluation_mode,
+            oasdiff_summary=format_oasdiff_evidence(d_result.contract_evidence),
         )
     except ConfigARunnerError as exc:
         raise ConfigERunnerError(str(exc)) from exc

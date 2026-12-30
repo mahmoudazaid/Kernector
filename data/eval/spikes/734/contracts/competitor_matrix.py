@@ -1,4 +1,4 @@
-"""Competitive & market intelligence contracts for #734 Config F (F1–F13).
+"""Competitive & market intelligence contracts for #734 Config F (F1–F14).
 
 Documented claims stay separate from experimentally measured benchmark results.
 Missing documentation must never be auto-classified as VERIFIED_UNSUPPORTED.
@@ -80,7 +80,14 @@ COMPETITOR_META = {
         "priority": "P1",
         "official_url": "https://www.sonarsource.com/products/sonarqube/",
     },
+    "F14": {
+        "name": "Graphify Commercial Platform",
+        "priority": "P1",
+        "official_url": "https://docs.graphify.com/platform/quickstart",
+    },
 }
+
+FEATURE_MATRIX_COMPETITORS = COMPETITOR_SUBCONFIGS + ("F14",)
 
 COMPETITOR_CAPABILITY_KEYS = (
     "planning_time_change_impact",
@@ -313,8 +320,10 @@ def validate_feature_matrix(raw: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(competitors, dict):
         raise CompetitorMatrixError("competitors must be an object")
 
+    expected_competitors = list(FEATURE_MATRIX_COMPETITORS)
+
     missing_competitors = [
-        c for c in COMPETITOR_SUBCONFIGS if c not in competitors
+        c for c in expected_competitors if c not in competitors
     ]
     if missing_competitors:
         raise CompetitorMatrixError(
@@ -322,7 +331,7 @@ def validate_feature_matrix(raw: dict[str, Any]) -> dict[str, Any]:
         )
 
     out_competitors: dict[str, Any] = {}
-    for config_id in COMPETITOR_SUBCONFIGS:
+    for config_id in expected_competitors:
         entry = competitors[config_id]
         if not isinstance(entry, dict):
             raise CompetitorMatrixError(f"{config_id} must be an object")
@@ -379,13 +388,17 @@ def validate_feature_matrix(raw: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(execution_status, dict):
         raise CompetitorMatrixError("execution_status must be an object")
     out_exec: dict[str, str] = {}
-    for config_id in COMPETITOR_SUBCONFIGS:
+    for config_id in expected_competitors:
         status = execution_status.get(config_id)
         if status is None:
             raise CompetitorMatrixError(
                 f"execution_status missing {config_id}"
             )
-        status_s = str(status).strip()
+        if not isinstance(status, str):
+            raise CompetitorMatrixError(
+                f"execution_status.{config_id} must be a string"
+            )
+        status_s = status.strip()
         if status_s not in ALLOWED_EXECUTION_STATUS:
             raise CompetitorMatrixError(
                 f"execution_status.{config_id} must be one of "

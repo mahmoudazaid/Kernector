@@ -89,6 +89,15 @@ def classify_change_ids(
     """
     ids = [str(item) for item in change_ids if str(item).strip()]
     unique = list(dict.fromkeys(ids))
+    breaking = [item for item in unique if item in _BREAKING_IDS]
+    if breaking:
+        return {
+            "classification": "breaking",
+            "reason": "consumer_incompatible_change_identifiers",
+            "breaking_ids": breaking,
+            "policy_version": POLICY_VERSION,
+            "unknown": False,
+        }
     if unchanged or (not unique and docs_only):
         return {
             "classification": "non_breaking",
@@ -103,16 +112,7 @@ def classify_change_ids(
             "policy_version": POLICY_VERSION,
             "unknown": True,
         }
-    breaking = [item for item in unique if item in _BREAKING_IDS]
     unknown = [item for item in unique if item not in _BREAKING_IDS and item not in _NON_BREAKING_IDS]
-    if breaking:
-        return {
-            "classification": "breaking",
-            "reason": "consumer_incompatible_change_identifiers",
-            "breaking_ids": breaking,
-            "policy_version": POLICY_VERSION,
-            "unknown": False,
-        }
     if unknown:
         return {
             "classification": "unknown",

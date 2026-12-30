@@ -3,6 +3,8 @@
 
 This is the only writer of #733 consolidated artifacts. Outputs are
 deterministic, privacy-scanned, and written under deliverables/733/.
+The canonical dashboard is the 12-tab t191u report. Use --out to write
+generated JSON/markdown artifacts without overwriting that dashboard.
 Historical #733 snapshots stay under history/previous_runs/. Measured run
 artifacts are consumed when present. Historical #734 deliverable files under
 history/734/ are not overwritten.
@@ -10,6 +12,7 @@ history/734/ are not overwritten.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
@@ -34,7 +37,8 @@ from dashboard_733_standard import (  # noqa: E402
     history_snapshot,
     validate_report_consistency,
 )
-OUT = SPIKE / "deliverables" / "733"
+CANONICAL_OUT = SPIKE / "deliverables" / "733"
+OUT = CANONICAL_OUT
 COMP = SPIKE / "competitors"
 PUBLIC_OPENAPI_MANIFEST = (
     REPO / "data" / "eval" / "datasets" / "openapi" / "v1" / "manifest.json"
@@ -74,7 +78,7 @@ REQUIRED_SECTIONS = (
     "Scenario-level results",
     "Precision, Recall, F1 and confidence intervals",
     "Latency, cost and resource consumption",
-    "Competitor comparison F1–F13",
+    "Competitor comparison F1–F14",
     "SaaS and Open Source implications",
     "Architecture decisions",
     "Remaining blockers and acceptance status",
@@ -82,9 +86,10 @@ REQUIRED_SECTIONS = (
 SHOPNOVA_META = REPO / "data" / "eval" / "datasets" / "shopnova" / "v1" / "dataset_meta.json"
 PRIVATE_META = REPO / "data" / "eval" / "private" / "oie-orange-v1" / "dataset_meta.json"
 PRIVATE_ENV = "KERNECTOR_EVAL_PRIVATE_DATASET_ROOT"
-RUNS = OUT / "runs"
-HISTORY = OUT / "history" / "previous_runs" / "phase1"
-HISTORY_734 = OUT / "history" / "734"
+RUNS = CANONICAL_OUT / "runs"
+HISTORY = CANONICAL_OUT / "history" / "previous_runs" / "phase1"
+HISTORY_734 = CANONICAL_OUT / "history" / "734"
+COMMITTED_PRIVATE_META = CANONICAL_OUT / "results" / "private_corpus_meta.json"
 REPORT_PHASE = 2
 REPORT_VERSION = 2
 
@@ -154,6 +159,7 @@ COMPETITOR_PRODUCT_NAMES: dict[str, str] = {
     "F11": "CAST Imaging",
     "F12": "Xray AI Hub",
     "F13": "SonarQube",
+    "F14": "Graphify Commercial",
 }
 
 CONFIG_ROWS: dict[str, dict[str, Any]] = {
@@ -236,7 +242,7 @@ CONFIG_ROWS: dict[str, dict[str, Any]] = {
         "display_name": CONFIG_DISPLAY_NAMES["F"],
         "status": "documentation_verified",
         "blocker": (
-            "Hands-on F1–F13 competitor tenants not authorized; matrices are "
+            "Hands-on F1–F14 competitor tenants not authorized; matrices are "
             "documentation research. Unavailable hands-on stays INCONCLUSIVE."
         ),
     },
@@ -271,6 +277,7 @@ F_EXECUTION = {
     "F11": "blocked_no_access",
     "F12": "blocked_no_access",
     "F13": "documentation_only",
+    "F14": "documentation_only",
 }
 
 ORIGINAL_ACS: tuple[tuple[str, str, str], ...] = (
@@ -328,15 +335,23 @@ def _optional_json(path: Path) -> dict[str, Any]:
     return payload if isinstance(payload, dict) else {}
 
 
+def _rca_roots() -> tuple[Path, ...]:
+    """Return RCA lookup roots, falling back to the canonical deliverable tree."""
+    if OUT == CANONICAL_OUT:
+        return (OUT,)
+    return (OUT, CANONICAL_OUT)
+
+
 def _rca_json(name: str) -> dict[str, Any]:
     """Load an RCA artifact from the nested RCA directories."""
-    for candidate in (
-        OUT / "rca" / "graphify" / name,
-        OUT / "rca" / "oasdiff" / name,
-        OUT / "rca" / "citation_grounding" / name,
-    ):
-        if candidate.is_file():
-            return _optional_json(candidate)
+    for root in _rca_roots():
+        for candidate in (
+            root / "rca" / "graphify" / name,
+            root / "rca" / "oasdiff" / name,
+            root / "rca" / "citation_grounding" / name,
+        ):
+            if candidate.is_file():
+                return _optional_json(candidate)
     return {}
 
 
@@ -1477,7 +1492,7 @@ def _readme_text() -> str:
         "## Adding experiments and metrics\n\n"
         "Register new configurations, variants, datasets, competitors, or metrics "
         "in the existing manifests and RCA artifacts. The generator discovers "
-        "those registries and updates this same eight-tab dashboard. Do not add "
+        "those registries and updates this same 12-tab dashboard. Do not add "
         "a second active HTML report.\n\n"
         "Missing measurements stay N/A. Citation validity is not impact-detection "
         "accuracy. Diagnostic scores are not acceptance-grade evidence.\n"
@@ -1504,7 +1519,18 @@ def _git_common_root() -> Path | None:
     return common_path.parent
 
 
-def _private_meta_path() -> Path | None:
+def configure_out(path: Path) -> None:
+    """Set the generator write destination.
+
+    Args:
+        path (Path): Directory that receives generated #733 artifacts.
+    """
+    global OUT
+    OUT = path
+
+
+def _local_private_meta_path() -> Path | None:
+    """Return gitignored local private metadata when present."""
     env_raw = os.environ.get(PRIVATE_ENV, "").strip()
     if env_raw:
         candidate = Path(env_raw).expanduser() / "dataset_meta.json"
@@ -1520,6 +1546,13 @@ def _private_meta_path() -> Path | None:
         if candidate.is_file():
             return candidate
     return None
+
+
+def _private_meta_path() -> Path | None:
+    """Return committed allowlisted private metadata, then local metadata."""
+    if COMMITTED_PRIVATE_META.is_file():
+        return COMMITTED_PRIVATE_META
+    return _local_private_meta_path()
 
 
 def _allowlisted_private(meta: dict[str, Any]) -> dict[str, Any]:
@@ -1639,7 +1672,7 @@ def _write_json(path: Path, data: Any) -> None:
 
 
 def _heatmap(feature: dict[str, Any]) -> dict[str, Any]:
-    """Build the full F1–F13 plus Kernector capability heatmap.
+    """Build the full F1–F14 plus Kernector capability heatmap.
 
     Args:
         feature (dict[str, Any]): Authoritative competitor feature matrix.
@@ -1667,7 +1700,7 @@ def _heatmap(feature: dict[str, Any]) -> dict[str, Any]:
             "cells": kernector_cells,
         }
     )
-    for cid in (f"F{i}" for i in range(1, 14)):
+    for cid in (f"F{i}" for i in range(1, 15)):
         entry = feature["competitors"][cid]
         cells = {}
         source_caps = entry.get("capabilities") or {}
@@ -1697,7 +1730,7 @@ def _configuration_overview() -> list[dict[str, Any]]:
     Returns:
         list[dict[str, Any]]: One overview record per configuration ID.
     """
-    competitor_products = [COMPETITOR_PRODUCT_NAMES[f"F{i}"] for i in range(1, 14)]
+    competitor_products = [COMPETITOR_PRODUCT_NAMES[f"F{i}"] for i in range(1, 15)]
     return [
         {
             "id": "A",
@@ -3007,6 +3040,8 @@ def _scenario_level_results(runs: dict[str, dict[str, dict[str, Any]]]) -> dict[
 def _load_history_overlay(relative: str) -> dict[str, Any]:
     """Load a preserved historical overlay when present."""
     path = OUT / "history" / relative
+    if not path.is_file() and OUT != CANONICAL_OUT:
+        path = CANONICAL_OUT / "history" / relative
     if not path.is_file():
         return {}
     return json.loads(path.read_text(encoding="utf-8"))
@@ -3076,7 +3111,7 @@ def _historical_regression(runs: dict[str, dict[str, dict[str, Any]]]) -> dict[s
 
 def _private_results_dir() -> Path | None:
     """Return the gitignored private results directory when metadata is local."""
-    meta = _private_meta_path()
+    meta = _local_private_meta_path()
     if meta is None:
         return None
     return meta.parent / "results" / "733"
@@ -3177,7 +3212,7 @@ def _configuration_comparison(feature: dict[str, Any]) -> dict[str, Any]:
         "hands_on_status": "INCONCLUSIVE",
         "competitor_scope_note": (
             "Issue #733 text names F1–F10 while PROTOCOL and the harness "
-            "registry keep F1–F13. F11–F13 are retained. Proposed issue-text "
+            "registry keep F1–F14. F11–F14 are retained. Proposed issue-text "
             "correction is not applied in this report."
         ),
         "configurations": configs,
@@ -3312,7 +3347,7 @@ def build_artifacts() -> dict[str, Any]:
             "Config A/B/C exploratory ShopNova probes may be measured; P/R/F1 remain null",
             "Private corpus Config A inference is unauthorized for OpenRouter; local reports stay gitignored",
             "Config A citation validation failed closed on confirmed findings",
-            "Config E runtime hybrid consumed persisted oasdiff evidence; SHN-187 failed closed on citation validation",
+            "Historical Config E/H1/H2 runs did not provide oasdiff findings to the model",
             "Config E dataset scoring remains blocked: ShopNova and private corpus have zero same-contract revision pairs",
             "Config G / G+oasdiff remain fail-closed: Claude Code CLI missing and live adapter unwired",
             "t61u LLM rerun of A/B/C/E/H1/H2 blocked: OPENROUTER_API_KEY unset",
@@ -3371,7 +3406,7 @@ def build_artifacts() -> dict[str, Any]:
             "provide OpenRouter credentials, start Docker, and pull the pinned oasdiff image",
             "authorize Graphify MCP for evaluation-only B/C and/or G",
             "authorize Claude Code + Jira MCP for Config G",
-            "authorize competitor tenant access per F1-F13",
+            "authorize competitor tenant access per F1-F14",
         ],
         "items": {
             "U1": {
@@ -3518,7 +3553,7 @@ def build_artifacts() -> dict[str, Any]:
         "evidence_separation": {
             "measured": "Exploratory run artifacts with measured=true; acceptance P/R/F1 stay null.",
             "exploratory": "Current ShopNova/private probes are exploratory and not acceptance-grade.",
-            "documented": "Competitor F1-F13 matrix remains documentation evidence; measured_benchmark_results=not_executed.",
+            "documented": "Competitor F1-F14 matrix remains documentation evidence; measured_benchmark_results=not_executed.",
             "hypotheses": "SaaS versus Open Source + Consulting positioning still requires customer validation.",
         },
         "saas_vs_oss_consulting": (
@@ -4043,7 +4078,7 @@ def build_artifacts() -> dict[str, Any]:
             "acceptance remains INCONCLUSIVE.\n"
             f"- {CONFIG_DISPLAY_NAMES['D']} and {CONFIG_DISPLAY_NAMES['E']}: "
             "evaluation harness is wired; dataset revision pairs remain gated. "
-            "Config E runtime hybrid consumed persisted oasdiff evidence.\n"
+            "Historical Config E/H1/H2 runs did not provide oasdiff findings to the model.\n"
             f"- {CONFIG_DISPLAY_NAMES['H1']} and {CONFIG_DISPLAY_NAMES['H2']} "
             "remain evaluation-only until combined value is demonstrated.\n"
             f"- {CONFIG_DISPLAY_NAMES['G']} stub stays fail-closed.\n"
@@ -4052,8 +4087,8 @@ def build_artifacts() -> dict[str, Any]:
             "# Competitive advantage report\n\n"
             "Hands-on competitor evaluation is **INCONCLUSIVE**.\n"
             "Documented claims stay separate from measured results.\n"
-            "External competitor solutions remain the full F1–F13 registry: "
-            + ", ".join(COMPETITOR_PRODUCT_NAMES[f"F{i}"] for i in range(1, 14))
+            "External competitor solutions remain the full F1–F14 registry: "
+            + ", ".join(COMPETITOR_PRODUCT_NAMES[f"F{i}"] for i in range(1, 15))
             + ". Issue text currently names F1–F10.\n"
             f"Feature matrix verification_date remains {feature.get('verification_date')}.\n"
             "measured_benchmark_results remains not_executed for competitive "
@@ -4080,7 +4115,7 @@ def build_artifacts() -> dict[str, Any]:
             "were not executed. Claude Code CLI is missing and the live adapter "
             "is fail-closed.\n\n"
             "## Where Kernector currently stands versus competitors\n\n"
-            "Hands-on F1–F13 comparison is unauthorized. Documentation evidence "
+            "Hands-on F1–F14 comparison is unauthorized. Documentation evidence "
             "cannot be treated as measured superiority. Remaining gaps: frozen "
             "dual-reviewed ground truth, same-contract revision pairs, live "
             "external toolchain session, and authorized competitor tenants.\n"
@@ -4122,16 +4157,18 @@ def build_artifacts() -> dict[str, Any]:
             f"- {CONFIG_DISPLAY_NAMES['D']}: pinned oasdiff runtime found "
             f"{_na(d_run.get('finding_count'))} changes on a synthetic pets "
             "revision pair. ShopNova applicable revision pairs: 0.\n"
-            f"- {CONFIG_DISPLAY_NAMES['E']}: runtime hybrid consumed persisted "
-            f"oasdiff evidence (finding_count={_na(e_run.get('finding_count'))}). "
+            f"- {CONFIG_DISPLAY_NAMES['E']}: historical runtime hybrid "
             f"successful_cases={_na(e_run.get('successful_cases'))}. "
+            "The historical run did not provide oasdiff findings to the model. "
             "Confirmed findings fail closed without valid citations.\n"
-            f"- {CONFIG_DISPLAY_NAMES['H1']}: runtime hybrid "
+            f"- {CONFIG_DISPLAY_NAMES['H1']}: historical runtime hybrid "
             f"successful_cases={_na(h1_run.get('successful_cases'))}, "
-            f"label={_na(h1_run.get('label'))}.\n"
-            f"- {CONFIG_DISPLAY_NAMES['H2']}: runtime hybrid "
+            f"label={_na(h1_run.get('label'))}. "
+            "The historical run did not provide oasdiff findings to the model.\n"
+            f"- {CONFIG_DISPLAY_NAMES['H2']}: historical runtime hybrid "
             f"successful_cases={_na(h2_run.get('successful_cases'))}, "
-            f"label={_na(h2_run.get('label'))}.\n\n"
+            f"label={_na(h2_run.get('label'))}. "
+            "The historical run did not provide oasdiff findings to the model.\n\n"
             "## Decision answers from current evidence\n\n"
             "- Does Graphify improve Kernector? Compare A vs B exploratory "
             f"impacts {_na(_impact_total(a_run))} vs {_na(_impact_total(b_run))} "
@@ -4260,7 +4297,11 @@ def build_artifacts() -> dict[str, Any]:
         pricing=_optional_json(COMP / "pricing_matrix.json"),
         distribution=_optional_json(COMP / "distribution_matrix.json"),
         adoption=_optional_json(COMP / "adoption_matrix.json"),
-        history_dir=OUT / "history" / "previous_runs",
+        history_dir=(
+            OUT / "history" / "previous_runs"
+            if (OUT / "history" / "previous_runs").is_dir()
+            else CANONICAL_OUT / "history" / "previous_runs"
+        ),
     )
     t76u_rows = _t76u_experiment_rows()
     if t76u_rows and dashboard.get("graphify_native_investigation"):
@@ -4383,10 +4424,24 @@ def _register_history(dashboard: dict[str, Any]) -> None:
     )
 
 
+def _canonical_twelve_tab_html() -> str | None:
+    """Return the committed 12-tab dashboard when it is the canonical report."""
+    path = CANONICAL_OUT / "comparative_dashboard.html"
+    if not path.is_file():
+        return None
+    html = path.read_text(encoding="utf-8")
+    if 'id="exec"' in html and "const DATA = " not in html:
+        return html if html.endswith("\n") else html + "\n"
+    return None
+
+
 def generate() -> None:
     """Write all #733 consolidated artifacts after privacy and pin checks."""
     before_734 = {path: path.read_bytes() for path in PROTECTED_734}
     artifacts = build_artifacts()
+    twelve_tab = _canonical_twelve_tab_html()
+    if twelve_tab is not None:
+        artifacts["comparative_dashboard.html"] = twelve_tab
     OUT.mkdir(parents=True, exist_ok=True)
     for name, payload in artifacts.items():
         target = _artifact_path(name)
@@ -4394,12 +4449,17 @@ def generate() -> None:
             _write_text(target, payload)
         else:
             _write_json(target, payload)
-    _remove_obsolete_outputs()
+    if OUT == CANONICAL_OUT:
+        _remove_obsolete_outputs()
     after_734 = {path: path.read_bytes() for path in PROTECTED_734}
     if before_734 != after_734:
         raise ReportGenerationError("generator modified protected #734 deliverables")
     dashboard_html = artifacts["comparative_dashboard.html"]
-    # Rebuild dashboard payload for local confidential reports from committed HTML data.
+    current_path = OUT / "results" / "current_results_manifest.json"
+    if not current_path.is_file():
+        raise ReportGenerationError("current_results_manifest.json was not written")
+    if twelve_tab is not None:
+        return
     match_start = dashboard_html.find("const DATA = ")
     match_end = dashboard_html.find(";\n", match_start)
     if match_start == -1 or match_end == -1:
@@ -4407,9 +4467,6 @@ def generate() -> None:
     raw = dashboard_html[match_start + len("const DATA = ") : match_end]
     dashboard = json.loads(raw.replace("<\\/", "</"))
     _register_history(dashboard)
-    current_path = OUT / "results" / "current_results_manifest.json"
-    if not current_path.is_file():
-        raise ReportGenerationError("current_results_manifest.json was not written")
     try:
         validate_report_consistency(
             html=dashboard_html,
@@ -4419,7 +4476,8 @@ def generate() -> None:
         )
     except ValueError as exc:
         raise ReportGenerationError(str(exc)) from exc
-    _write_local_confidential_dashboards(dashboard)
+    if OUT == CANONICAL_OUT:
+        _write_local_confidential_dashboards(dashboard)
 
 
 def main() -> int:
@@ -4428,6 +4486,16 @@ def main() -> int:
     Returns:
         int: 0 on success, 1 on fail-closed errors.
     """
+    parser = argparse.ArgumentParser(description="Generate #733 report artifacts")
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Write generated artifacts to this directory instead of the canonical deliverable path",
+    )
+    args = parser.parse_args()
+    if args.out is not None:
+        configure_out(args.out)
     try:
         generate()
     except ReportGenerationError as exc:

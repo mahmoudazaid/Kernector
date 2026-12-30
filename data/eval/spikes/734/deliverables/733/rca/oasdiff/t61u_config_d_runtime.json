@@ -4,7 +4,7 @@
   "baseline_revision_id": "rev_b373d456e51f43ba9fd519fd823a9706",
   "blockers": [
     "ShopNova corpus has 0 same-contract OpenAPI revision pairs",
-    "Private corpus AWX.yaml and ZABBIX.yaml are distinct APIs, not a revision pair"
+    "Private corpus specifications are distinct APIs, not a revision pair"
   ],
   "candidate_revision_id": "rev_756bdc92046a4f5c99692d566970ed35",
   "change_ids": [

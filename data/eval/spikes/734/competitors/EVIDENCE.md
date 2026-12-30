@@ -48,15 +48,17 @@ Also reviewed: https://www.tricentis.com/ (SeaLights ownership / portfolio conte
 | Updated | Official Tricentis documentation URLs used for evidence |
 | Availability | SeaLights documented as Tricentis SaaS capability (not independently marketed at former URL) |
 | Self-hosted | `VERIFIED_UNSUPPORTED` per Tricentis SeaLights SaaS positioning in reviewed docs |
-| Test impact | `VERIFIED_SUPPORTED` for automated/manual test impact via SeaLights integration docs |
+| Test impact | `VERIFIED_PARTIAL` for automated/manual test impact via SeaLights integration docs |
 
 ## UNKNOWN coverage
 
 | Scope | Previous | Updated |
 |---|---|---|
-| F1–F10 | 158 / 230 (68.7%) | 151 / 230 (65.7%) |
-| F1–F13 | — | 191 / 299 (63.9%) |
-| F1–F14 (2026-12-30) | — | 84 / 322 (26.1%) |
+| F1–F10 (2026-12-15 historical) | 158 / 230 (68.7%) | 151 / 230 (65.7%) |
+| F1–F13 (2026-12-15 historical) | — | 191 / 299 (63.9%) |
+| F1–F10 (2026-12-30 current) | — | 65 / 230 (28.3%) |
+| F1–F13 (2026-12-30 current) | — | 76 / 299 (25.4%) |
+| F1–F14 (2026-12-30 current) | — | 84 / 322 (26.1%) |
 
 Like-for-like F1–F10 improvement: −7 UNKNOWN cells (−3.0 pp). Remaining UNKNOWN retained where reliable evidence is unavailable (not forced to unsupported).
 
@@ -68,7 +70,7 @@ Like-for-like F1–F10 improvement: −7 UNKNOWN cells (−3.0 pp). Remaining UN
 | F2, F6–F7, F9, F13 | `documentation_only` |
 | F8 | Docs resolved; still no hands-on tenant |
 | F10 | `not_applicable_future` |
-| F14 | `NOT_EXECUTED` — documentation-only; performance `INCONCLUSIVE` |
+| F14 | `documentation_only` — hands-on `NOT_EXECUTED`; performance `INCONCLUSIVE` |
 
 ## Files
 

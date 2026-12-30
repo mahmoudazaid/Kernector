@@ -1,0 +1,242 @@
+{
+  "actions": [],
+  "allow_rename": 1,
+  "creation": "2026-04-12 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "ops_key",
+    "item",
+    "column_break_1",
+    "page_title",
+    "lifecycle_status",
+    "scenario_key",
+    "section_header",
+    "header_html",
+    "stock_health",
+    "column_break_2",
+    "warehouse_ref",
+    "on_hand_qty",
+    "section_util",
+    "show_warehouse_util",
+    "utilization_lines",
+    "section_tp",
+    "throughput_lines",
+    "section_share",
+    "volume_share_html",
+    "volume_share_json",
+    "section_partners",
+    "routing_summary",
+    "partners",
+    "section_rules",
+    "transfer_rules_text",
+    "section_empty",
+    "empty_state_html",
+    "not_found",
+    "broken_link"
+  ],
+  "fields": [
+    {
+      "fieldname": "ops_key",
+      "fieldtype": "Data",
+      "label": "Ops Key",
+      "reqd": 1,
+      "unique": 1
+    },
+    {
+      "fieldname": "item",
+      "fieldtype": "Link",
+      "label": "Stock Item",
+      "options": "Item",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "column_break_1",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "page_title",
+      "fieldtype": "Data",
+      "label": "Page Title",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "lifecycle_status",
+      "fieldtype": "Select",
+      "label": "Lifecycle Status",
+      "options": "IN_STOCK\nCANCELLING\nCANCELLED\nRESERVED\nFAILED",
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "scenario_key",
+      "fieldtype": "Data",
+      "label": "Scenario Key",
+      "hidden": 1
+    },
+    {
+      "fieldname": "section_header",
+      "fieldtype": "Section Break",
+      "label": "Header & Metadata"
+    },
+    {
+      "fieldname": "header_html",
+      "fieldtype": "HTML",
+      "label": "Header"
+    },
+    {
+      "fieldname": "stock_health",
+      "fieldtype": "Data",
+      "label": "Stock Health"
+    },
+    {
+      "fieldname": "column_break_2",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "warehouse_ref",
+      "fieldtype": "Link",
+      "label": "Primary Warehouse",
+      "options": "Warehouse"
+    },
+    {
+      "fieldname": "on_hand_qty",
+      "fieldtype": "Float",
+      "label": "On Hand Qty"
+    },
+    {
+      "fieldname": "section_util",
+      "fieldtype": "Section Break",
+      "label": "Stock Utilization"
+    },
+    {
+      "fieldname": "show_warehouse_util",
+      "fieldtype": "Check",
+      "label": "Show Warehouse Utilization",
+      "default": "1",
+      "hidden": 1
+    },
+    {
+      "fieldname": "utilization_lines",
+      "fieldtype": "Table",
+      "label": "Utilization",
+      "options": "SN Stock Item Ops Line"
+    },
+    {
+      "fieldname": "section_tp",
+      "fieldtype": "Section Break",
+      "label": "Fulfillment Throughput"
+    },
+    {
+      "fieldname": "throughput_lines",
+      "fieldtype": "Table",
+      "label": "Throughput History",
+      "options": "SN Stock Item Ops Line"
+    },
+    {
+      "fieldname": "section_share",
+      "fieldtype": "Section Break",
+      "label": "Order Volume Share"
+    },
+    {
+      "fieldname": "volume_share_html",
+      "fieldtype": "HTML",
+      "label": "Volume Share"
+    },
+    {
+      "fieldname": "volume_share_json",
+      "fieldtype": "Code",
+      "label": "Volume Share JSON",
+      "options": "JSON",
+      "hidden": 1
+    },
+    {
+      "fieldname": "section_partners",
+      "fieldtype": "Section Break",
+      "label": "Transfer Routing"
+    },
+    {
+      "fieldname": "routing_summary",
+      "fieldtype": "Small Text",
+      "label": "Transfer Routing Summary"
+    },
+    {
+      "fieldname": "partners",
+      "fieldtype": "Table",
+      "label": "Partner Warehouses",
+      "options": "SN Transfer Partner"
+    },
+    {
+      "fieldname": "section_rules",
+      "fieldtype": "Section Break",
+      "label": "Stock Transfer Rules"
+    },
+    {
+      "fieldname": "transfer_rules_text",
+      "fieldtype": "Long Text",
+      "label": "Transfer Rules"
+    },
+    {
+      "fieldname": "section_empty",
+      "fieldtype": "Section Break",
+      "label": "Empty / Error States"
+    },
+    {
+      "fieldname": "empty_state_html",
+      "fieldtype": "HTML",
+      "label": "Empty State"
+    },
+    {
+      "fieldname": "not_found",
+      "fieldtype": "Check",
+      "label": "Not Found",
+      "default": "0",
+      "hidden": 1
+    },
+    {
+      "fieldname": "broken_link",
+      "fieldtype": "Data",
+      "label": "Broken Link Target",
+      "hidden": 1
+    }
+  ],
+  "index_web_pages_for_search": 0,
+  "links": [],
+  "modified": "2026-04-12 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "ShopNova",
+  "name": "SN Stock Item Ops",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "create": 1,
+      "delete": 1,
+      "email": 1,
+      "export": 1,
+      "print": 1,
+      "read": 1,
+      "report": 1,
+      "role": "System Manager",
+      "share": 1,
+      "write": 1
+    },
+    {
+      "create": 1,
+      "delete": 1,
+      "read": 1,
+      "write": 1,
+      "role": "ShopNova Admin"
+    },
+    {
+      "read": 1,
+      "role": "Inventory Viewer"
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1,
+  "autoname": "field:ops_key",
+  "naming_rule": "By fieldname"
+}

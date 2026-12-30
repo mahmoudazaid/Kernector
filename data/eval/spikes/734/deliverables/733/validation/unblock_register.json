@@ -47,7 +47,7 @@
     "provide OpenRouter credentials, start Docker, and pull the pinned oasdiff image",
     "authorize Graphify MCP for evaluation-only B/C and/or G",
     "authorize Claude Code + Jira MCP for Config G",
-    "authorize competitor tenant access per F1-F13"
+    "authorize competitor tenant access per F1-F14"
   ],
   "phase": 2
 }

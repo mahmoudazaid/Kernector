@@ -1,5 +1,5 @@
 {
-  "competitor_scope_note": "Issue #733 text names F1–F10 while PROTOCOL and the harness registry keep F1–F13. F11–F13 are retained. Proposed issue-text correction is not applied in this report.",
+  "competitor_scope_note": "Issue #733 text names F1–F10 while PROTOCOL and the harness registry keep F1–F14. F11–F14 are retained. Proposed issue-text correction is not applied in this report.",
   "competitor_subconfigs": {
     "F1": {
       "display_name": "Atlassian Jira Planner / Rovo / Teamwork Graph",
@@ -58,6 +58,18 @@
       "id": "F13",
       "measured": false,
       "name": "SonarQube",
+      "precision": null,
+      "recall": null
+    },
+    "F14": {
+      "display_name": "Graphify Commercial",
+      "evidence_kind": "documented",
+      "execution_status": "documentation_only",
+      "f1": null,
+      "hands_on": "INCONCLUSIVE",
+      "id": "F14",
+      "measured": false,
+      "name": "Graphify Commercial",
       "precision": null,
       "recall": null
     },
@@ -245,7 +257,7 @@
       "status": "exploratory_runtime_hybrid"
     },
     "F": {
-      "blocker": "Hands-on F1–F13 competitor tenants not authorized; matrices are documentation research. Unavailable hands-on stays INCONCLUSIVE.",
+      "blocker": "Hands-on F1–F14 competitor tenants not authorized; matrices are documentation research. Unavailable hands-on stays INCONCLUSIVE.",
       "ci95_precision": null,
       "ci95_recall": null,
       "cost_per_analysis_usd": null,

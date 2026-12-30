@@ -22,18 +22,26 @@ _DOC_KEYS = frozenset(
 _HTTP_METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
 
 
-def strip_docs(value: Any) -> Any:
+def strip_docs(value: Any, *, parent_key: str | None = None) -> Any:
     """Return a copy of an OpenAPI document without documentation-only keys.
+
+    Property names inside a ``properties`` map are schema fields, not
+    documentation keys, even when they are named ``title``, ``description``,
+    or ``tags``.
 
     Args:
         value (Any): Parsed OpenAPI object.
+        parent_key (str | None): Enclosing object key, used to preserve
+            schema property names.
 
     Returns:
         Any: Structure with documentation keys removed.
     """
     if isinstance(value, dict):
+        if parent_key == "properties":
+            return {key: strip_docs(item) for key, item in value.items()}
         return {
-            key: strip_docs(item)
+            key: strip_docs(item, parent_key=str(key))
             for key, item in value.items()
             if str(key) not in _DOC_KEYS
         }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import Any, Callable
 
@@ -27,6 +28,24 @@ class ConfigDRunResult:
     contract_evidence: dict[str, Any]
     mode: str
     acceptance_grade: bool
+
+
+def format_oasdiff_evidence(contract_evidence: dict[str, Any]) -> str:
+    """Format persisted oasdiff findings for the impact-reasoner prompt.
+
+    Args:
+        contract_evidence (dict[str, Any]): Config D contract evidence payload.
+
+    Returns:
+        str: Compact oasdiff evidence summary for the model prompt.
+    """
+    change_ids = contract_evidence.get("change_ids") or []
+    finding_count = contract_evidence.get("finding_count")
+    return (
+        f"oasdiff finding_count={finding_count}; "
+        f"change_ids={json.dumps(list(change_ids))}; "
+        f"availability={contract_evidence.get('availability')}"
+    )
 
 
 def run_config_d_case(

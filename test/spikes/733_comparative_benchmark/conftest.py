@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import subprocess
 import sys
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SCRIPTS = _REPO_ROOT / "data" / "eval" / "spikes" / "734" / "scripts"
+GENERATOR = _SCRIPTS / "generate_733_report.py"
 
 for path in (_REPO_ROOT, _SCRIPTS):
     text = str(path)
@@ -38,3 +40,24 @@ ARTIFACT_RELPATHS = {
 def artifact(name: str) -> Path:
     """Return the canonical nested path for a generated #733 artifact."""
     return OUT / ARTIFACT_RELPATHS[name]
+
+
+def generate_to(dest: Path) -> Path:
+    """Generate #733 artifacts into *dest* without rewriting the canonical dashboard.
+
+    Args:
+        dest (Path): Temporary directory that receives generated artifacts.
+
+    Returns:
+        Path: The same *dest* path after a successful generator run.
+    """
+    dest.mkdir(parents=True, exist_ok=True)
+    proc = subprocess.run(
+        [sys.executable, str(GENERATOR), "--out", str(dest)],
+        cwd=str(_REPO_ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    return dest

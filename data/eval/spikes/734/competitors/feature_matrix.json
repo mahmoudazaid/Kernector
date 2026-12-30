@@ -1601,7 +1601,7 @@
         },
         "automated_and_manual_test_impact": {
           "capability": "automated_and_manual_test_impact",
-          "status": "VERIFIED_SUPPORTED",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://sealights-docs.tricentis.com/test-optimization/how-it-works",
           "product_version_or_verification_date": "2026-12-30",
           "evidence_description": "Official SeaLights Test Impact Analysis docs map methods to tests and select relevant tests for a new build.",
@@ -3118,11 +3118,7 @@
     "F11": "blocked_no_access",
     "F12": "blocked_no_access",
     "F13": "documentation_only",
-    "F14": {
-      "hands_on": "NOT_EXECUTED",
-      "performance": "INCONCLUSIVE",
-      "evidence_kind": "documentation"
-    }
+    "F14": "documentation_only"
   },
   "notes": "Revalidated 2026-12-30 against current official documentation. F14 Graphify Commercial added; Graphify Open Source remains a separate evaluated tool, not F14. Hands-on competitor accuracy remains not_executed / INCONCLUSIVE. Missing documentation is UNKNOWN, not VERIFIED_UNSUPPORTED.",
   "unknown_coverage": {

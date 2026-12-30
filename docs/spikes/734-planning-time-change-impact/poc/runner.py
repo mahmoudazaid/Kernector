@@ -63,6 +63,7 @@ def run_config_a_case(
     shopnova_content: bool = True,
     max_input_length: int = 10_000,
     evaluation_mode: str = "exploratory",
+    oasdiff_summary: str | None = None,
 ) -> ConfigARunResult:
     """
     Execute Config A pipeline for one case.
@@ -218,6 +219,7 @@ def run_config_a_case(
         relationship_summary=relationship_summary[:rels_cap],
         max_input_length=max_input_length,
         citation_catalog=citation_catalog,
+        oasdiff_summary=oasdiff_summary,
     )
     # Intentional lane bounding is not overflow. Hard truncation is overflow
     # past the configured max_input_length.

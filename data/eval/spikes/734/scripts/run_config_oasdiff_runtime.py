@@ -3,7 +3,7 @@
 
 Uses genuine OpenAPI revision pairs when present. ShopNova currently has no
 same-contract pairs; pets fixture pairs are labeled runtime_not_dataset.
-Private AWX/ZABBIX specs are distinct APIs and are not treated as a pair.
+Private specifications are distinct APIs and are not treated as a pair.
 """
 
 from __future__ import annotations
@@ -162,7 +162,7 @@ def run_d(dataset_sha256: str) -> dict[str, Any]:
         "f1": None,
         "blockers": [
             "ShopNova corpus has 0 same-contract OpenAPI revision pairs",
-            "Private corpus AWX.yaml and ZABBIX.yaml are distinct APIs, not a revision pair",
+            "Private corpus specifications are distinct APIs, not a revision pair",
         ],
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
     }

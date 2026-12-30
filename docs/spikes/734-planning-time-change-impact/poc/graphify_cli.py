@@ -13,6 +13,7 @@ import os
 import re
 import subprocess
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -67,6 +68,27 @@ class GraphifyRetrieval:
     raw_outputs: tuple[str, ...]
     commands: tuple[str, ...]
     elapsed_ms: float
+    revision_at: str = ""
+
+
+def _graph_revision_at(graph_paths: Sequence[Path]) -> str:
+    """Return the latest graph-file mtime as a UTC revision timestamp.
+
+    Args:
+        graph_paths (Sequence[Path]): Graphify ``graph.json`` files.
+
+    Returns:
+        str: ISO-8601 UTC timestamp, or empty when no graph file exists.
+    """
+    mtimes: list[float] = []
+    for raw in graph_paths:
+        path = Path(raw)
+        if path.is_file():
+            mtimes.append(path.stat().st_mtime)
+    if not mtimes:
+        return ""
+    stamp = datetime.fromtimestamp(max(mtimes), tz=UTC).replace(microsecond=0)
+    return stamp.isoformat().replace("+00:00", "Z")
 
 
 @dataclass(frozen=True)
@@ -326,6 +348,7 @@ def retrieve_graphify_evidence(
         raw_outputs=tuple(raw_outputs),
         commands=tuple(commands),
         elapsed_ms=elapsed_ms,
+        revision_at=_graph_revision_at(graph_paths),
     )
     if recover_registration:
         return attach_registered_file_evidence(retrieval)
@@ -669,6 +692,7 @@ def attach_registered_file_evidence(retrieval: GraphifyRetrieval) -> GraphifyRet
         raw_outputs=retrieval.raw_outputs,
         commands=retrieval.commands,
         elapsed_ms=retrieval.elapsed_ms,
+        revision_at=retrieval.revision_at,
     )
 
 

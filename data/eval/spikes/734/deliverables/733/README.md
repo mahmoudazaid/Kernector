@@ -67,6 +67,6 @@ Current Config A/B/C/E/H1/H2 overlays use frozen `deepseek/deepseek-v4.1-flash`.
 
 ## Adding experiments and metrics
 
-Register new configurations, variants, datasets, competitors, or metrics in the existing manifests and RCA artifacts. The generator discovers those registries and updates this same eight-tab dashboard. Do not add a second active HTML report.
+Register new configurations, variants, datasets, competitors, or metrics in the existing manifests and RCA artifacts. The generator discovers those registries and updates this same 12-tab dashboard. Do not add a second active HTML report.
 
 Missing measurements stay N/A. Citation validity is not impact-detection accuracy. Diagnostic scores are not acceptance-grade evidence.

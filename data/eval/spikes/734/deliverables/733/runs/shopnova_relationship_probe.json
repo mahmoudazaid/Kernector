@@ -96,7 +96,7 @@
       "exploratory_executed": true,
       "acceptance_executed": false,
       "blocker_hands_on": "Competitor tenants not authorized",
-      "missing_dependency": "Trial licenses per F1–F13",
+      "missing_dependency": "Trial licenses per F1–F14",
       "related_issues": [
         "#733",
         "#734"
@@ -714,7 +714,7 @@
       "F": {
         "status": "DOCUMENTATION_VERIFIED",
         "partial": false,
-        "what_ran": "Competitor documentation matrices F1–F13 (no tenant execution)"
+        "what_ran": "Competitor documentation matrices F1–F14 (no tenant execution)"
       }
     }
   },

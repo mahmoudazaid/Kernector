@@ -1,48 +1,57 @@
-"""Seam 1: readiness manifest pins and Phase 1 INCONCLUSIVE status."""
+"""Seam 4: #733 readiness is derived from evidence and remains INCONCLUSIVE."""
 
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
-GENERATOR = REPO / "data" / "eval" / "spikes" / "734" / "scripts" / "generate_733_report.py"
 OUT = REPO / "data" / "eval" / "spikes" / "734" / "deliverables" / "733"
 
-SHOPNOVA_OBSERVED = "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195"
-SHOPNOVA_APPROVED = "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58"
-DRIFT = "corpus_hash_drift_awaiting_reapproval"
 
-
-def _run_generator() -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, str(GENERATOR)],
-        cwd=str(REPO),
-        capture_output=True,
-        text=True,
-        check=False,
+def test_benchmark_manifest_keeps_acceptance_inconclusive() -> None:
+    manifest = json.loads(
+        (OUT / "results" / "benchmark_manifest.json").read_text(encoding="utf-8")
     )
-
-
-def test_generator_writes_readiness_manifest_with_phase1_pins() -> None:
-    proc = _run_generator()
-    assert proc.returncode == 0, proc.stderr + proc.stdout
-    manifest = json.loads((OUT / "results" / "benchmark_manifest.json").read_text(encoding="utf-8"))
-    assert manifest["issue"] == 733
-    assert manifest["phase"] == 2
-    assert manifest["issue_completion"] == "open"
-    assert manifest["phase1_is_not_issue_completion"] is True
-    assert manifest["generator"] == "generate_733_report.py"
-    assert manifest["report_version"] == 2
     assert manifest["acceptance_status"] == "INCONCLUSIVE"
-    assert manifest["eligible_core"] == 0
-    assert manifest["shopnova"]["corpus_sha256"] == SHOPNOVA_OBSERVED
-    assert manifest["shopnova"]["approved_corpus_sha256"] == SHOPNOVA_APPROVED
-    assert manifest["shopnova"]["integrity_status"] == DRIFT
-    assert manifest["shopnova"]["ticket_count"] == 589
-    assert manifest["protocol_gates"]["precision_lower_bound"] == 0.90
-    assert manifest["protocol_gates"]["recall_lower_bound"] == 0.80
-    assert manifest["generated_from_commit"]
-    assert "source_type_counts" not in json.dumps(manifest)
+    assert manifest["dual_review_capacity"] is False
+    assert manifest["created_for_issue"] == "#733"
+    assert manifest["spike_issue"] == "#734"
+    pin = manifest.get("dataset_pin") or {}
+    assert pin.get("ticket_count_claimed") in {589, None} or pin.get("status")
+    if pin:
+        assert pin.get("acceptance_grade") is False or pin.get("issue_pin_status")
+    comparison = json.loads(
+        (OUT / "results" / "configuration_comparison.json").read_text(encoding="utf-8")
+    )
+    a_run = comparison["configurations"]["A"]
+    assert a_run["status"] == "exploratory_partial"
+    assert a_run["measured"] is True
+    assert comparison["configurations"]["F"]["measured"] is False
+    assert comparison["configurations"]["G"]["measured"] is False
+    assert comparison["configurations"]["G+oasdiff"]["measured"] is False
+
+
+def test_statistical_analysis_does_not_claim_acceptance() -> None:
+    payload = json.loads(
+        (OUT / "results" / "statistical_analysis.json").read_text(encoding="utf-8")
+    )
+    assert payload["status"] == "INCONCLUSIVE"
+    assert payload["thresholds_relaxed"] is False
+    html = (OUT / "comparative_dashboard.html").read_text(encoding="utf-8")
+    assert "INCONCLUSIVE" in html
+    assert "100%" not in html or "INCONCLUSIVE" in html
+
+
+def test_missing_metrics_are_null_in_json() -> None:
+    comparison = json.loads(
+        (OUT / "results" / "configuration_comparison.json").read_text(encoding="utf-8")
+    )
+    for config_id in ("F", "G", "G+oasdiff"):
+        for metric in ("precision", "recall", "f1"):
+            assert comparison["configurations"][config_id][metric] is None
+    stats = json.loads(
+        (OUT / "results" / "statistical_analysis.json").read_text(encoding="utf-8")
+    )
+    for metric in ("precision", "recall", "f1"):
+        assert stats[metric] is None

@@ -23,26 +23,14 @@ from poc.graphify_cli import (
 
 @dataclass
 class RetrievalProbe:
-    """Instrumentation proving residual RAG paths did or did not fire."""
+    """Identity of the Graphify retriever that replaced product RAG retrieval.
+
+    Isolation is structural: Config C and H2 inject this retriever in place of
+    AskKnowledge rewrite/retrieve. Unwired call counters are not isolation evidence.
+    """
 
     retriever_class: str = ""
-    vector_store_calls: int = 0
-    embedder_calls: int = 0
-    rewriter_calls: int = 0
-    chat_calls: int = 0
     generation_hit_ids: list[str] = field(default_factory=list)
-
-    def mark_vector(self) -> None:
-        self.vector_store_calls += 1
-
-    def mark_embed(self) -> None:
-        self.embedder_calls += 1
-
-    def mark_rewrite(self) -> None:
-        self.rewriter_calls += 1
-
-    def mark_chat(self) -> None:
-        self.chat_calls += 1
 
 
 def _hit_to_scored(hit: GraphifyHit, *, index: int, score: float) -> ScoredChunk:

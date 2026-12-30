@@ -2,8 +2,8 @@
 
 Hands-on competitor evaluation is **INCONCLUSIVE**.
 Documented claims stay separate from measured results.
-External competitor solutions remain the full F1–F13 registry: Atlassian Jira Planner / Rovo / Teamwork Graph, Optic, itemis ANALYZE, Teamscale, PactFlow, Bump.sh, CodeScene, Tricentis SeaLights, Sourcegraph, Atlas, CAST Imaging, Xray AI Hub, SonarQube. Issue text currently names F1–F10.
-Feature matrix verification_date remains 2026-12-15.
+External competitor solutions remain the full F1–F14 registry: Atlassian Jira Planner / Rovo / Teamwork Graph, Optic, itemis ANALYZE, Teamscale, PactFlow, Bump.sh, CodeScene, Tricentis SeaLights, Sourcegraph, Atlas, CAST Imaging, Xray AI Hub, SonarQube, Graphify Commercial. Issue text currently names F1–F10.
+Feature matrix verification_date remains 2026-12-30.
 measured_benchmark_results remains not_executed for competitive accuracy. F6 and F13 are limited measured runtime probes only.
 
 ## Measured Kernector exploratory results
@@ -17,5 +17,5 @@ measured_benchmark_results remains not_executed for competitive accuracy. F6 and
 
 ## Where Kernector currently stands versus competitors
 
-Hands-on F1–F13 comparison is unauthorized. Documentation evidence cannot be treated as measured superiority. Remaining gaps: frozen dual-reviewed ground truth, same-contract revision pairs, live external toolchain session, and authorized competitor tenants.
+Hands-on F1–F14 comparison is unauthorized. Documentation evidence cannot be treated as measured superiority. Remaining gaps: frozen dual-reviewed ground truth, same-contract revision pairs, live external toolchain session, and authorized competitor tenants.
 Commercial assumptions that still need customer validation: willingness to pay, SaaS versus consulting packaging, and whether Graphify-assisted coverage is valued over RAG-only answers.

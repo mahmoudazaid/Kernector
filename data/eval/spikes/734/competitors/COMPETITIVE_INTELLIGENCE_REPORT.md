@@ -1,15 +1,18 @@
 # Competitive & Market Intelligence Report — #734 Config F
 
-**Verification date:** 2026-12-15  
+**Verification date:** 2026-12-30  
 **Measured benchmarks:** not executed (documentation-only pass)  
-**Competitors:** F1–F13 (F1–F10 preserved; F11 CAST Imaging, F12 Xray AI Hub, F13 SonarQube added)
+**Competitors:** F1–F14 (F1–F10 preserved; F11 CAST Imaging, F12 Xray AI Hub, F13 SonarQube, F14 Graphify Commercial added). Graphify Open Source is a separate evaluated tool, not F14.
 
 ## UNKNOWN coverage
 
 | Scope | Previous | Updated |
 |---|---|---|
-| F1–F10 (like-for-like) | 158 / 230 (68.7%) | 151 / 230 (65.7%) |
-| F1–F13 | — | 191 / 299 (63.9%) |
+| F1–F10 (2026-12-15 historical) | 158 / 230 (68.7%) | 151 / 230 (65.7%) |
+| F1–F13 (2026-12-15 historical) | — | 191 / 299 (63.9%) |
+| F1–F10 (2026-12-30 current) | — | 65 / 230 (28.3%) |
+| F1–F13 (2026-12-30 current) | — | 76 / 299 (25.4%) |
+| F1–F14 (2026-12-30 current) | — | 84 / 322 (26.1%) |
 
 ## Evidence integrity
 

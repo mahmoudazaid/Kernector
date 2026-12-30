@@ -224,7 +224,7 @@
         "F11",
         "F13"
       ],
-      "verified_competitor_coverage": "F1 Rovo not self-hosted; F8 SaaS-only. F4/F9/F11/F13 VERIFIED_SUPPORTED (or equivalent) for self-hosting, some with VERIFIED_PARTIAL planning-time impact. byok_and_local_models remains UNKNOWN for all F1–F13 — BYOK gaps are not established advantages.",
+      "verified_competitor_coverage": "F1 Rovo not self-hosted; F8 SaaS-only. F4/F9/F11/F13 VERIFIED_SUPPORTED (or equivalent) for self-hosting, some with VERIFIED_PARTIAL planning-time impact. byok_and_local_models remains UNKNOWN for all F1–F14 — BYOK gaps are not established advantages.",
       "verified_differentiation": "Hypothesis only: intersection of self-host + BYOK + planning-time multi-source impact. Cannot claim sparse coverage while BYOK is UNKNOWN and F4/F9/F11 already self-host.",
       "target_customer_segment": "Germany/EU enterprises with self-host mandates",
       "evidence_of_customer_spending": "Self-host Sonar/CAST/Teamscale spend exists for adjacent needs",

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 from application.contracts import AskRequest
 from contracts.citation_validation import CitationContext, EvidenceIndexEntry
-from poc.config_c.runner import run_config_c_case
+from poc.config_c.runner import ConfigCRunnerError, run_config_c_case
 from poc.eval_context import EvalRunContext
 from poc.graphify_cli import GraphifyHit, GraphifyRetrieval
 from poc.prompts import IMPACT_PROMPT_KEY, impact_prompt_content_hash
@@ -224,3 +226,71 @@ def test_config_c_keeps_selected_graphify_hits_in_query_after_catalog() -> None:
     assert result.rag_fallback_used is False
     assert "no_assemble_rag" in result.prediction["product_gaps"]
     assert "graphify_only_retrieval" in result.prediction["product_gaps"]
+
+
+def test_config_c_acceptance_rejects_current_content_snapshot() -> None:
+    with pytest.raises(ConfigCRunnerError, match="historical|acceptance|reconstructable"):
+        run_config_c_case(
+            _ctx(),
+            planning_snapshot={
+                "planning_revision_id": "rev-SYN-1-deadbeef",
+                "content_hash": "h1",
+                "evidence_cutoff_at": "2024-01-01T00:00:00Z",
+                "revision_at": "2023-01-01T00:00:00Z",
+                "snapshot_origin": "current_content",
+            },
+            ask=_FakeAsk(_ANSWER),
+            ask_request_factory=lambda **kwargs: AskRequest(**kwargs),
+            citation_context=_citation_ctx(),
+            graph_paths=["shopnova/graph.json"],
+            graphify_bin="graphify",
+            graphify_query="sales order",
+            retrieve_fn=lambda **_k: _hit(),
+            evaluation_mode="acceptance",
+        )
+
+
+def test_config_c_rejects_non_reconstructable_snapshot() -> None:
+    with pytest.raises(ConfigCRunnerError, match="reconstructable"):
+        run_config_c_case(
+            _ctx(),
+            planning_snapshot={
+                "evidence_cutoff_at": "2024-01-01T00:00:00Z",
+                "revision_at": "2023-01-01T00:00:00Z",
+            },
+            ask=_FakeAsk(_ANSWER),
+            ask_request_factory=lambda **kwargs: AskRequest(**kwargs),
+            citation_context=_citation_ctx(),
+            graph_paths=["shopnova/graph.json"],
+            graphify_bin="graphify",
+            graphify_query="sales order",
+            retrieve_fn=lambda **_k: _hit(),
+        )
+
+
+def test_config_c_rejects_graphify_revision_after_cutoff() -> None:
+    retrieval = GraphifyRetrieval(
+        query="sales order",
+        hits=_hit().hits,
+        raw_outputs=_hit().raw_outputs,
+        commands=_hit().commands,
+        elapsed_ms=8.0,
+        revision_at="2025-01-01T00:00:00Z",
+    )
+    with pytest.raises(ConfigCRunnerError, match="after evidence cutoff"):
+        run_config_c_case(
+            _ctx(),
+            planning_snapshot={
+                "planning_revision_id": "rev-1",
+                "content_hash": "h1",
+                "evidence_cutoff_at": "2024-01-01T00:00:00Z",
+                "revision_at": "2023-01-01T00:00:00Z",
+            },
+            ask=_FakeAsk(_ANSWER),
+            ask_request_factory=lambda **kwargs: AskRequest(**kwargs),
+            citation_context=_citation_ctx(),
+            graph_paths=["shopnova/graph.json"],
+            graphify_bin="graphify",
+            graphify_query="sales order",
+            retrieve_fn=lambda **_k: retrieval,
+        )

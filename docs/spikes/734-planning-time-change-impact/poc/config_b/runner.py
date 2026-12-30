@@ -27,6 +27,11 @@ from poc.graphify_cli import (
     retrieve_graphify_evidence,
     select_graphify_evidence,
 )
+from poc.eval_snapshot_gate import (
+    acceptance_grade_for_snapshot,
+    enforce_planning_snapshot,
+    graphify_revision_at,
+)
 from poc.impact_reasoner import build_impact_query, run_impact_reasoning
 from poc.prompts import IMPACT_PROMPT_KEY, impact_prompt_content_hash
 from poc.relationship_filters import validate_relationship_filters
@@ -72,6 +77,7 @@ def run_config_b_case(
     graphify_max_chars: int = 3500,
     evaluation_mode: str = "exploratory",
     retrieve_fn: Callable[..., GraphifyRetrieval] | None = None,
+    oasdiff_summary: str | None = None,
 ) -> ConfigBRunResult:
     """
     Execute Config B: RAG assemble/relationships plus real Graphify retrieval.
@@ -97,6 +103,8 @@ def run_config_b_case(
         graphify_max_chars (int): Bounded Graphify evidence character budget.
         evaluation_mode (str): ``exploratory`` or ``acceptance``.
         retrieve_fn (Callable | None): Optional retrieval seam for tests.
+        oasdiff_summary (str | None): Optional persisted oasdiff findings for
+            combined Config H1 prompts.
 
     Returns:
         ConfigBRunResult: Fused prediction and Graphify provenance.
@@ -111,6 +119,12 @@ def run_config_b_case(
     pinned_prompt_hash = ctx.pins.get("prompt_content_hashes", {}).get(IMPACT_PROMPT_KEY)
     if pinned_prompt_hash != impact_prompt_content_hash():
         raise ConfigBRunnerError("Config B prompt hash pin mismatch")
+    enforce_planning_snapshot(
+        planning_snapshot,
+        evidence_cutoff_at=ctx.evidence_cutoff_at,
+        evaluation_mode=evaluation_mode,
+        error_cls=ConfigBRunnerError,
+    )
 
     retrieve = retrieve_fn or retrieve_graphify_evidence
     try:
@@ -122,10 +136,16 @@ def run_config_b_case(
     except GraphifyCliError as exc:
         raise ConfigBRunnerError(str(exc)) from exc
 
+    revision_at = graphify_revision_at(
+        graphify,
+        planning_snapshot,
+        evidence_cutoff_at=ctx.evidence_cutoff_at,
+        error_cls=ConfigBRunnerError,
+    )
     citation_context = merge_graphify_citation_evidence(
         citation_context,
         graphify,
-        revision_at=ctx.evidence_cutoff_at,
+        revision_at=revision_at,
     )
 
     filters = validate_relationship_filters(relationship_filters)
@@ -272,6 +292,7 @@ def run_config_b_case(
         relationship_budget_share=r_share,
         graphify_budget_share=g_share,
         citation_catalog=citation_catalog,
+        oasdiff_summary=oasdiff_summary,
     )
     # Intentional assemble/rels bounding is not the Graphify truncation defect.
     # Ranked selection that drops hits under budget is recorded as
@@ -316,7 +337,10 @@ def run_config_b_case(
         query_truncated=truncated,
         ask_run=ask_run,
         mode=tagged["mode"],
-        acceptance_grade=bool(tagged["acceptance_grade"]),
+        acceptance_grade=acceptance_grade_for_snapshot(
+            tagged_acceptance_grade=bool(tagged["acceptance_grade"]),
+            planning_snapshot=planning_snapshot,
+        ),
         claim_citation_valid=claim_valid,
         claim_citation_total=claim_total,
     )

@@ -20,7 +20,7 @@ Human-facing execution index. Methodology lives in [PROTOCOL.md](PROTOCOL.md). A
 | Plan approved | Yes |
 | Issue body + Config G extension | Applied under `#734` (no duplicate ticket) |
 | Competitive docs research | UNKNOWN **25.4%** (76/299); was 63.9% — target &lt;15% not met without guessing |
-| Hands-on F1–F13 | **0** (`blocked_no_access` / documentation_only) |
+| Hands-on F1–F14 | **0** (`blocked_no_access` / documentation_only) |
 | ShopNova migration | Hash drift awaiting owner reapproval; **eligible_core=0** |
 | Private dataset path | Supported via `KERNECTOR_EVAL_PRIVATE_DATASET_ROOT` (gitignored) |
 | GT freeze | Not started |
@@ -32,7 +32,7 @@ Human-facing execution index. Methodology lives in [PROTOCOL.md](PROTOCOL.md). A
 | #733 report generator | `uv run python data/eval/spikes/734/scripts/generate_733_report.py` |
 | Phase 1 merge | Not started |
 
-Future #733 benchmark runs update the same eight-tab dashboard. Do not introduce a second active HTML report.
+Future #733 benchmark runs update the same 12-tab dashboard. Do not introduce a second active HTML report.
 
 ## Phase 1 DoD (summary)
 

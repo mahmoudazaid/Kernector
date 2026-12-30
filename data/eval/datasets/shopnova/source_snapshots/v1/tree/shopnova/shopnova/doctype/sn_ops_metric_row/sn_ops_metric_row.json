@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "allow_rename": 1,
+  "creation": "2026-04-12 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "metric_label",
+    "metric_value",
+    "unit",
+    "trend"
+  ],
+  "fields": [
+    {
+      "fieldname": "metric_label",
+      "fieldtype": "Data",
+      "label": "Metric",
+      "in_list_view": 1,
+      "reqd": 1
+    },
+    {
+      "fieldname": "metric_value",
+      "fieldtype": "Data",
+      "label": "Value",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "unit",
+      "fieldtype": "Data",
+      "label": "Unit",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "trend",
+      "fieldtype": "Select",
+      "label": "Trend",
+      "options": "\nUp\nDown\nFlat",
+      "in_list_view": 1
+    }
+  ],
+  "index_web_pages_for_search": 0,
+  "links": [],
+  "modified": "2026-04-12 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "ShopNova",
+  "name": "SN Ops Metric Row",
+  "owner": "Administrator",
+  "permissions": [],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1,
+  "istable": 1,
+  "editable_grid": 1
+}

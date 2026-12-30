@@ -1,4 +1,4 @@
-"""Permanent #733 eight-tab dashboard payload, history, and consistency checks.
+"""Permanent #733 12-tab dashboard payload, history, and consistency checks.
 
 Builders consume validated execution artifacts. Missing measurements stay
 ``None`` and render as N/A. Diagnostic scores are never promoted to
@@ -22,24 +22,32 @@ if str(SPIKE) not in sys.path:
 from contracts.competitor_matrix import COMPETITOR_CAPABILITY_KEYS  # noqa: E402
 
 TABS: tuple[str, ...] = (
-    "overview",
-    "configurations",
+    "exec",
+    "objectives",
+    "datasets",
+    "configs",
     "graphify",
     "oasdiff",
     "competitors",
-    "datasets",
-    "history",
-    "decision",
+    "objvs",
+    "diff",
+    "arch",
+    "roadmap",
+    "accept",
 )
 TAB_LABELS: dict[str, str] = {
-    "overview": "Overview",
-    "configurations": "Configurations",
-    "graphify": "Graphify",
-    "oasdiff": "oasdiff",
-    "competitors": "Competitors",
-    "datasets": "Datasets",
-    "history": "History",
-    "decision": "Decision",
+    "exec": "1. Executive Summary",
+    "objectives": "2. Kernector Product Objectives",
+    "datasets": "3. Dataset Coverage",
+    "configs": "4. Architecture Configurations",
+    "graphify": "5. Graphify Evaluation",
+    "oasdiff": "6. oasdiff Evaluation",
+    "competitors": "7. Competitor Matrix",
+    "objvs": "8. Business Objectives vs Competitors",
+    "diff": "9. Competitive Differentiation",
+    "arch": "10. Architecture Decisions",
+    "roadmap": "11. Roadmap Recommendations",
+    "accept": "12. Evidence and Acceptance Status",
 }
 SHORT_CONFIG_NAMES: dict[str, str] = {
     "A": "Kernector RAG",

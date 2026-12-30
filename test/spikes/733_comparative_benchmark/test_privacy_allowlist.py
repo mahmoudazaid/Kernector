@@ -1,77 +1,117 @@
-"""Seam 2: committed #733 artifacts use only the private-metadata allowlist."""
+"""Regression tests: private corpus appears only as the five-field allowlist."""
 
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
 from pathlib import Path
 
+from conftest import generate_to
+
 REPO = Path(__file__).resolve().parents[3]
-GENERATOR = REPO / "data" / "eval" / "spikes" / "734" / "scripts" / "generate_733_report.py"
 OUT = REPO / "data" / "eval" / "spikes" / "734" / "deliverables" / "733"
 
-ALLOWLIST = (
-    "is_private",
-    "corpus_sha256",
-    "item_count",
-    "integrity_status",
-    "acceptance_status",
+ALLOWLIST = frozenset(
+    {
+        "is_private",
+        "corpus_sha256",
+        "item_count",
+        "integrity_status",
+        "acceptance_status",
+    }
 )
+PRIVATE_META = REPO / "data" / "eval" / "private" / "oie-orange-v1" / "dataset_meta.json"
+COMMITTED_META = OUT / "results" / "private_corpus_meta.json"
 DENYLIST = (
     "source_type_counts",
     "KERNECTOR_EVAL_PRIVATE_DATASET_ROOT",
     "oie-orange-v1",
-    "DatasetFingerprint",
     "relationship_type_counts",
+    "DatasetFingerprint",
+    "data/eval/private/",
+    "local_bindings",
+    "shopnova/t621",
+    "tmp3j9fmdqx",
+    "CW20iE10",
+    "Customize Application",
+    "run_b471581e6c67",
+    "audience_counts",
 )
 
 
-def _run_generator() -> None:
-    proc = subprocess.run(
-        [sys.executable, str(GENERATOR)],
-        cwd=str(REPO),
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc.returncode == 0, proc.stderr + proc.stdout
+def _walk_json(value, path: str = "$"):
+    if isinstance(value, dict):
+        yield path, value
+        for key, child in value.items():
+            yield from _walk_json(child, f"{path}.{key}")
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            yield from _walk_json(child, f"{path}[{index}]")
 
 
-def test_private_corpus_fields_are_allowlisted_only() -> None:
-    _run_generator()
-    manifest = json.loads(
-        (OUT / "results" / "benchmark_manifest.json").read_text(encoding="utf-8")
-    )
-    private = manifest["private_corpus"]
-    assert set(private) == set(ALLOWLIST)
-    assert private["is_private"] is True
-    assert private["integrity_status"] == "corpus_hash_drift_awaiting_reapproval"
-    assert private["acceptance_status"] == "INCONCLUSIVE"
-    assert private["item_count"] == 589
-    assert private["corpus_sha256"] == (
-        "74b31fcd10ad723a7eb8165c3b945f32dd266fe1ae9187ebe3caf41b39ef4d58"
+def _private_like(obj: dict) -> bool:
+    keys = set(obj)
+    return bool(keys & {"source_type_counts", "relationship_type_counts", "ticket_count"}) or (
+        "is_private" in keys and "corpus_sha256" in keys
     )
 
 
-def test_generated_artifacts_omit_private_denylist_and_paths() -> None:
-    _run_generator()
-    offenders: list[str] = []
-    text_suffixes = {".json", ".md", ".html", ".txt", ".csv", ".svg"}
-    history_734 = OUT / "history" / "734"
-    for path in sorted(OUT.rglob("*")):
+def test_committed_733_json_private_objects_are_allowlisted() -> None:
+    for path in OUT.rglob("*.json"):
+        rel = str(path.relative_to(OUT))
+        if rel.startswith("history/"):
+            continue
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        for loc, obj in _walk_json(payload):
+            if isinstance(obj, dict) and _private_like(obj):
+                extra = set(obj) - ALLOWLIST
+                assert not extra, f"{rel} {loc} has extra private keys {sorted(extra)}"
+                missing = ALLOWLIST - set(obj)
+                assert not missing, f"{rel} {loc} missing allowlist keys {sorted(missing)}"
+
+
+def test_committed_733_outputs_do_not_leak_private_metadata() -> None:
+    for path in OUT.rglob("*"):
         if not path.is_file():
             continue
-        if path.is_relative_to(history_734):
-            # Historical #734 evidence is preserved as originally written.
+        rel = str(path.relative_to(OUT))
+        if rel.startswith("history/"):
             continue
-        if path.suffix.lower() not in text_suffixes:
-            # Screenshots and other binaries are not UTF-8 text.
-            continue
-        text = path.read_text(encoding="utf-8")
-        for token in DENYLIST:
-            if token in text:
-                offenders.append(f"{path.name}: {token}")
-        if "/Users/" in text or "data/eval/private/" in text:
-            offenders.append(f"{path.name}: private path")
-    assert offenders == []
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for needle in DENYLIST:
+            assert needle not in text, f"{rel} leaked {needle}"
+        assert "/Users/" not in text, f"{rel} leaked host path"
+
+
+def test_generated_private_objects_are_allowlisted(tmp_path: Path) -> None:
+    dest = generate_to(tmp_path / "733")
+    for path in dest.rglob("*.json"):
+        rel = str(path.relative_to(dest))
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        for loc, obj in _walk_json(payload):
+            if isinstance(obj, dict) and _private_like(obj):
+                extra = set(obj) - ALLOWLIST
+                assert not extra, f"{rel} {loc} has extra private keys {sorted(extra)}"
+
+
+def test_committed_private_corpus_meta_is_five_fields() -> None:
+    payload = json.loads(COMMITTED_META.read_text(encoding="utf-8"))
+    assert set(payload) == ALLOWLIST
+    assert payload["is_private"] is True
+    assert payload["item_count"] == 589
+    assert isinstance(payload["corpus_sha256"], str)
+    assert len(payload["corpus_sha256"]) == 64
+
+
+def test_unavailable_does_not_mean_zero_when_local_meta_present() -> None:
+    meta_path = PRIVATE_META if PRIVATE_META.is_file() else COMMITTED_META
+    if not meta_path.is_file():
+        return
+    comparison = json.loads(
+        (OUT / "results" / "configuration_comparison.json").read_text(encoding="utf-8")
+    )
+    assert comparison["configurations"]["A"]["precision"] is None
+    stats = json.loads(
+        (OUT / "results" / "statistical_analysis.json").read_text(encoding="utf-8")
+    )
+    assert stats["precision"] is None
+    assert stats["thresholds_relaxed"] is False

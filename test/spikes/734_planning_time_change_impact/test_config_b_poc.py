@@ -545,3 +545,77 @@ def test_config_b_fails_closed_on_graphify_error() -> None:
             graphify_query="sales order",
             retrieve_fn=_boom,
         )
+
+
+def test_config_b_acceptance_rejects_current_content_snapshot() -> None:
+    with pytest.raises(ConfigBRunnerError, match="historical|acceptance|reconstructable"):
+        run_config_b_case(
+            _ctx(),
+            planning_snapshot={
+                "planning_revision_id": "rev-SYN-1-deadbeef",
+                "content_hash": "h1",
+                "evidence_cutoff_at": "2024-01-01T00:00:00Z",
+                "revision_at": "2023-01-01T00:00:00Z",
+                "snapshot_origin": "current_content",
+            },
+            assemble_fn=lambda _req: {"bundle": "ok"},
+            list_relationships_fn=lambda *_a, **_k: (),
+            ask=_FakeAsk(_ANSWER),
+            ask_request_factory=lambda **kwargs: AskRequest(**kwargs),
+            citation_context=_citation_ctx(),
+            graph_paths=["shopnova/graph.json"],
+            graphify_bin="graphify",
+            graphify_query="sales order",
+            retrieve_fn=lambda **_k: _graphify_hit(),
+            evaluation_mode="acceptance",
+        )
+
+
+def test_config_b_rejects_non_reconstructable_snapshot() -> None:
+    with pytest.raises(ConfigBRunnerError, match="reconstructable"):
+        run_config_b_case(
+            _ctx(),
+            planning_snapshot={
+                "evidence_cutoff_at": "2024-01-01T00:00:00Z",
+                "revision_at": "2023-01-01T00:00:00Z",
+            },
+            assemble_fn=lambda _req: {"bundle": "ok"},
+            list_relationships_fn=lambda *_a, **_k: (),
+            ask=_FakeAsk(_ANSWER),
+            ask_request_factory=lambda **kwargs: AskRequest(**kwargs),
+            citation_context=_citation_ctx(),
+            graph_paths=["shopnova/graph.json"],
+            graphify_bin="graphify",
+            graphify_query="sales order",
+            retrieve_fn=lambda **_k: _graphify_hit(),
+        )
+
+
+def test_config_b_rejects_graphify_revision_after_cutoff() -> None:
+    retrieval = GraphifyRetrieval(
+        query="sales order",
+        hits=_graphify_hit().hits,
+        raw_outputs=_graphify_hit().raw_outputs,
+        commands=_graphify_hit().commands,
+        elapsed_ms=12.0,
+        revision_at="2025-01-01T00:00:00Z",
+    )
+    with pytest.raises(ConfigBRunnerError, match="after evidence cutoff"):
+        run_config_b_case(
+            _ctx(),
+            planning_snapshot={
+                "planning_revision_id": "rev-1",
+                "content_hash": "h1",
+                "evidence_cutoff_at": "2024-01-01T00:00:00Z",
+                "revision_at": "2023-01-01T00:00:00Z",
+            },
+            assemble_fn=lambda _req: {"bundle": "ok"},
+            list_relationships_fn=lambda *_a, **_k: (),
+            ask=_FakeAsk(_ANSWER),
+            ask_request_factory=lambda **kwargs: AskRequest(**kwargs),
+            citation_context=_citation_ctx(),
+            graph_paths=["shopnova/graph.json"],
+            graphify_bin="graphify",
+            graphify_query="sales order",
+            retrieve_fn=lambda **_k: retrieval,
+        )

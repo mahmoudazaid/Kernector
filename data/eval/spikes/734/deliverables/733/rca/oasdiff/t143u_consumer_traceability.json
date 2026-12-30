@@ -9,7 +9,7 @@
       "needles": [
         "ansible-tower",
         "/api/v2/jobs",
-        "AWX"
+        "private_spec_a"
       ],
       "consumer_hit_count": 0,
       "consumers": [],
@@ -21,7 +21,7 @@
     {
       "alias": "private_spec_b",
       "needles": [
-        "zabbix",
+        "private_spec_b",
         "/api_jsonrpc.php"
       ],
       "consumer_hit_count": 0,

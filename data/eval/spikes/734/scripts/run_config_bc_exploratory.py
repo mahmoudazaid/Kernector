@@ -71,31 +71,23 @@ def _pins(config: str, dataset_sha256: str, chat_model: str) -> dict[str, Any]:
 
 
 def _serialize_retrieval_probe(probe: Any) -> dict[str, Any] | None:
-    """Return evaluation-only Config C isolation counters.
+    """Return evaluation-only Config C isolation identity.
 
     Args:
         probe (Any): RetrievalProbe or mapping, if present.
 
     Returns:
-        dict[str, Any] | None: Probe counters, or None when absent.
+        dict[str, Any] | None: Retriever identity, or None when absent.
     """
     if probe is None:
         return None
     if isinstance(probe, dict):
         return {
             "retriever_class": probe.get("retriever_class"),
-            "vector_store_calls": probe.get("vector_store_calls"),
-            "embedder_calls": probe.get("embedder_calls"),
-            "rewriter_calls": probe.get("rewriter_calls"),
-            "chat_calls": probe.get("chat_calls"),
             "generation_hit_count": len(probe.get("generation_hit_ids") or []),
         }
     return {
         "retriever_class": getattr(probe, "retriever_class", ""),
-        "vector_store_calls": getattr(probe, "vector_store_calls", None),
-        "embedder_calls": getattr(probe, "embedder_calls", None),
-        "rewriter_calls": getattr(probe, "rewriter_calls", None),
-        "chat_calls": getattr(probe, "chat_calls", None),
         "generation_hit_count": len(getattr(probe, "generation_hit_ids", []) or []),
     }
 

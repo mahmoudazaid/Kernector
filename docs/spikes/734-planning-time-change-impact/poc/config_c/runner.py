@@ -23,6 +23,11 @@ from poc.graphify_cli import (
     retrieve_graphify_evidence,
     select_graphify_evidence,
 )
+from poc.eval_snapshot_gate import (
+    acceptance_grade_for_snapshot,
+    enforce_planning_snapshot,
+    graphify_revision_at,
+)
 from poc.impact_reasoner import build_impact_query, run_impact_reasoning
 from poc.prompts import IMPACT_PROMPT_KEY, impact_prompt_content_hash
 
@@ -112,6 +117,7 @@ def run_config_c_case(
     evaluation_mode: str = "exploratory",
     retrieve_fn: Callable[..., GraphifyRetrieval] | None = None,
     ask_factory: Callable[[GraphifyEvidenceSelection], Any] | None = None,
+    oasdiff_summary: str | None = None,
 ) -> ConfigCRunResult:
     """
     Execute Config C using Graphify as the sole retrieval source.
@@ -136,6 +142,8 @@ def run_config_c_case(
         evaluation_mode (str): ``exploratory`` or ``acceptance``.
         retrieve_fn (Callable | None): Optional retrieval seam for tests.
         ask_factory (Callable | None): Optional factory building Graphify-only ask.
+        oasdiff_summary (str | None): Optional persisted oasdiff findings for
+            combined Config H2 prompts.
 
     Returns:
         ConfigCRunResult: Graphify-primary prediction.
@@ -150,6 +158,12 @@ def run_config_c_case(
     pinned_prompt_hash = ctx.pins.get("prompt_content_hashes", {}).get(IMPACT_PROMPT_KEY)
     if pinned_prompt_hash != impact_prompt_content_hash():
         raise ConfigCRunnerError("Config C prompt hash pin mismatch")
+    enforce_planning_snapshot(
+        planning_snapshot,
+        evidence_cutoff_at=ctx.evidence_cutoff_at,
+        evaluation_mode=evaluation_mode,
+        error_cls=ConfigCRunnerError,
+    )
 
     retrieve = retrieve_fn or retrieve_graphify_evidence
     try:
@@ -161,10 +175,16 @@ def run_config_c_case(
     except GraphifyCliError as exc:
         raise ConfigCRunnerError(str(exc)) from exc
 
+    revision_at = graphify_revision_at(
+        graphify,
+        planning_snapshot,
+        evidence_cutoff_at=ctx.evidence_cutoff_at,
+        error_cls=ConfigCRunnerError,
+    )
     citation_context = merge_graphify_citation_evidence(
         citation_context,
         graphify,
-        revision_at=ctx.evidence_cutoff_at,
+        revision_at=revision_at,
     )
 
     if not graphify.hits:
@@ -194,7 +214,10 @@ def run_config_c_case(
             query_truncated=False,
             ask_run=None,
             mode=tagged["mode"],
-            acceptance_grade=bool(tagged["acceptance_grade"]),
+            acceptance_grade=acceptance_grade_for_snapshot(
+                tagged_acceptance_grade=bool(tagged["acceptance_grade"]),
+                planning_snapshot=planning_snapshot,
+            ),
             rag_fallback_used=False,
         )
 
@@ -228,7 +251,10 @@ def run_config_c_case(
             query_truncated=False,
             ask_run=None,
             mode=tagged["mode"],
-            acceptance_grade=bool(tagged["acceptance_grade"]),
+            acceptance_grade=acceptance_grade_for_snapshot(
+                tagged_acceptance_grade=bool(tagged["acceptance_grade"]),
+                planning_snapshot=planning_snapshot,
+            ),
             rag_fallback_used=False,
             selection=selection,
         )
@@ -265,6 +291,7 @@ def run_config_c_case(
         assemble_budget_share=0.25,
         relationship_budget_share=0.55,
         citation_catalog=citation_catalog,
+        oasdiff_summary=oasdiff_summary,
     )
     raw, ask_run = run_impact_reasoning(
         isolated_ask,
@@ -287,13 +314,10 @@ def run_config_c_case(
             "no_assemble_rag",
         ]
     )
-    residual = (
-        probe.vector_store_calls
-        or probe.embedder_calls
-        or probe.rewriter_calls
-        or probe.retriever_class not in {"", "GraphifyEvidenceRetriever"}
-    )
-    if residual and probe.retriever_class and probe.retriever_class != "GraphifyEvidenceRetriever":
+    # Isolation is structural: Config C replaces AskKnowledge retrieval with
+    # GraphifyEvidenceRetriever. Unmeasured probe counters are not treated as
+    # evidence that vector/embed/rewrite paths stayed unused.
+    if probe.retriever_class and probe.retriever_class != "GraphifyEvidenceRetriever":
         gaps.append("askknowledge_product_rag_still_invoked")
         gaps.append(f"retrieval_probe_class={probe.retriever_class}")
     if truncated:
@@ -319,7 +343,10 @@ def run_config_c_case(
         query_truncated=truncated,
         ask_run=ask_run,
         mode=tagged["mode"],
-        acceptance_grade=bool(tagged["acceptance_grade"]),
+        acceptance_grade=acceptance_grade_for_snapshot(
+            tagged_acceptance_grade=bool(tagged["acceptance_grade"]),
+            planning_snapshot=planning_snapshot,
+        ),
         rag_fallback_used=False,
         claim_citation_valid=claim_valid,
         claim_citation_total=claim_total,

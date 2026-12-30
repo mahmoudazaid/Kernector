@@ -8,9 +8,9 @@ Overall: **INCONCLUSIVE**. Historical markers: Graphify **IMPROVE**, oasdiff **R
 - Kernector — Graphify-Primary Retrieval: Graphify-primary exploratory impacts=0, claim citations 0/0, mean Graphify hits 161.0, latency p50 1689.5 ms. rag_fallback_used_cases=0. This is not impact ground truth.
 - Kernector — Graphify-Assisted RAG: Graphify-assisted RAG exploratory impacts=57, claim citations 28/57, mean Graphify hits 161.0, query truncated cases 0. Product fusion remains unimplemented (#731).
 - oasdiff — Standalone API Change Detection: pinned oasdiff runtime found 2 changes on a synthetic pets revision pair. ShopNova applicable revision pairs: 0.
-- Kernector — oasdiff + AI + Cross-Source Evidence: runtime hybrid consumed persisted oasdiff evidence (finding_count=2). successful_cases=17. Confirmed findings fail closed without valid citations.
-- Kernector — RAG + Graphify + oasdiff: runtime hybrid successful_cases=22, label=runtime_hybrid_not_dataset_benchmark.
-- Kernector — Graphify-primary + oasdiff: runtime hybrid successful_cases=30, label=runtime_hybrid_not_dataset_benchmark.
+- Kernector — oasdiff + AI + Cross-Source Evidence: historical runtime hybrid successful_cases=17. The historical run did not provide oasdiff findings to the model. Confirmed findings fail closed without valid citations.
+- Kernector — RAG + Graphify + oasdiff: historical runtime hybrid successful_cases=22, label=runtime_hybrid_not_dataset_benchmark. The historical run did not provide oasdiff findings to the model.
+- Kernector — Graphify-primary + oasdiff: historical runtime hybrid successful_cases=30, label=runtime_hybrid_not_dataset_benchmark. The historical run did not provide oasdiff findings to the model.
 
 ## Decision answers from current evidence
 

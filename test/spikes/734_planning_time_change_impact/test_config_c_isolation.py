@@ -87,10 +87,8 @@ def test_graphify_retriever_returns_only_selected_evidence() -> None:
     assert isinstance(response, RewriteRetrieveResponse)
     assert len(response.hits) == 2
     assert all(hit.chunk.metadata.reference.source_type == "graphify" for hit in response.hits)
-    assert probe.vector_store_calls == 0
-    assert probe.embedder_calls == 0
-    assert probe.rewriter_calls == 0
     assert probe.retriever_class == "GraphifyEvidenceRetriever"
+    assert not hasattr(probe, "vector_store_calls")
 
 
 def test_config_c_abstains_without_calling_ask_when_no_hits() -> None:
@@ -119,7 +117,13 @@ def test_config_c_abstains_without_calling_ask_when_no_hits() -> None:
 
     result = run_config_c_case(
         ctx,
-        planning_snapshot={"source_id": "SHN-187"},
+        planning_snapshot={
+            "source_id": "SHN-187",
+            "planning_revision_id": "rev-1",
+            "content_hash": "h1",
+            "evidence_cutoff_at": "2024-01-01T00:00:00Z",
+            "revision_at": "2023-01-01T00:00:00Z",
+        },
         ask=ask,
         ask_request_factory=lambda **kw: AskRequest(
             query=kw["query"],
@@ -193,7 +197,13 @@ def test_config_c_uses_graphify_ask_factory_not_baseline_rag() -> None:
 
     result = run_config_c_case(
         ctx,
-        planning_snapshot={"source_id": "SHN-187"},
+        planning_snapshot={
+            "source_id": "SHN-187",
+            "planning_revision_id": "rev-1",
+            "content_hash": "h1",
+            "evidence_cutoff_at": "2024-01-01T00:00:00Z",
+            "revision_at": "2023-01-01T00:00:00Z",
+        },
         ask=_Boom(),
         ask_request_factory=lambda **kw: AskRequest(
             query=kw["query"],
@@ -208,8 +218,5 @@ def test_config_c_uses_graphify_ask_factory_not_baseline_rag() -> None:
         ask_factory=ask_factory,
     )
     assert result.rag_fallback_used is False
-    assert probe.vector_store_calls == 0
-    assert probe.embedder_calls == 0
-    assert probe.rewriter_calls == 0
     assert "graphify_only_retrieval" in result.prediction["product_gaps"]
     assert "askknowledge_product_rag_still_invoked" not in result.prediction["product_gaps"]

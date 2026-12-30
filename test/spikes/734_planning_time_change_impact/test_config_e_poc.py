@@ -161,6 +161,7 @@ def test_config_e_confirmed_finding_requires_valid_citations() -> None:
       "product_gaps": []
     }
     """
+    ask = _FakeAsk(answer)
     result = run_config_e_case(
         _ctx(),
         planning_snapshot=_snapshot(),
@@ -172,7 +173,7 @@ def test_config_e_confirmed_finding_requires_valid_citations() -> None:
         compare_fn=_compare,
         assemble_fn=lambda _req: {"bundle": "ok"},
         list_relationships_fn=lambda *_a, **_k: (),
-        ask=_FakeAsk(answer),
+        ask=ask,
         ask_request_factory=lambda **kwargs: AskRequest(**kwargs),
         citation_context=_citation_ctx(supports=True),
         shopnova_content=False,
@@ -182,6 +183,9 @@ def test_config_e_confirmed_finding_requires_valid_citations() -> None:
     assert result.citations_valid is True
     assert result.contract_evidence["finding_count"] == 1
     assert result.acceptance_grade is False
+    query = ask.calls[0][0].query
+    assert "oasdiff evidence:" in query
+    assert "chg-1" in query
 
 
 def test_config_e_rejects_confirmed_finding_with_invalid_citations() -> None:

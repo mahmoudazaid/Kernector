@@ -40,7 +40,7 @@
         "retrieval": {
           "false_negative": 18,
           "false_positive": 265,
-          "mean_f1": 0.14096726439863697,
+          "mean_f1": 0.11277381151890956,
           "mean_precision": 0.06835111748155227,
           "mean_recall": 0.5166666666666667,
           "n_cases": 15,
@@ -83,8 +83,8 @@
         "retrieval": {
           "false_negative": 20,
           "false_positive": 338,
-          "mean_f1": 0.09401817467334708,
-          "mean_precision": 0.034632557458644415,
+          "mean_f1": 0.06267878311556471,
+          "mean_precision": 0.03463255745864442,
           "mean_recall": 0.40444444444444444,
           "n_cases": 15,
           "n_scored": 15,
@@ -128,8 +128,8 @@
         "retrieval": {
           "false_negative": 11,
           "false_positive": 334,
-          "mean_f1": 0.119438048723763,
-          "mean_precision": 0.06147342995169082,
+          "mean_f1": 0.11147551214217881,
+          "mean_precision": 0.061473429951690806,
           "mean_recall": 0.711111111111111,
           "n_cases": 15,
           "n_scored": 15,
@@ -171,8 +171,8 @@
         "retrieval": {
           "false_negative": 13,
           "false_positive": 335,
-          "mean_f1": 0.09813919413919413,
-          "mean_precision": 0.0538647342995169,
+          "mean_f1": 0.09813919413919411,
+          "mean_precision": 0.053864734299516895,
           "mean_recall": 0.6377777777777778,
           "n_cases": 15,
           "n_scored": 15,
@@ -216,8 +216,8 @@
         "retrieval": {
           "false_negative": 18,
           "false_positive": 660,
-          "mean_f1": 0.07124385211421512,
-          "mean_precision": 0.030826850083388667,
+          "mean_f1": 0.0569950816913721,
+          "mean_precision": 0.03082685008338867,
           "mean_recall": 0.5166666666666667,
           "n_cases": 15,
           "n_scored": 15,
@@ -259,8 +259,8 @@
         "retrieval": {
           "false_negative": 19,
           "false_positive": 1804,
-          "mean_f1": 0.06693364078295037,
-          "mean_precision": 0.026826369607433752,
+          "mean_f1": 0.049084669907496936,
+          "mean_precision": 0.026826369607433755,
           "mean_recall": 0.43777777777777777,
           "n_cases": 15,
           "n_scored": 15,

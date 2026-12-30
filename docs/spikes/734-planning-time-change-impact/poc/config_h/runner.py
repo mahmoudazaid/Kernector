@@ -12,7 +12,11 @@ from contracts.predictions import validate_prediction
 
 from poc.config_b.runner import ConfigBRunnerError, run_config_b_case
 from poc.config_c.runner import ConfigCRunnerError, run_config_c_case
-from poc.config_d.runner import ConfigDRunnerError, run_config_d_case
+from poc.config_d.runner import (
+    ConfigDRunnerError,
+    format_oasdiff_evidence,
+    run_config_d_case,
+)
 from poc.eval_context import EvalRunContext
 from poc.graphify_cli import GraphifyRetrieval
 
@@ -262,6 +266,7 @@ def _run_combined(
                 shopnova_content=shopnova_content,
                 evaluation_mode=evaluation_mode,
                 retrieve_fn=retrieve_fn,
+                oasdiff_summary=format_oasdiff_evidence(d_result.contract_evidence),
             )
             hit_count = len(inner_result.graphify.hits)
         else:
@@ -278,6 +283,7 @@ def _run_combined(
                 evaluation_mode=evaluation_mode,
                 retrieve_fn=retrieve_fn,
                 ask_factory=ask_factory,
+                oasdiff_summary=format_oasdiff_evidence(d_result.contract_evidence),
             )
             hit_count = 0 if inner_result.graphify is None else len(inner_result.graphify.hits)
     except (ConfigBRunnerError, ConfigCRunnerError) as exc:
@@ -301,10 +307,6 @@ def _run_combined(
     if probe is not None:
         probe_payload = {
             "retriever_class": getattr(probe, "retriever_class", ""),
-            "vector_store_calls": getattr(probe, "vector_store_calls", None),
-            "embedder_calls": getattr(probe, "embedder_calls", None),
-            "rewriter_calls": getattr(probe, "rewriter_calls", None),
-            "chat_calls": getattr(probe, "chat_calls", None),
             "generation_hit_count": len(getattr(probe, "generation_hit_ids", []) or []),
         }
     return ConfigHRunResult(
