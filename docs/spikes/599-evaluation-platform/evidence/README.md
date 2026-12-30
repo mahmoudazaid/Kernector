@@ -7,8 +7,12 @@ Mutable experimental outputs only — not frozen inputs.
   `data/eval/spikes/599/`
 - Shared ShopNova corpus/attachments: `data/eval/datasets/shopnova/v1/`
   (see `data/eval/spikes/599/dataset_ref.json`)
+- Draft review packages: `data/eval/benchmarks/rag/shopnova_599/`,
+  `data/eval/benchmarks/test_design/`, `data/eval/benchmarks/judge_calibration/`
 - Result provenance / stale policy: `data/eval/spikes/599/RESULTS_STATUS.md`
-- Offline harness for production CLI remains at `data/eval/` (`cases.json`,
-  `corpus.json`, schemas, baseline)
+- #102/#106 offline harness: `data/eval/datasets/rag/v1/` and
+  `data/eval/benchmarks/rag/` (independent of the 135-case ShopNova draft)
+- Shared loaders, schemas, validation, scoring and reporting:
+  `data/eval/shared/`
 - Shared spike validators/capture runners are intentionally not on this branch
   (#599: no experimental code on `main`)

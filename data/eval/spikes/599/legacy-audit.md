@@ -15,7 +15,7 @@
 | 4 | Callbacks and tracing hooks | No Langfuse/LangSmith callback handlers. |
 | 5 | Environment variables and configuration | No `LANGFUSE_*`, `LANGSMITH_*`, or `LANGCHAIN_TRACING*` in `.env.example` / `web/.env.example`. |
 | 6 | Docker and CI/CD | No Langfuse/LangSmith services or jobs. |
-| 7 | Tests, fixtures, evaluation datasets | Mentions only in architecture deny-list tests. Live harness: `data/eval/` (`kernector.eval.v1`, `kernector.rag-judge.v1`). |
+| 7 | Tests, fixtures, evaluation datasets | Mentions only in architecture deny-list tests. Live #102/#106 harness: `data/eval/datasets/rag/v1/` and `data/eval/benchmarks/rag/` (`kernector.eval.v1`, `kernector.rag-judge.v1`). |
 | 8 | Historical evaluation results / traces / cached vendor data | None found in-repo. |
 | — | Git history | No deleted `*langfuse*` / `*langsmith*` integration paths found. |
 

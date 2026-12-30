@@ -14,7 +14,11 @@
 - Spike-local copies of `corpus.json` / `attachments/` under
   `data/eval/spikes/599/` were removed after byte-identical verification
   against the shared dataset; new runs must resolve sources via
-  `dataset_ref.json` → `data/eval/datasets/shopnova/v1/`.
+  `dataset_ref.json` → `data/eval/datasets/shopnova/v1/` and
+  `data/eval/shared/loaders/dataset.py`.
+- Draft review packages under `data/eval/benchmarks/{rag/shopnova_599,test_design,judge_calibration}/`
+  copy spike cases and gold for human review. They do not replace the
+  spike-owned Draft copies and they are not freeze-eligible.
 
 ## Current inventory
 

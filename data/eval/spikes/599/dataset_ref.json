@@ -9,8 +9,9 @@
   "integrity_status": "corpus_hash_drift_awaiting_reapproval",
   "notes": [
     "ShopNova corpus, attachments, glossary and users are owned by the shared dataset (#734).",
-    "#599 retains RAG/Test Design/routing cases, gold labels, judge prompts, rubrics, calibration, model config, decision matrix and protocol.",
-    "Do not clear integrity_status without owner reapproval of the observed corpus SHA-256.",
-    "Do not import #734 CIA contracts into #599 evaluation workflows; load the shared dataset by path only."
+    "#599 retains RAG/Test Design/routing cases, gold labels, judge prompts, rubrics, calibration, model config, decision matrix and protocol while the protocol is Draft.",
+    "Draft review packages live under data/eval/benchmarks/{rag/shopnova_599,test_design,judge_calibration}; they are not approved ground truth.",
+    "Load ShopNova through data/eval/shared/loaders/dataset.py. Do not clear integrity_status without owner reapproval of the observed corpus SHA-256.",
+    "Do not import #734 CIA contracts into #599 evaluation workflows."
   ]
 }
