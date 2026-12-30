@@ -26,6 +26,9 @@ DASHBOARD = (
     / "734"
     / "deliverables"
     / "733"
+    / "history"
+    / "previous_runs"
+    / "733-t177u-prearchive-20261229T161951Z"
     / "comparative_dashboard.html"
 )
 DASHBOARD_SHA256 = (

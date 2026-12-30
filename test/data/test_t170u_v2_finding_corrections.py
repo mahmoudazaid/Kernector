@@ -139,7 +139,15 @@ def test_historical_bytes_stay_pinned() -> None:
         == CHANGE_IMPACT_V2_CASES_SHA256
     )
     dashboard = (
-        EVAL_ROOT / "spikes" / "734" / "deliverables" / "733" / "comparative_dashboard.html"
+        EVAL_ROOT
+        / "spikes"
+        / "734"
+        / "deliverables"
+        / "733"
+        / "history"
+        / "previous_runs"
+        / "733-t177u-prearchive-20261229T161951Z"
+        / "comparative_dashboard.html"
     )
     assert _sha256(dashboard) == DASHBOARD_SHA256
     historical_results = EVAL_ROOT / "spikes" / "734" / "deliverables" / "733" / "results"

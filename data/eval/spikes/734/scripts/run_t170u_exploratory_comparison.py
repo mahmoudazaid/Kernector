@@ -307,8 +307,8 @@ def _prf(score: Mapping[str, object]) -> dict[str, float | None]:
     precision = tp / (tp + fp) if tp + fp else None
     recall = tp / (tp + fn) if tp + fn else None
     f1 = None
-    if precision is not None and recall is not None and (precision + recall):
-        f1 = 2 * precision * recall / (precision + recall)
+    if precision is not None and recall is not None:
+        f1 = 0.0 if (precision + recall) == 0 else 2 * precision * recall / (precision + recall)
     return {"precision": precision, "recall": recall, "f1": f1}
 
 

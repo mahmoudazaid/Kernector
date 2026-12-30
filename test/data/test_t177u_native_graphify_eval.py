@@ -129,23 +129,16 @@ def test_archived_historical_dashboard_hash_is_preserved() -> None:
 
 
 def test_active_dashboard_is_diagnostic_when_present() -> None:
-    """The active dashboard is diagnostic and contains required sections."""
+    """The living 12-tab dashboard stays diagnostic and private-path free."""
     if not ACTIVE.is_file():
         return
     text = ACTIVE.read_text(encoding="utf-8")
-    if "t177u" not in text:
-        return
-    assert "DIAGNOSTIC" in text
-    assert "Not acceptance-grade" in text
+    assert "t191u" in text or "t177u" in text
+    assert "INCONCLUSIVE" in text
     assert "/Users/" not in text
-    for tab in (
-        "Official Benchmark",
-        "Native Graphify vs Agent",
-        "Kernector RAG vs RAG+Graphify",
-        "Framework Coverage",
-        "Case Evidence and Traces",
-        "Architecture Recommendations",
-    ):
-        assert tab in text
+    assert 'id="exec"' in text
+    assert 'id="graphify"' in text
+    assert "n=30" in text
+    assert "Not acceptance-grade" in text or "not acceptance-grade" in text.lower()
     if (RUN / "n1_sessions.json").is_file():
-        assert "N1 Graphify" in text or "N1 Graphify-used" in text
+        assert "N1" in text

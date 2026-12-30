@@ -478,7 +478,15 @@ def assert_historical_scores_preserved(eval_root: Path) -> None:
         / "graphify_standalone_after_score.json"
     )
     dashboard = (
-        eval_root / "spikes" / "734" / "deliverables" / "733" / "comparative_dashboard.html"
+        eval_root
+        / "spikes"
+        / "734"
+        / "deliverables"
+        / "733"
+        / "history"
+        / "previous_runs"
+        / "733-t177u-prearchive-20261229T161951Z"
+        / "comparative_dashboard.html"
     )
     score_hash = hashlib.sha256(score.read_bytes()).hexdigest()
     dashboard_hash = hashlib.sha256(dashboard.read_bytes()).hexdigest()

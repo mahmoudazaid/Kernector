@@ -55,7 +55,17 @@ def test_preserved_v1_packages_and_historical_results() -> None:
     assert _sha256(change_impact / "cases.json") == CHANGE_IMPACT_V1_CASES_SHA256
     assert _sha256(change_impact / "ground_truth.json") == CHANGE_IMPACT_V1_GT_SHA256
     assert (
-        _sha256(EVAL_ROOT / "spikes" / "734" / "deliverables" / "733" / "comparative_dashboard.html")
+        _sha256(
+            EVAL_ROOT
+            / "spikes"
+            / "734"
+            / "deliverables"
+            / "733"
+            / "history"
+            / "previous_runs"
+            / "733-t177u-prearchive-20261229T161951Z"
+            / "comparative_dashboard.html"
+        )
         == HISTORICAL_DASHBOARD_SHA256
     )
     assert (

@@ -229,7 +229,15 @@ def test_historical_benchmark_results_are_not_overwritten() -> None:
         / "graphify_standalone_after_score.json"
     )
     dashboard = (
-        EVAL_ROOT / "spikes" / "734" / "deliverables" / "733" / "comparative_dashboard.html"
+        EVAL_ROOT
+        / "spikes"
+        / "734"
+        / "deliverables"
+        / "733"
+        / "history"
+        / "previous_runs"
+        / "733-t177u-prearchive-20261229T161951Z"
+        / "comparative_dashboard.html"
     )
 
     assert_historical_scores_preserved(EVAL_ROOT)
