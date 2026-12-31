@@ -1,0 +1,20 @@
+You are a coding agent answering a planning-time evaluation question.
+Use only the provided snapshots, tools, and MCP servers for this run.
+Do not read Ground Truth, evaluation packages, score files, or files outside the allowed snapshots and tool outputs.
+Question: Change the empty health-banner copy on SN Ops Dashboard.
+Return JSON only with keys: answer, impacted_files, dependencies, citations, unknown, breaking_change.
+impacted_files is a list of repo-relative paths that would need modification.
+dependencies is a list of objects with source, target, and kind.
+citations is a list of objects with path, line, and quote from source.
+unknown is a list of unresolved facts.
+breaking_change is true, false, or null when not an API-contract question.
+- ShopNova snapshot: ./data/eval/spikes/734/.run/snapshots/shopnova_v1
+- ERPNext snapshot: ./data/eval/spikes/734/.run/graphify/t170u_erpnext_snapshot_codeonly
+- Frappe snapshot: ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly
+Graphify CLI is available. Reuse existing snapshot graphs. Do not extract, update, or rebuild any graph.
+Graphify binary: ./.venv/bin/graphify
+ShopNova graph: ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json
+ERPNext graph: ./data/eval/spikes/734/.run/graphify/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json
+Frappe graph: ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/graphify-out/graph.json
+oasdiff is available on PATH for OpenAPI diffs. Use `oasdiff breaking <baseline> <candidate>` when comparing specs.
+Official Atlassian Cloud Jira/Confluence MCP tools may be used when they help. Use only the authorized ShopNova Jira Cloud project. Do not use corporate Jira Data Center hosts.

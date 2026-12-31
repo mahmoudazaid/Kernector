@@ -1,0 +1,33 @@
+{
+  "authorized_site": "https://kernector1.atlassian.net",
+  "canonical_corpus": {
+    "acceptance_criteria_checklist": 280,
+    "attachments": 75,
+    "issues": 589,
+    "relationships": 1224,
+    "tests": 303
+  },
+  "confluence": {
+    "available": false,
+    "search_status": 404
+  },
+  "corporate_jira_dc": "not queried",
+  "kernector_mcp_retrieval": {
+    "confirmed_associations": [],
+    "project": "Alpha",
+    "shopnova_project_present": false
+  },
+  "live_jira": {
+    "acceptance_criteria_mention": 281,
+    "attachments_nonempty": 0,
+    "descriptions_nonempty": 550,
+    "issue_links_nonempty": 0,
+    "issues": 550,
+    "project": "SHN",
+    "sample_issue": "SHN-1",
+    "sample_summary": "SHOPNOVA: Authentication",
+    "test_type_issues": 0
+  },
+  "probed_at": "2026-12-30T20:53:32Z",
+  "status": "INCOMPLETE"
+}

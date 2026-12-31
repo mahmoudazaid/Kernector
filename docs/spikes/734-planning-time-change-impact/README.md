@@ -32,7 +32,7 @@ Human-facing execution index. Methodology lives in [PROTOCOL.md](PROTOCOL.md). A
 | #733 report generator | `uv run python data/eval/spikes/734/scripts/generate_733_report.py` |
 | Phase 1 merge | Not started |
 
-Future #733 benchmark runs update the same 12-tab dashboard. Do not introduce a second active HTML report.
+Future #733 overlay runs update the same 12-tab dashboard. Preserve `comparative_dashboard.html`. The native-agent competitive extension uses `native_agent_comparative_dashboard.html`.
 
 ## Phase 1 DoD (summary)
 

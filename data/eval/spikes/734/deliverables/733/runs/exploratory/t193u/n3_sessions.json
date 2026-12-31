@@ -1,0 +1,1356 @@
+{
+  "acceptance_grade": false,
+  "api_scores": {
+    "acceptance_grade": false,
+    "accuracy": 1.0,
+    "correct_pairs": 2,
+    "dual_reviewed": false,
+    "measured_pairs": 2,
+    "note": "API Ground Truth is single-author and not acceptance-grade.",
+    "pairs": [
+      {
+        "expected_breaking": true,
+        "match": true,
+        "pair_id": "openai-a27cad2f-d9c3021a",
+        "predicted_breaking": true,
+        "status": "EXPLORATORY"
+      },
+      {
+        "expected_breaking": false,
+        "match": true,
+        "pair_id": "openai-45a7d3cc-5b2ca280",
+        "predicted_breaking": false,
+        "status": "EXPLORATORY"
+      }
+    ]
+  },
+  "api_sessions": [
+    {
+      "agent": "Claude Code",
+      "answer_text": "{\"answer\":\"Yes. The candidate introduces a breaking API change: it removes five operations that exist in the baseline, so clients still calling them lose the contract for those calls. The removed operations are GET /engines (listEngines), GET /engines/{engine_id} (retrieveEngine), POST /engines/{engine_id}/search (createSearch), POST /answers (createAnswer) and POST /classifications (createClassification). Eight component schemas that served them are also removed: ListEnginesResponse, Engine, CreateSearchRequest, CreateSearchResponse, CreateAnswerRequest, CreateAnswerResponse, CreateClassificationRequest and CreateClassificationResponse. The API version moves from 1.3.1 to 2.0.0, which is consistent with a major, incompatible release. Tool caveat: `oasdiff breaking` (v1.44.0) reports no breaking changes. Its changelog lists the five removals at info level as `api-path-removed-with-deprecation`, because all five operations were marked `deprecated: true` in the baseline. Under a policy that allows removal after deprecation, this would count as a permitted removal. It is classed as breaking here because deprecation gives notice but does not keep existing callers working. The text diff shows no other contract changes: the only added line in the candidate is the version, and all remaining paths are unchanged. A text search of the ShopNova, ERPNext and Frappe snapshots found no use of the removed endpoints, so no impacted files are listed.\",\"impacted_files\":[],\"dependencies\":[{\"source\":\"GET /engines\",\"target\":\"#/components/schemas/ListEnginesResponse\",\"kind\":\"response_schema\"},{\"source\":\"#/components/schemas/ListEnginesResponse\",\"target\":\"#/components/schemas/Engine\",\"kind\":\"schema_ref\"},{\"source\":\"GET /engines/{engine_id}\",\"target\":\"#/components/schemas/Engine\",\"kind\":\"response_schema\"},{\"source\":\"POST /engines/{engine_id}/search\",\"target\":\"#/components/schemas/CreateSearchRequest\",\"kind\":\"request_schema\"},{\"source\":\"POST /engines/{engine_id}/search\",\"target\":\"#/components/schemas/CreateSearchResponse\",\"kind\":\"response_schema\"},{\"source\":\"POST /answers\",\"target\":\"#/components/schemas/CreateAnswerRequest\",\"kind\":\"request_schema\"},{\"source\":\"POST /answers\",\"target\":\"#/components/schemas/CreateAnswerResponse\",\"kind\":\"response_schema\"},{\"source\":\"POST /classifications\",\"target\":\"#/components/schemas/CreateClassificationRequest\",\"kind\":\"request_schema\"},{\"source\":\"POST /classifications\",\"target\":\"#/components/schemas/CreateClassificationResponse\",\"kind\":\"response_schema\"}],\"citations\":[{\"path\":\"baseline.yaml\",\"line\":5,\"quote\":\"version: '1.3.1'\"},{\"path\":\"candidate.yaml\",\"line\":5,\"quote\":\"version: '2.0.0'\"},{\"path\":\"baseline.yaml\",\"line\":12,\"quote\":\"/engines:\"},{\"path\":\"baseline.yaml\",\"line\":14,\"quote\":\"operationId: listEngines\"},{\"path\":\"baseline.yaml\",\"line\":15,\"quote\":\"deprecated: true\"},{\"path\":\"baseline.yaml\",\"line\":71,\"quote\":\"/engines/{engine_id}:\"},{\"path\":\"baseline.yaml\",\"line\":73,\"quote\":\"operationId: retrieveEngine\"},{\"path\":\"baseline.yaml\",\"line\":74,\"quote\":\"deprecated: true\"},{\"path\":\"baseline.yaml\",\"line\":771,\"quote\":\"/engines/{engine_id}/search:\"},{\"path\":\"baseline.yaml\",\"line\":773,\"quote\":\"operationId: createSearch\"},{\"path\":\"baseline.yaml\",\"line\":774,\"quote\":\"deprecated: true\"},{\"path\":\"baseline.yaml\",\"line\":1117,\"quote\":\"/answers:\"},{\"path\":\"baseline.yaml\",\"line\":1119,\"quote\":\"operationId: createAnswer\"},{\"path\":\"baseline.yaml\",\"line\":1120,\"quote\":\"deprecated: true\"},{\"path\":\"baseline.yaml\",\"line\":1221,\"quote\":\"/classifications:\"},{\"path\":\"baseline.yaml\",\"line\":1223,\"quote\":\"operationId: createClassification\"},{\"path\":\"baseline.yaml\",\"line\":1224,\"quote\":\"deprecated: true\"},{\"path\":\"baseline.yaml\",\"line\":3800,\"quote\":\"title: This endpoint is deprecated and will be removed on December 3rd, 2022\"},{\"path\":\"baseline.yaml\",\"line\":3828,\"quote\":\"title: The Engines endpoints are deprecated.\"},{\"path\":\"candidate.yaml\",\"line\":12,\"quote\":\"/chat/completions:\"}],\"unknown\":[\"Whether the governing compatibility policy exempts removal of previously deprecated operations; oasdiff does by default, and under that policy the result would be non-breaking.\",\"Whether the live API still serves the removed endpoints; the specifications only establish the documented contract.\",\"Whether consumers outside the three provided snapshots still call the removed endpoints.\"],\"breaking_change\":true}",
+      "case_id": "openai-a27cad2f-d9c3021a",
+      "config_id": "N3",
+      "duration_ms": 44344,
+      "elapsed_ms": 45363.6,
+      "exit_code": 0,
+      "graphify_used": true,
+      "is_error": false,
+      "mcp_config": "atlassian.json",
+      "mcp_invoked": false,
+      "native_execution": true,
+      "num_turns": 7,
+      "permission_mode": "auto",
+      "query": "Compare the baseline and candidate OpenAPI specifications. Report whether the candidate introduces a breaking API change and cite the contract evidence.",
+      "start_mode": "cold",
+      "stderr_preview": "",
+      "tool_call_count": 6,
+      "tools": [
+        {
+          "denied": false,
+          "id": "toolu_01JQ2XffMbtycyo5xGcT7s9C",
+          "input": {
+            "command": "cd /private/tmp/t193u_n3/cold/openai-a27cad2f-d9c3021a; S=./data/eval/datasets/openapi/v1/specs; cmp baseline.yaml $S/openai_a27cad2f601ad3a91d13931dd8679c3042bbae94.yaml; cmp candidate.yaml $S/openai_d9c3021a243c502a902d71c88b60800151425bf7.yaml; wc -l *.yaml; oasdiff breaking baseline.yaml candidate.yaml | head -c 12000; echo; echo ---; diff -U4 baseline.yaml candidate.yaml | wc; diff -U4 baseline.yaml candidate.yaml | head -c 25000"
+          },
+          "name": "Bash",
+          "result_preview": "    3829 baseline.yaml\n    3022 candidate.yaml\n    6851 total\nNo breaking changes to report, but the specs are different.\nRun 'oasdiff diff' to see structural differences.\n\n---\n     886    3773   32298\n--- baseline.yaml\t2026-12-30 21:26:14\n+++ candidate.yaml\t2026-12-30 21:26:14\n@@ -1,127 +1,15 @@\n openapi: 3.0.0\n info:\n   title: OpenAI API\n   description: APIs for sampling from and fine-tuning language models\n-  version: '1.3.1'\n+  version: '2.0.0'\n servers:\n   - url: https://api.openai.com/v1\n "
+        },
+        {
+          "denied": false,
+          "id": "toolu_01C86UN5qBF7zTvKs8mYrv8g",
+          "input": {
+            "command": "cd /private/tmp/t193u_n3/cold/openai-a27cad2f-d9c3021a; oasdiff changelog baseline.yaml candidate.yaml | head -c 15000"
+          },
+          "name": "Bash",
+          "result_preview": "14 changes: 0 error, 0 warning, 14 info\ninfo\t[api-schema-removed] at baseline.yaml\n\tin components/schemas\n\t\tremoved the schema `CreateAnswerRequest`\n\ninfo\t[api-schema-removed] at baseline.yaml\n\tin components/schemas\n\t\tremoved the schema `CreateAnswerResponse`\n\ninfo\t[api-schema-removed] at baseline.yaml\n\tin components/schemas\n\t\tremoved the schema `CreateClassificationRequest`\n\ninfo\t[api-schema-removed] at baseline.yaml\n\tin components/schemas\n\t\tremoved the schema `CreateClassificationResponse`\n\nin"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01A9SyK1JMNrrwZoK89szt3v",
+          "input": {
+            "command": "cd /private/tmp/t193u_n3/cold/openai-a27cad2f-d9c3021a; diff -U3 baseline.yaml candidate.yaml | tail -c 7500; echo; echo ----; grep -nE \"^  /|^  version|^  version:|deprecated: true|x-sunset|operationId: (listEngines|retrieveEngine|createSearch|createAnswer|createClassification)$|^  version|^    (Engine|ListEnginesResponse|Create(Search|Answer|Classification)(Request|Response)):\" baseline.yaml; echo ---; grep -nE \"^  /|^  version|deprecated|sunset|[Ee]ngine\" candidate.yaml; oasdiff --version"
+          },
+          "name": "Bash",
+          "result_preview": "t `completion` and `file` objects for expansion.\n-          type: array\n-          items: {}\n-          nullable: true\n-          default: []\n-        user: *end_user_param_configuration\n-      required:\n-        - model\n-        - question\n-        - examples\n-        - examples_context\n \n-    CreateAnswerResponse:\n-      type: object\n-      properties:\n-        object:\n-          type: string\n-        model:\n-          type: string\n-        search_model:\n-          type: string\n-        comple"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01LEGkDy5wKhVan2jcKyZ4F2",
+          "input": {
+            "command": "cd /private/tmp/t193u_n3/cold/openai-a27cad2f-d9c3021a; diff baseline.yaml candidate.yaml | grep '^>' | head -80; grep -nE \"^    (get|post|delete):\" baseline.yaml | head -5; grep -rlE \"openai|/v1/engines\" ./data/eval/spikes/734/.run/snapshots/shopnova_v1 | head"
+          },
+          "name": "Bash",
+          "result_preview": ">   version: '2.0.0'\n13:    get:\n72:    get:\n125:    post:\n210:    post:\n298:    post:"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01Q5pJdj9pker8sCQRHBfKuJ",
+          "input": {
+            "command": "cd /private/tmp/t193u_n3/cold/openai-a27cad2f-d9c3021a; grep -nE \"will be removed on|Engines endpoints are deprecated\" baseline.yaml; R=./data/eval/spikes/734/.run; grep -rIlE \"api\\.openai\\.com|import openai\" $R/snapshots/shopnova_v1 $R/graphify/t170u_erpnext_snapshot_codeonly $R/graphify/t170u_frappe_pin_codeonly --exclude-dir=graphify-out | head"
+          },
+          "name": "Bash",
+          "result_preview": "3800:        title: This endpoint is deprecated and will be removed on December 3rd, 2022\n3809:        title: This endpoint is deprecated and will be removed on December 3rd, 2022\n3818:        title: This endpoint is deprecated and will be removed on December 3rd, 2022\n3828:        title: The Engines endpoints are deprecated.\n./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/flow/harness/ui/core/src/components/ProviderIcon.vue\n<home>/development/Ke"
+        },
+        {
+          "denied": false,
+          "id": "toolu_018x4GsEjW9dNMs44SMDqmfD",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/flow/harness; grep -rnE \"api\\.openai\\.com|import openai\" src tests ui/core/src/components/ProviderIcon.vue | cut -c1-250; cd ..; cd ..; for d in . ../t170u_erpnext_snapshot_codeonly ../../snapshots/shopnova_v1; do grep -rnIE \"/v1/(engines|answers|classifications)|/engines/|openai\\.(Engine|Answer|Classification)\\b|createSearch\\(|listEngines|retrieveEngine\" $d --exclude-dir=graphify-out --exclude-dir=node_modules | cut -c1-200 | head -5; done"
+          },
+          "name": "Bash",
+          "result_preview": "src/flow_harness/model/auth.py:209:\t\tnested = claims.get(\"https://api.openai.com/auth\")\nsrc/flow_harness/model/discovery.py:29:\t\"openai\": \"https://api.openai.com/v1/models\",\ntests/test_auth.py:53:\tnested = _jwt({\"https://api.openai.com/auth\": {\"chatgpt_account_id\": \"nested\"}})\ntests/test_discovery.py:58:\t\tif url.host == \"api.openai.com\":\nui/core/src/components/ProviderIcon.vue:47:import openai from \"@lobehub/icons-static-svg/icons/openai.svg\""
+        }
+      ],
+      "total_cost_usd": 0.2808896,
+      "usage": {
+        "cache_creation_input_tokens": 20300,
+        "cache_read_input_tokens": 243348,
+        "input_tokens": 10,
+        "output_tokens": 3489
+      }
+    },
+    {
+      "agent": "Claude Code",
+      "answer_text": "{\n  \"answer\": \"No, the candidate does not introduce a breaking API change. `oasdiff breaking` reports no breaking changes. `oasdiff changelog` reports 0 errors, 0 warnings and 1 info item: on POST /images/edits, the request property `mask` became optional. In the baseline, CreateImageEditRequest requires prompt, image and mask; in the candidate it requires only prompt and image. This loosens a request constraint, and `mask` is still defined with the same type and format, so existing clients that send it remain valid. The candidate also documents that the image must have transparency if no mask is provided, which only affects requests the baseline contract did not allow. The remaining differences are descriptions and examples: the documented embeddings input limit rises from 2048 to 8192 tokens (description text only, also a relaxation), the embeddings examples use text-embedding-ada-002, some curl examples switch to Bearer auth, and there are small fixes to sample code and documentation links. No paths, operations, response schemas or parameters are removed or tightened.\",\n  \"impacted_files\": [],\n  \"dependencies\": [\n    {\n      \"source\": \"POST /images/edits\",\n      \"target\": \"#/components/schemas/CreateImageEditRequest\",\n      \"kind\": \"request_body_schema_ref\"\n    }\n  ],\n  \"citations\": [\n    {\n      \"path\": \"data/eval/datasets/openapi/v1/specs/openai_45a7d3cc4c6ea83ee8670c8335d4f89be35a9246.yaml\",\n      \"line\": 371,\n      \"quote\": \"$ref: '#/components/schemas/CreateImageEditRequest'\"\n    },\n    {\n      \"path\": \"data/eval/datasets/openapi/v1/specs/openai_45a7d3cc4c6ea83ee8670c8335d4f89be35a9246.yaml\",\n      \"line\": 2266,\n      \"quote\": \"required:\"\n    },\n    {\n      \"path\": \"data/eval/datasets/openapi/v1/specs/openai_45a7d3cc4c6ea83ee8670c8335d4f89be35a9246.yaml\",\n      \"line\": 2269,\n      \"quote\": \"- mask\"\n    },\n    {\n      \"path\": \"data/eval/datasets/openapi/v1/specs/openai_5b2ca2802bbe07c128d9ec1c4a6f9f5b3766201b.yaml\",\n      \"line\": 372,\n      \"quote\": \"$ref: '#/components/schemas/CreateImageEditRequest'\"\n    },\n    {\n      \"path\": \"data/eval/datasets/openapi/v1/specs/openai_5b2ca2802bbe07c128d9ec1c4a6f9f5b3766201b.yaml\",\n      \"line\": 2254,\n      \"quote\": \"description: The image to edit. Must be a valid PNG file, less than 4MB, and square. If mask is not provided, image must have transparency, which will be used as the mask.\"\n    },\n    {\n      \"path\": \"data/eval/datasets/openapi/v1/specs/openai_5b2ca2802bbe07c128d9ec1c4a6f9f5b3766201b.yaml\",\n      \"line\": 2257,\n      \"quote\": \"mask:\"\n    },\n    {\n      \"path\": \"data/eval/datasets/openapi/v1/specs/openai_5b2ca2802bbe07c128d9ec1c4a6f9f5b3766201b.yaml\",\n      \"line\": 2269,\n      \"quote\": \"required:\"\n    },\n    {\n      \"path\": \"data/eval/datasets/openapi/v1/specs/openai_5b2ca2802bbe07c128d9ec1c4a6f9f5b3766201b.yaml\",\n      \"line\": 2270,\n      \"quote\": \"- prompt\"\n    },\n    {\n      \"path\": \"data/eval/datasets/openapi/v1/specs/openai_5b2ca2802bbe07c128d9ec1c4a6f9f5b3766201b.yaml\",\n      \"line\": 2271,\n      \"quote\": \"- image\"\n    },\n    {\n      \"path\": \"data/eval/datasets/openapi/v1/specs/openai_45a7d3cc4c6ea83ee8670c8335d4f89be35a9246.yaml\",\n      \"line\": 2925,\n      \"quote\": \"Each input must not exceed 2048 tokens in length.\"\n    },\n    {\n      \"path\": \"data/eval/datasets/openapi/v1/specs/openai_5b2ca2802bbe07c128d9ec1c4a6f9f5b3766201b.yaml\",\n      \"line\": 2927,\n      \"quote\": \"Each input must not exceed 8192 tokens in length.\"\n    }\n  ],\n  \"unknown\": [\n    \"Runtime server behaviour cannot be verified from the specifications alone.\",\n    \"The ShopNova, ERPNext and Frappe snapshots were not searched for consumers of this API; impacted_files is empty because the contract change is backward compatible and requires no client modification.\"\n  ],\n  \"breaking_change\": false\n}",
+      "case_id": "openai-45a7d3cc-5b2ca280",
+      "config_id": "N3",
+      "duration_ms": 19427,
+      "elapsed_ms": 20405.5,
+      "exit_code": 0,
+      "graphify_used": false,
+      "is_error": false,
+      "mcp_config": "atlassian.json",
+      "mcp_invoked": false,
+      "native_execution": true,
+      "num_turns": 3,
+      "permission_mode": "auto",
+      "query": "Compare the baseline and candidate OpenAPI specifications. Report whether the candidate introduces a breaking API change and cite the contract evidence.",
+      "start_mode": "cold",
+      "stderr_preview": "",
+      "tool_call_count": 2,
+      "tools": [
+        {
+          "denied": false,
+          "id": "toolu_019EHtMea9xnDS1TZyqBrHBM",
+          "input": {
+            "command": "cd /private/tmp/t193u_n3/cold/openai-45a7d3cc-5b2ca280; ls -la; wc -l *.yaml; S=./data/eval/datasets/openapi/v1/specs; cmp baseline.yaml $S/openai_45a7*.yaml; cmp candidate.yaml $S/openai_5b2c*.yaml; oasdiff breaking baseline.yaml candidate.yaml | head -c 12000; echo; echo ==CL; oasdiff changelog baseline.yaml candidate.yaml | head -c 8000; echo ==DIFF; diff baseline.yaml candidate.yaml | wc; diff -U2 baseline.yaml candidate.yaml | head -c 14000",
+            "description": "Compare baseline and candidate specs"
+          },
+          "name": "Bash",
+          "result_preview": "total 472\ndrwxr-xr-x@ 8 oie  wheel     256 Dec 30 17:24 .\ndrwxr-xr-x@ 9 oie  wheel     288 Dec 30 17:24 ..\n-rw-r--r--@ 1 oie  wheel  107669 Dec 30 21:26 baseline.yaml\n-rw-r--r--@ 1 oie  wheel  107747 Dec 30 21:26 candidate.yaml\n-rwxr-xr-x@ 1 oie  wheel      85 Dec 30 21:26 oasdiff\n-rw-r--r--@ 1 oie  wheel    2435 Dec 30 21:26 prompt.txt\n-rw-r--r--@ 1 oie  wheel       0 Dec 30 21:26 stderr.txt\n-rw-r--r--@ 1 oie  wheel    9233 Dec 30 21:27 stream.jsonl\n    3200 baseline.yaml\n    3202 candidate.yam"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01NHCnvjUVxDPWMxrLbU7DYT",
+          "input": {
+            "command": "cd /private/tmp/t193u_n3/cold/openai-45a7d3cc-5b2ca280; sed -n '2246,2272p' baseline.yaml | cat -n | sed 's/^/B /'; echo; awk 'NR>=2249&&NR<=2274{print NR\": \"$0}' candidate.yaml; grep -n \"CreateImageEditRequest\\|/images/edits\\|must not exceed\" baseline.yaml candidate.yaml; awk 'NR>=2265&&NR<=2270{print NR\": \"$0}' baseline.yaml",
+            "description": "Get exact line numbers for evidence"
+          },
+          "name": "Bash",
+          "result_preview": "B      1\t\nB      2\t    CreateImageEditRequest:\nB      3\t      type: object\nB      4\t      properties:\nB      5\t        image:\nB      6\t          description: The image to edit. Must be a valid PNG file, less than 4MB, and square.\nB      7\t          type: string\nB      8\t          format: binary\nB      9\t        mask:\nB     10\t          description: An additional image whose fully transparent areas (e.g. where alpha is zero) indicate where `image` should be edited. Must be a valid PNG file, less "
+        }
+      ],
+      "total_cost_usd": 0.15445,
+      "usage": {
+        "cache_creation_input_tokens": 10390,
+        "cache_read_input_tokens": 125030,
+        "input_tokens": 6,
+        "output_tokens": 2315
+      }
+    }
+  ],
+  "blockers": [
+    "Declared MCP was available but unused in: openai-a27cad2f-d9c3021a, openai-45a7d3cc-5b2ca280"
+  ],
+  "cases": [
+    {
+      "agent": "Claude Code",
+      "answer_text": "{\n  \"answer\": \"This is a ShopNova-only change in two files. ERPNext and Frappe need no modification.\\n\\n1. shopnova/api.py, reservation_counters(): add `cancelled = frappe.db.count(\\\"Stock Reservation Entry\\\", {\\\"status\\\": \\\"Cancelled\\\"})`. Return it as a new `cancelled` key, and add `\\\"cancelled\\\": 0` to the early return used when the DocType is missing.\\n\\n2. shopnova/public/js/sre_list.js, inject_counter_bar(): add a pill such as `<span class=\\\"indicator-pill red sn-counter\\\" data-key=\\\"cancelled\\\">Cancelled: \u2014</span>`. In the callback, set its text to `Cancelled: ${d.cancelled ?? 0}`. Red matches ERPNext's own indicator colour for Cancelled.\\n\\nWhy nothing else is required: Cancelled is already an option of the native status field, and ERPNext's get_status() returns it when docstatus is 2. No DocType, custom field, patch or migration is needed. hooks.py already loads sre_list.js for this list, the existing CSS styles the counter container, and the phase 2 seed already includes a Cancelled reservation.\\n\\nBehaviour to preserve or note:\\n- Count exactly `Cancelled`. Do not combine it with Closed or Delivered, or use it to mean Expired. SHN-91 defines Cancelled as intentional unreservation, distinct from Delivered.\\n- Total already counts every row, including cancelled ones, so its value should not change.\\n- ERPNext's default list filter hides Cancelled rows, and the ShopNova script keeps that filter. The card can therefore show a non-zero count while no Cancelled rows are visible. This is consistent with the current counters, which are global and ignore list filters.\\n- Counters are fetched once in onload, so the new card will not update on list refresh, like the existing ones.\\n\\nOptional follow-ups, not needed for the feature to work: update the 'Total/Reserved/Delivered' wording in docs/feature_mapping.md and scenarios/phase2.json, and recapture the screenshot. SHN-66, the test ticket for the summary cards, lists only Total, Reserved and Delivered, so its expected result may also need updating.\\n\\nThis is based on static reading of the snapshots; nothing was run.\",\n  \"impacted_files\": [\n    \"shopnova/api.py\",\n    \"shopnova/public/js/sre_list.js\"\n  ],\n  \"dependencies\": [\n    {\n      \"source\": \"shopnova/hooks.py\",\n      \"target\": \"shopnova/public/js/sre_list.js\",\n      \"kind\": \"doctype_list_js hook\"\n    },\n    {\n      \"source\": \"shopnova/public/js/sre_list.js\",\n      \"target\": \"shopnova/api.py\",\n      \"kind\": \"frappe.call to shopnova.api.reservation_counters\"\n    },\n    {\n      \"source\": \"shopnova/api.py\",\n      \"target\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json\",\n      \"kind\": \"reads native DocType status field\"\n    },\n    {\n      \"source\": \"shopnova/api.py\",\n      \"target\": \"frappe/database/database.py\",\n      \"kind\": \"calls frappe.db.count\"\n    },\n    {\n      \"source\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py\",\n      \"target\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json\",\n      \"kind\": \"sets status value to Cancelled on cancel\"\n    },\n    {\n      \"source\": \"shopnova/public/js/sre_list.js\",\n      \"target\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js\",\n      \"kind\": \"extends existing listview_settings, retaining its default filter\"\n    },\n    {\n      \"source\": \"frappe/desk/form/meta.py\",\n      \"target\": \"shopnova/hooks.py\",\n      \"kind\": \"loads list script through doctype_list_js after the native list script\"\n    },\n    {\n      \"source\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"target\": \"shopnova/public/js/sre_list.js\",\n      \"kind\": \"invokes settings.onload\"\n    },\n    {\n      \"source\": \"shopnova/public/js/sre_list.js\",\n      \"target\": \"shopnova/public/css/shopnova.css\",\n      \"kind\": \"uses existing counter container styles\"\n    }\n  ],\n  \"citations\": [\n    {\n      \"path\": \"shopnova/api.py\",\n      \"line\": 9,\n      \"quote\": \"def reservation_counters():\"\n    },\n    {\n      \"path\": \"shopnova/api.py\",\n      \"line\": 12,\n      \"quote\": \"return {\\\"total\\\": 0, \\\"reserved\\\": 0, \\\"delivered\\\": 0}\"\n    },\n    {\n      \"path\": \"shopnova/api.py\",\n      \"line\": 13,\n      \"quote\": \"total = frappe.db.count(\\\"Stock Reservation Entry\\\")\"\n    },\n    {\n      \"path\": \"shopnova/api.py\",\n      \"line\": 22,\n      \"quote\": \"return {\\\"total\\\": total, \\\"reserved\\\": reserved, \\\"delivered\\\": delivered}\"\n    },\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 57,\n      \"quote\": \"inject_counter_bar(listview);\"\n    },\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 86,\n      \"quote\": \"<span class=\\\"indicator-pill green sn-counter\\\" data-key=\\\"delivered\\\">Delivered: \u2014</span>\"\n    },\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 93,\n      \"quote\": \"method: \\\"shopnova.api.reservation_counters\\\",\"\n    },\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 98,\n      \"quote\": \"$bar.find('[data-key=\\\"delivered\\\"]').text(`Delivered: ${d.delivered ?? 0}`);\"\n    },\n    {\n      \"path\": \"shopnova/hooks.py\",\n      \"line\": 13,\n      \"quote\": \"\\\"Stock Reservation Entry\\\": \\\"public/js/sre_list.js\\\",\"\n    },\n    {\n      \"path\": \"shopnova/public/css/shopnova.css\",\n      \"line\": 32,\n      \"quote\": \".sn-sre-counters,\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase2.py\",\n      \"line\": 319,\n      \"quote\": \"(\\\"Cancelled\\\", \\\"SKU-NOVA-1003\\\", warehouses[\\\"Port Said Hub\\\"], 3, 0),\"\n    },\n    {\n      \"path\": \"docs/feature_mapping.md\",\n      \"line\": 10,\n      \"quote\": \"There is **no** Active or Expired status. Delivered = fulfillment completion; Cancelled = unreserve.\"\n    },\n    {\n      \"path\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json\",\n      \"line\": 176,\n      \"quote\": \"\\\"options\\\": \\\"Draft\\\\nPartially Reserved\\\\nReserved\\\\nPartially Delivered\\\\nPartially Used\\\\nDelivered\\\\nCancelled\\\\nClosed\\\",\"\n    },\n    {\n      \"path\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py\",\n      \"line\": 2341,\n      \"quote\": \"return \\\"Cancelled\\\"\"\n    },\n    {\n      \"path\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js\",\n      \"line\": 5,\n      \"quote\": \"filters: [[\\\"status\\\", \\\"!=\\\", \\\"Cancelled\\\"]],\"\n    },\n    {\n      \"path\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js\",\n      \"line\": 13,\n      \"quote\": \"Cancelled: \\\"red\\\",\"\n    },\n    {\n      \"path\": \"frappe/desk/form/meta.py\",\n      \"line\": 111,\n      \"quote\": \"self.add_code_via_hook(\\\"doctype_list_js\\\", \\\"__list_js\\\")\"\n    },\n    {\n      \"path\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"line\": 614,\n      \"quote\": \"this.settings.onload && this.settings.onload(this);\"\n    },\n    {\n      \"path\": \"frappe/database/database.py\",\n      \"line\": 1349,\n      \"quote\": \"def count(self, dt, filters=None, debug=False, cache=False, distinct: bool = True):\"\n    }\n  ],\n  \"unknown\": [\n    \"Whether the card should be clickable and apply a status = Cancelled filter. The existing counters are not clickable.\",\n    \"Whether the default filter hiding Cancelled rows should stay now that a Cancelled count is shown.\",\n    \"Whether counts should respect list filters and user permissions. The existing endpoint uses unfiltered frappe.db.count calls with no explicit permission check in the method.\",\n    \"Whether consumers outside the snapshot call shopnova.api.reservation_counters and enforce an exact response shape. The only caller found in the ShopNova snapshot is sre_list.js.\",\n    \"The preferred card colour and position. Red, placed after Delivered, is a suggestion.\"\n  ],\n  \"breaking_change\": false\n}",
+      "case_id": "PROS-001",
+      "config_id": "N3",
+      "duration_ms": 50442,
+      "elapsed_ms": 54350.6,
+      "exit_code": 0,
+      "graphify_used": true,
+      "is_error": false,
+      "mcp_config": "atlassian.json",
+      "mcp_invoked": true,
+      "native_execution": true,
+      "num_turns": 10,
+      "permission_mode": "auto",
+      "query": "Add a Cancelled SRE count card to the Stock Reservation Entry list, using native Cancelled status.",
+      "start_mode": "cold",
+      "stderr_preview": "",
+      "tool_call_count": 9,
+      "tools": [
+        {
+          "denied": false,
+          "id": "toolu_01WtLvEwFwBd7CYNc4tSu4X4",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run; E=graphify/t170u_erpnext_snapshot_codeonly; F=graphify/t170u_frappe_pin_codeonly; find $E $F snapshots/shopnova_v1 -path '*graphify-out*' -prune -o \\( -path '*stock_reservation_entry*' -o -name 'number_card*' -o -name 'base_list.js' -o -name 'list_view.js' \\) -print | head -60; ls $E $F snapshots/shopnova_v1; grep -rIlE \"Stock Reservation Entry|stock_reservation_entry\" snapshots/shopnova_v1 | head -30; grep -rIlE \"Stock Reservation Entry\" $E --include=*.js --include=*.json --include=hooks.py --exclude-dir=graphify-out | head -40"
+          },
+          "name": "Bash",
+          "result_preview": "graphify/t170u_erpnext_snapshot_codeonly/erpnext/buying/number_card\ngraphify/t170u_erpnext_snapshot_codeonly/erpnext/selling/number_card\ngraphify/t170u_erpnext_snapshot_codeonly/erpnext/quality_management/number_card\ngraphify/t170u_erpnext_snapshot_codeonly/erpnext/projects/number_card\ngraphify/t170u_erpnext_snapshot_codeonly/erpnext/crm/number_card\ngraphify/t170u_erpnext_snapshot_codeonly/erpnext/manufacturing/number_card\ngraphify/t170u_erpnext_snapshot_codeonly/erpnext/public/js/bank_reconcili"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01PS3vjeyGLQqc71y7uPdHfQ",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run; E=graphify/t170u_erpnext_snapshot_codeonly; cat -n $(find $E -name 'stock_reservation_entry_list.js'); f=$(find $E -name 'stock_reservation_entry.py' | head -1); grep -n -iE \"cancel|def |status\" $f | head -120; grep -rn \"number_card\\|Number Card\" $E --include=*.js --include=*.py --exclude-dir=graphify-out | head -30"
+          },
+          "name": "Bash",
+          "result_preview": "     1\t// Copyright (c) 2023, Frappe Technologies Pvt. Ltd. and contributors\n     2\t// For license information, please see license.txt\n     3\t\n     4\tfrappe.listview_settings[\"Stock Reservation Entry\"] = {\n     5\t\tfilters: [[\"status\", \"!=\", \"Cancelled\"]],\n     6\t\tget_indicator: function (doc) {\n     7\t\t\tconst status_colors = {\n     8\t\t\t\tDraft: \"red\",\n     9\t\t\t\t\"Partially Reserved\": \"orange\",\n    10\t\t\t\tReserved: \"blue\",\n    11\t\t\t\t\"Partially Delivered\": \"purple\",\n    12\t\t\t\tDelivered: \"green\",\n    "
+        },
+        {
+          "denied": false,
+          "id": "toolu_01P7U8qhRJbfHhXptzf6Ufjq",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; cat -n shopnova/public/js/sre_list.js; cat -n shopnova/hooks.py; cat -n shopnova/api.py; cat -n shopnova/tmp_probe_sre.py; find . -type f -not -path '*graphify-out*' | head -150"
+          },
+          "name": "Bash",
+          "result_preview": "     1\t/**\n     2\t * Stock Reservation Entry list: ShopNova counters + SHN-533 blank product name.\n     3\t * Native SRE statuses only (Draft / Reserved / Delivered / Cancelled / \u2026).\n     4\t */\n     5\tfrappe.listview_settings[\"Stock Reservation Entry\"] = frappe.listview_settings[\n     6\t\t\"Stock Reservation Entry\"\n     7\t] || {};\n     8\t\n     9\t(function () {\n    10\t\tconst settings = frappe.listview_settings[\"Stock Reservation Entry\"];\n    11\t\tconst prevOnload = settings.onload;\n    12\t\tconst prev"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01NyVzNK41yJ7uESRFTpAr1s",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; grep -rniE \"sre|reservation|number.card|cancel\" docs README.md playwright scenarios scripts shopnova/setup.py shopnova/scripts pyproject.toml | cut -c1-300 | head -150"
+          },
+          "name": "Bash",
+          "result_preview": "docs/feature_mapping.md:8:Verified against ERPNext v16.63.0 Stock module: native **Stock Reservation Entry** statuses are  \ndocs/feature_mapping.md:9:`Draft / Partially Reserved / Reserved / Partially Delivered / Partially Used / Delivered / Cancelled / Closed`.  \ndocs/feature_mapping.md:10:There is **no** Active or Expired status. Delivered = fulfillment completion; Cancelled = unreserve.\ndocs/feature_mapping.md:16:| Inventory Reservations | Stock Reservation Entry | **Native** (+ Client Script"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01JvNtp7dNi2gwh48Ug5ZLKJ",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/graphify; grep -n -A25 '\"fieldname\": \"status\"' t170u_erpnext_snapshot_codeonly/erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json; grep -n -A45 \"^def get_status\\|def get_status\" t170u_erpnext_snapshot_codeonly/erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py; sed -n 144,156p t170u_erpnext_snapshot_codeonly/erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py; grep -rn \"doctype_list_js\" t170u_frappe_pin_codeonly/frappe --include='*.py'; grep -n \"listview_settings\\|settings.onload\\|settings.refresh\\|this.settings\" t170u_frappe_pin_codeonly/frappe/public/js/frappe/list/list_view.js t170u_frappe_pin_codeonly/frappe/public/js/frappe/list/base_list.js"
+          },
+          "name": "Bash",
+          "result_preview": "172:   \"fieldname\": \"status\",\n173-   \"fieldtype\": \"Select\",\n174-   \"label\": \"Status\",\n175-   \"no_copy\": 1,\n176-   \"options\": \"Draft\\nPartially Reserved\\nReserved\\nPartially Delivered\\nPartially Used\\nDelivered\\nCancelled\\nClosed\",\n177-   \"read_only\": 1\n178-  },\n179-  {\n180-   \"default\": \"0\",\n181-   \"fieldname\": \"delivered_qty\",\n182-   \"fieldtype\": \"Float\",\n183-   \"label\": \"Delivered Qty\",\n184-   \"no_copy\": 1,\n185-   \"non_negative\": 1,\n186-   \"read_only\": 1\n187-  },\n188-  {\n189-   \"fieldname\": \"a"
+        },
+        {
+          "denied": false,
+          "id": "toolu_015oGQk4ay86U9V6B7Pp8ZMf",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; grep -rn \"reservation_counters\\|sn-counter\\|sn-sre-counters\\|sn-reservation-counters\\|SHN-185\" . --exclude-dir=graphify-out | cut -c1-250; grep -n -A12 \"counter\" shopnova/public/css/shopnova.css; sed -n 1,20p scenarios/phase2.json; cat -n shopnova/scripts/seed_phase2.py | sed -n '299,350p;408,450p'; cd ../../graphify/t170u_frappe_pin_codeonly/frappe; grep -n -A45 \"def add_code_via_hook\\|def add_list_js\\|def add_code(\" desk/form/meta.py | head -110; grep -n -A25 \"def count\" database/database.py; sed -n 185,215p public/js/frappe/list/list_view.js"
+          },
+          "name": "Bash",
+          "result_preview": "./shopnova/api.py:9:def reservation_counters():\n./shopnova/api.py:10:    \"\"\"SHN-185 summary cards mapped to native SRE statuses.\"\"\"\n./shopnova/public/css/shopnova.css:31:/* SRE counters (SHN-185) \u2014 alias both class names for capture waits */\n./shopnova/public/css/shopnova.css:32:.sn-sre-counters,\n./shopnova/public/css/shopnova.css:33:.sn-reservation-counters {\n./shopnova/public/js/sre_list.js:62:\t\t// Prefer Delivered Qty in list for SHN-185 story columns\n./shopnova/public/js/sre_list.js:79:\t\tif "
+        },
+        {
+          "denied": false,
+          "id": "toolu_018c7326HsTuMKjjBc9WmzAT",
+          "input": {},
+          "name": "mcp__atlassian__getAccessibleAtlassianResources",
+          "result_preview": "{\"data\":{\"resources\":[{\"cloudId\":\"0081f1de-9100-4865-b86c-435c313892e4\",\"url\":\"https://kernector1.atlassian.net\",\"products\":[{\"id\":\"jira\",\"access\":\"read-write\"},{\"id\":\"confluence\",\"access\":\"read-write\"},{\"id\":\"jsm\",\"access\":\"read-write\"},{\"id\":\"code-search\",\"access\":\"read-only\"},{\"id\":\"goals\",\"access\":\"read-write\"},{\"id\":\"projects\",\"access\":\"read-write\"},{\"id\":\"capacity-planning\",\"access\":\"read-write\"},{\"id\":\"loom\",\"access\":\"read-write\"},{\"id\":\"talent\",\"access\":\"read-write\"},{\"id\":\"teams\",\"acces"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01Xu5GHgyfwJtXpf2sXbvz9k",
+          "input": {
+            "cloudId": "0081f1de-9100-4865-b86c-435c313892e4",
+            "fields": [
+              "summary",
+              "status",
+              "description"
+            ],
+            "jql": "project = SHN AND (key = SHN-185 OR text ~ \"reservation cancelled\" OR text ~ \"reservation counter\")",
+            "maxResults": 8,
+            "view": "evidence"
+          },
+          "name": "mcp__atlassian__searchJiraIssuesUsingJql",
+          "result_preview": "{\"data\":{\"isLast\":true,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10308\",\"key\":\"SHN-296\",\"fields\":{\"summary\":\"Admin filters stock reservation list by Delivered status\",\"description\":\"Original SHN Key: SHN-512  \\nOriginal issue type: Test  \\nOriginal status: Done\\n\\nGiven the user is logged in as an admin  \\nWhen the user opens Stock Reservation Entries  \\nThen the stock reservation list page should be displayed  \\nAnd the user is authenticated as an admin  \\nWhen stock reservation data i"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01Gsid2GA64in2Fd1kKqKTuV",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run; sed -n 16p snapshots/shopnova_v1/docs/feature_mapping.md; grep -n '\"Cancelled\"' graphify/t170u_erpnext_snapshot_codeonly/erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py | head; .  /dev/null; ./.venv/bin/graphify explain \"reservation_counters\" --graph graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json | head -30"
+          },
+          "name": "Bash",
+          "result_preview": "| Inventory Reservations | Stock Reservation Entry | **Native** (+ Client Script counters) | SHN-185, SHN-533, SHN-351, SHN-510\u2013512 | Enable Stock Settings reservation; seed via Sales Order; counters Total/Reserved/Delivered |\n62:\t\t\t\"Cancelled\",\n166:\t\tif status == \"Cancelled\" or (status == \"Closed\" and self.voucher_type == \"Work Order\"):\n2341:\t\treturn \"Cancelled\"\nNode: reservation_counters()\n  ID:        shopnova_api_reservation_counters\n  Source:    shopnova/api.py L9\n  Type:      code\n  Commun"
+        }
+      ],
+      "total_cost_usd": 0.4578812,
+      "usage": {
+        "cache_creation_input_tokens": 36433,
+        "cache_read_input_tokens": 258986,
+        "input_tokens": 10,
+        "output_tokens": 5729
+      }
+    },
+    {
+      "agent": "Claude Code",
+      "answer_text": "{\n  \"answer\": \"The native source-document identifier on Stock Reservation Entry (SRE) is `voucher_no`, a Dynamic Link whose target doctype is `voucher_type` (Sales Order, Work Order, etc.). For Sales Order reservations, ERPNext sets it to the Sales Order name. No new field, migration, API or ERPNext/Frappe core change is needed.\\n\\nCurrent behaviour: `voucher_no` is the DocType's `title_field`. In the default layout, Frappe always fetches the title field and renders it as the first (Subject) column, so the identifier should already appear on the list. It is excluded from the regular `in_list_view` columns to avoid duplication. ShopNova's `sre_list.js` does not mention it: `voucher_no` and `voucher_type` are absent from `add_fields`, and the column legend omits the voucher.\\n\\nRecommended change, only in `shopnova/public/js/sre_list.js`:\\n1. Keep the native Subject column as the display of `voucher_no`. Do not push a second `voucher_no` column.\\n2. Add `voucher_no` and `voucher_type` to `settings.add_fields`. `voucher_no` is already fetched, so listing it only makes the dependency explicit. `voucher_type` is not fetched by default and is needed to show the document type or build a link.\\n3. Optionally add a `voucher_no` formatter that shows the type beside the number. Escape the values and preserve the row's navigation to the SRE.\\n4. Add 'Voucher No' (or 'Source Document') to the hard-coded column legend.\\n\\nIf 'source document' instead means the upstream document the reservation was made from (Pick List, Purchase Receipt, etc.), the field is `from_voucher_no`. It is not in the list by default. The same file would change: add `from_voucher_no` and `from_voucher_type` to `add_fields` and add a column, following the `delivered_qty` pattern. It is blank for reservations made directly from the voucher.\\n\\nThe file is already wired through `doctype_list_js`, so `hooks.py` does not change. Changing ERPNext's DocType JSON is unnecessary and conflicts with the project's 'No ERPNext core patches' rule. This is based on static source review; the list was not run in a browser.\",\n  \"impacted_files\": [\n    \"shopnova/public/js/sre_list.js\"\n  ],\n  \"dependencies\": [\n    {\n      \"source\": \"shopnova/hooks.py\",\n      \"target\": \"shopnova/public/js/sre_list.js\",\n      \"kind\": \"doctype_list_js hook\"\n    },\n    {\n      \"source\": \"shopnova/public/js/sre_list.js\",\n      \"target\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js\",\n      \"kind\": \"extends listview_settings\"\n    },\n    {\n      \"source\": \"shopnova/public/js/sre_list.js\",\n      \"target\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json\",\n      \"kind\": \"reads DocType fields (voucher_no, voucher_type)\"\n    },\n    {\n      \"source\": \"shopnova/public/js/sre_list.js\",\n      \"target\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"kind\": \"uses list view settings, columns and formatters\"\n    },\n    {\n      \"source\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"target\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json\",\n      \"kind\": \"renders title_field as Subject column\"\n    },\n    {\n      \"source\": \"frappe/desk/form/meta.py\",\n      \"target\": \"shopnova/hooks.py\",\n      \"kind\": \"loads list JS via hook after the native list JS\"\n    },\n    {\n      \"source\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py\",\n      \"target\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json\",\n      \"kind\": \"populates voucher_no\"\n    }\n  ],\n  \"citations\": [\n    {\n      \"path\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json\",\n      \"line\": 95,\n      \"quote\": \"\\\"fieldname\\\": \\\"voucher_no\\\",\"\n    },\n    {\n      \"path\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json\",\n      \"line\": 103,\n      \"quote\": \"\\\"options\\\": \\\"voucher_type\\\",\"\n    },\n    {\n      \"path\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json\",\n      \"line\": 485,\n      \"quote\": \"\\\"title_field\\\": \\\"voucher_no\\\",\"\n    },\n    {\n      \"path\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json\",\n      \"line\": 306,\n      \"quote\": \"\\\"fieldname\\\": \\\"from_voucher_no\\\",\"\n    },\n    {\n      \"path\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py\",\n      \"line\": 2114,\n      \"quote\": \"sre.voucher_no = sales_order.name\"\n    },\n    {\n      \"path\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"line\": 418,\n      \"quote\": \"[this.meta.title_field, this.meta.image_field],\"\n    },\n    {\n      \"path\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"line\": 419,\n      \"quote\": \"this.settings.add_fields || [],\"\n    },\n    {\n      \"path\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"line\": 704,\n      \"quote\": \"df: get_df(this.meta.title_field),\"\n    },\n    {\n      \"path\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"line\": 735,\n      \"quote\": \"return df.fieldname !== this.meta.title_field;\"\n    },\n    {\n      \"path\": \"frappe/desk/form/meta.py\",\n      \"line\": 111,\n      \"quote\": \"self.add_code_via_hook(\\\"doctype_list_js\\\", \\\"__list_js\\\")\"\n    },\n    {\n      \"path\": \"shopnova/hooks.py\",\n      \"line\": 13,\n      \"quote\": \"\\\"Stock Reservation Entry\\\": \\\"public/js/sre_list.js\\\",\"\n    },\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 14,\n      \"quote\": \"settings.add_fields = [\"\n    },\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 87,\n      \"quote\": \"<span class=\\\"text-muted\\\" style=\\\"font-size:12px;margin-left:8px;\\\">Columns: Status \u00b7 Product \u00b7 Warehouse \u00b7 Reservation \u00b7 Reserved Qty \u00b7 Delivered Qty</span>\"\n    },\n    {\n      \"path\": \"docs/feature_mapping.md\",\n      \"line\": 31,\n      \"quote\": \"- No ERPNext core patches\"\n    }\n  ],\n  \"unknown\": [\n    \"Whether 'source document' means the reserving voucher (`voucher_no`, assumed here) or the upstream document (`from_voucher_no`). Jira SHN-91 (original key SHN-185) lists 'voucher' among the list columns but does not name the field.\",\n    \"Whether the requester already sees the native Voucher No Subject column and wants a different label, a separate column, the document type or a clickable link.\",\n    \"Whether the target site has saved List View Settings, saved layouts, Property Setters or Client Scripts that change the title field or columns. These live in the database, not the snapshots.\"\n  ],\n  \"breaking_change\": null\n}",
+      "case_id": "PROS-004",
+      "config_id": "N3",
+      "duration_ms": 52962,
+      "elapsed_ms": 57135.7,
+      "exit_code": 0,
+      "graphify_used": true,
+      "is_error": false,
+      "mcp_config": "atlassian.json",
+      "mcp_invoked": true,
+      "native_execution": true,
+      "num_turns": 10,
+      "permission_mode": "auto",
+      "query": "Show the native source-document identifier on the Stock Reservation Entry list.",
+      "start_mode": "cold",
+      "stderr_preview": "",
+      "tool_call_count": 9,
+      "tools": [
+        {
+          "denied": false,
+          "id": "toolu_01S1BNpGXC1zD2UG5S3CgVDg",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run; S=snapshots/shopnova_v1; E=graphify/t170u_erpnext_snapshot_codeonly; find $S -type f | grep -v node_modules | head -150; echo; grep -rliE \"stock.?reservation\" $S $E --exclude-dir=graphify-out --exclude-dir=locale | head -80; find $E -path '*doctype/stock_reservation_entry*' -type f"
+          },
+          "name": "Bash",
+          "result_preview": "snapshots/shopnova_v1/shopnova/hooks.py\nsnapshots/shopnova_v1/shopnova/patches.txt\nsnapshots/shopnova_v1/shopnova/shopnova/__init__.py\nsnapshots/shopnova_v1/shopnova/shopnova/doctype/sn_order_fulfillment/__init__.py\nsnapshots/shopnova_v1/shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json\nsnapshots/shopnova_v1/shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py\nsnapshots/shopnova_v1/shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.json\nsna"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01VAww1MZVokZx9f6CVUD66e",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/graphify/t170u_erpnext_snapshot_codeonly; D=$(find . -type d -path '*doctype/stock_reservation_entry' | head -1); cat -n $D/stock_reservation_entry_list.js; cat -n $D/stock_reservation_entry.json; grep -n \"from_voucher\\|voucher_no\" $D/stock_reservation_entry.py $D/stock_reservation_entry.js"
+          },
+          "name": "Bash",
+          "result_preview": "     1\t// Copyright (c) 2023, Frappe Technologies Pvt. Ltd. and contributors\n     2\t// For license information, please see license.txt\n     3\t\n     4\tfrappe.listview_settings[\"Stock Reservation Entry\"] = {\n     5\t\tfilters: [[\"status\", \"!=\", \"Cancelled\"]],\n     6\t\tget_indicator: function (doc) {\n     7\t\t\tconst status_colors = {\n     8\t\t\t\tDraft: \"red\",\n     9\t\t\t\t\"Partially Reserved\": \"orange\",\n    10\t\t\t\tReserved: \"blue\",\n    11\t\t\t\t\"Partially Delivered\": \"purple\",\n    12\t\t\t\tDelivered: \"green\",\n    "
+        },
+        {
+          "denied": false,
+          "id": "toolu_01QY1RvYzg5hXfGjonZJ6zQR",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; cat -n shopnova/hooks.py shopnova/public/js/sre_list.js shopnova/tmp_probe_sre.py; cat -n shopnova/setup.py; grep -rnEi \"stock.?reservation|sre|voucher|property.?setter|in_list_view\\\"?, \" shopnova docs scenarios README.md --include=* | grep -v \"setup.py\\|sre_list\\|tmp_probe\" | cut -c1-300 | head -90; cat shopnova/patches.txt"
+          },
+          "name": "Bash",
+          "result_preview": "     1\tapp_name = \"shopnova\"\n     2\tapp_title = \"ShopNova\"\n     3\tapp_publisher = \"ShopNova Eval\"\n     4\tapp_description = \"ShopNova fulfillment Ops for Kernector spike 599\"\n     5\tapp_email = \"shopnova-eval@example.invalid\"\n     6\tapp_license = \"mit\"\n     7\t\n     8\tapp_include_css = [\"/assets/shopnova/css/shopnova.css\"]\n     9\tapp_include_js = [\"/assets/shopnova/js/shopnova.js\"]\n    10\t\n    11\t# Prefer doctype-scoped list JS so SRE counters patch after ERPNext listview_settings.\n    12\tdoctype_"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01Pg5JsxBsGsD45Udxo2D3sH",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly; F=frappe/public/js/frappe/list/list_view.js; grep -n \"in_list_view\\|title_field\\|setup_columns\\|add_fields\\|column_max\\|total_fields\" $F frappe/public/js/frappe/list/base_list.js; n=$(grep -n \"setup_columns() {\" $F | head -1 | cut -d: -f1); sed -n \"$n,$((n+110))p\" $F | cat -n; grep -n \"listview_settings\\|doctype_list_js\" -r frappe/desk/form/meta.py frappe/public/js/frappe/list/*.js frappe/public/js/frappe/model/model.js"
+          },
+          "name": "Bash",
+          "result_preview": "frappe/public/js/frappe/list/list_view.js:41:\t\tthis.column_max_widths = {};\nfrappe/public/js/frappe/list/list_view.js:355:\t\t\treturn frappe.utils.html2text(doc[this.meta.title_field] || \"\") || doc.name;\nfrappe/public/js/frappe/list/list_view.js:407:\t\t\t\tObject.entries(this.link_field_title_fields || {}).map(\nfrappe/public/js/frappe/list/list_view.js:414:\t\tthis.link_field_title_fields = {};\nfrappe/public/js/frappe/list/list_view.js:417:\t\t\tthis.get_fields_in_list_view(),\nfrappe/public/js/frappe/list"
+        },
+        {
+          "denied": false,
+          "id": "toolu_013usqWsJ4u8x7LmnpBgKmXw",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly; F=frappe/public/js/frappe/list/list_view.js; for r in 185,225 400,470 600,900 1640,1720; do sed -n \"${r}p\" $F | cat -n | head -0; awk -v r=$r 'BEGIN{split(r,a,\",\")} NR>=a[1]&&NR<=a[2]{print NR\": \"$0}' $F; echo ----; done; awk 'NR>=90&&NR<=135{print NR\": \"$0}' frappe/public/js/frappe/list/base_list.js; grep -n \"__list_js\" -r frappe --include=*.js --include=*.py | head; awk 'NR>=60&&NR<=190{print NR\": \"$0}' frappe/desk/form/meta.py"
+          },
+          "name": "Bash",
+          "result_preview": "head: illegal line count -- 0\n185: \t\tthis.sort_order = this.view_user_settings.sort_order || this.sort_order || \"desc\";\n186: \n187: \t\t// build menu items\n188: \t\tthis.menu_items = this.menu_items.concat(this.get_menu_items());\n189: \n190: \t\t// set filters from view_user_settings or list_settings\n191: \t\tif (Array.isArray(this.view_user_settings.filters)) {\n192: \t\t\t// Priority 1: view_user_settings\n193: \t\t\tconst saved_filters = this.view_user_settings.filters;\n194: \t\t\tthis.filters = this.validate_fil"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01Hb4nBReiGWxWXAMSGT8x8x",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; cat -n scenarios/phase3.json | head -60; cat -n scenarios/phase2.json | head -30; cat -n docs/feature_mapping.md; grep -n \"sre\\|reservation\" -i playwright/*.py README.md docs/SETUP_AND_RESET.md | head -40; cd ../../graphify; ./.venv/bin/graphify query \"Stock Reservation Entry list voucher_no column sre_list.js\" --graph shopnova_snapshot_v1_codeonly/graphify-out/graph.json | head -40"
+          },
+          "name": "Bash",
+          "result_preview": "     1\t{\n     2\t  \"name\": \"phase3\",\n     3\t  \"description\": \"Remaining ShopNova attachment screenshots\",\n     4\t  \"shots\": [\n     5\t    {\n     6\t      \"ticket_id\": \"SHN-337\",\n     7\t      \"filename\": \"shn-337-attachment-1.png\",\n     8\t      \"source_type\": \"technical_story\",\n     9\t      \"title\": \"Inventory Reservation: Refresh action\",\n    10\t      \"wait_for\": \".sn-reservation-counters, .sn-sre-counters, .list-row\",\n    11\t      \"qa\": [],\n    12\t      \"route\": \"/app/stock-reservation-entry\"\n    "
+        },
+        {
+          "denied": false,
+          "id": "toolu_01NAGZckHh17JmczpAhReESf",
+          "input": {},
+          "name": "mcp__atlassian__getAccessibleAtlassianResources",
+          "result_preview": "{\"data\":{\"resources\":[{\"cloudId\":\"0081f1de-9100-4865-b86c-435c313892e4\",\"url\":\"https://kernector1.atlassian.net\",\"products\":[{\"id\":\"jira\",\"access\":\"read-write\"},{\"id\":\"confluence\",\"access\":\"read-write\"},{\"id\":\"jsm\",\"access\":\"read-write\"},{\"id\":\"code-search\",\"access\":\"read-only\"},{\"id\":\"goals\",\"access\":\"read-write\"},{\"id\":\"projects\",\"access\":\"read-write\"},{\"id\":\"capacity-planning\",\"access\":\"read-write\"},{\"id\":\"loom\",\"access\":\"read-write\"},{\"id\":\"talent\",\"access\":\"read-write\"},{\"id\":\"teams\",\"acces"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01UQXRaJMu5ncZrFqJziTZCU",
+          "input": {
+            "cloudId": "0081f1de-9100-4865-b86c-435c313892e4",
+            "fields": [
+              "summary",
+              "status",
+              "description"
+            ],
+            "jql": "project = SHN AND (text ~ \"\\\"Stock Reservation Entry\\\"\" OR text ~ \"source document\" OR text ~ \"voucher\" OR summary ~ \"reservation list\")",
+            "maxResults": 25,
+            "view": "evidence"
+          },
+          "name": "mcp__atlassian__searchJiraIssuesUsingJql",
+          "result_preview": "{\"data\":{\"isLast\":true,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10324\",\"key\":\"SHN-312\",\"fields\":{\"summary\":\"Monitor All Warehouses Stock Health\",\"description\":\"Original SHN Key: SHN-720  \\nOriginal issue type: Story  \\nOriginal status: Ready for delivery  \\nOriginal sprints: Sprint 6, Sprint 7\\n\\nAs a fulfillment operations administrator I want to see all warehouses and their current stock health in a searchable table on the dashboard so that I can identify which warehouses have proble"
+        },
+        {
+          "denied": false,
+          "id": "toolu_011zP1rC7kjBuKuXFvdishX6",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly; grep -n \"max_number_of_fields\" -r frappe/public/js/frappe/list/; grep -n \"get_subject_text\\|get_subject_element\\|settings.formatters\\|hide_name_column\" -r frappe/public/js/frappe/list/list_view.js; awk 'NR>=335&&NR<=360{print NR\": \"$0}' frappe/public/js/frappe/list/list_view.js; grep -n \"set_default_secondary_action\\|\\\"Dynamic Link\\\"\\|DynamicLink\" frappe/public/js/frappe/form/formatters.js frappe/public/js/frappe/list/list_view.js; cd ../t170u_erpnext_snapshot_codeonly; awk 'NR>=2105&&NR<=2130||NR>=1520&&NR<=1540{print NR\": \"$0}' erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+          },
+          "name": "Bash",
+          "result_preview": "frappe/public/js/frappe/list/list_view.js:43:\t\tthis.max_number_of_fields = 50;\nfrappe/public/js/frappe/list/list_view.js:695:\t\t\tthis.columns = this.columns.slice(0, this.max_number_of_fields);\nfrappe/public/js/frappe/list/list_view.js:747:\t\t\tthis.columns = this.columns.slice(0, this.max_number_of_fields);\nfrappe/public/js/frappe/list/list_settings.js:15:\t\tthis.max_number_of_fields = 50;\nfrappe/public/js/frappe/list/list_settings.js:145:\t\t\tif (idx == parseInt(this.max_number_of_fields)) {\nfrappe/"
+        }
+      ],
+      "total_cost_usd": 0.7076974,
+      "usage": {
+        "cache_creation_input_tokens": 66363,
+        "cache_read_input_tokens": 311367,
+        "input_tokens": 10,
+        "output_tokens": 5724
+      }
+    },
+    {
+      "agent": "Claude Code",
+      "answer_text": "{\n  \"answer\": \"Add a guard in SNStockTransferConfig.validate(), the parent controller that already runs every transfer-rule check. Inside the `for row in self.transfer_rules or []` loop, after the required and warehouse-existence checks and before the duplicate-pair key is built, add: `if row.source_warehouse == row.target_warehouse: frappe.throw(f\\\"Source and target warehouses must be different: {row.source_warehouse}\\\")`. Today a rule such as A \u2192 A passes validation if the warehouse exists and the pair is not repeated. Frappe calls validate on both insert and update, so the guard covers Desk, REST and script saves that go through Document.save/insert. No schema change is needed. The child controller SNStockTransferRule is an empty `pass` class and does not need to change, because the rule belongs with the existing checks in the parent. The seeded pairs in seed_phase2.py use different warehouse labels, and seed_phase3.py clones that same config, so neither seed script needs to change. ERPNext's Stock Entry has a similar check, but it exempts Material Transfer, so it does not enforce this rule for transfers. Existing configs that contain a same-warehouse rule are not changed, but their next save will fail until the row is corrected. Optional: add 'same source/target' to the validation note in docs/feature_mapping.md. The snapshot has no automated test files, so a regression test would be a new file.\",\n  \"impacted_files\": [\n    \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\"\n  ],\n  \"dependencies\": [\n    {\n      \"source\": \"SN Stock Transfer Config\",\n      \"target\": \"SN Stock Transfer Rule\",\n      \"kind\": \"child_table\"\n    },\n    {\n      \"source\": \"SN Stock Transfer Rule\",\n      \"target\": \"Warehouse\",\n      \"kind\": \"link_field\"\n    },\n    {\n      \"source\": \"SNStockTransferConfig\",\n      \"target\": \"frappe.model.document.Document\",\n      \"kind\": \"inherits\"\n    },\n    {\n      \"source\": \"frappe.model.document.Document.run_before_save_methods\",\n      \"target\": \"SNStockTransferConfig.validate\",\n      \"kind\": \"lifecycle_hook\"\n    },\n    {\n      \"source\": \"shopnova/scripts/seed_phase2.py\",\n      \"target\": \"SN Stock Transfer Config\",\n      \"kind\": \"creates_document\"\n    },\n    {\n      \"source\": \"shopnova/scripts/seed_phase3.py\",\n      \"target\": \"SN Stock Transfer Config\",\n      \"kind\": \"clones_document\"\n    }\n  ],\n  \"citations\": [\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\",\n      \"line\": 6,\n      \"quote\": \"def validate(self):\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\",\n      \"line\": 8,\n      \"quote\": \"for row in self.transfer_rules or []:\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\",\n      \"line\": 15,\n      \"quote\": \"key = (row.source_warehouse, row.target_warehouse)\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json\",\n      \"line\": 77,\n      \"quote\": \"\\\"options\\\": \\\"SN Stock Transfer Rule\\\"\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json\",\n      \"line\": 15,\n      \"quote\": \"\\\"fieldname\\\": \\\"source_warehouse\\\",\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json\",\n      \"line\": 23,\n      \"quote\": \"\\\"fieldname\\\": \\\"target_warehouse\\\",\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py\",\n      \"line\": 6,\n      \"quote\": \"pass\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase2.py\",\n      \"line\": 460,\n      \"quote\": \"\\\"source_warehouse\\\": warehouses[\\\"Cairo Hub\\\"],\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase2.py\",\n      \"line\": 461,\n      \"quote\": \"\\\"target_warehouse\\\": warehouses[\\\"Alexandria DC\\\"],\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase3.py\",\n      \"line\": 398,\n      \"quote\": \"src = frappe.get_doc(\\\"SN Stock Transfer Config\\\", \\\"STC-CAIRO-HUB\\\")\"\n    },\n    {\n      \"path\": \"docs/feature_mapping.md\",\n      \"line\": 17,\n      \"quote\": \"Step 2 warehouse-pair rules; validates unknown/duplicate pairs\"\n    },\n    {\n      \"path\": \"frappe/model/document.py\",\n      \"line\": 1740,\n      \"quote\": \"self.run_method(\\\"validate\\\")\"\n    },\n    {\n      \"path\": \"erpnext/stock/doctype/stock_entry/stock_entry.py\",\n      \"line\": 1256,\n      \"quote\": \"frappe.throw(_(\\\"Source and target warehouse cannot be same for row {0}\\\").format(d.idx))\"\n    }\n  ],\n  \"unknown\": [\n    \"Whether any deployed site already has SN Stock Transfer Config records with same-warehouse rules; the snapshot has no site data. Such records would fail on their next save and may need cleanup.\",\n    \"The required error message wording. The Jira story found for this wizard step (SHN-365, original key SHN-563) covers empty rule sets, duplicate pairs and unknown warehouses, but does not mention same-warehouse rules.\",\n    \"Whether an immediate client-side check in the Desk form is also wanted; the request only implies rejection, which the server-side check provides.\"\n  ],\n  \"breaking_change\": null\n}",
+      "case_id": "PROS-008",
+      "config_id": "N3",
+      "duration_ms": 46001,
+      "elapsed_ms": 50190.2,
+      "exit_code": 0,
+      "graphify_used": true,
+      "is_error": false,
+      "mcp_config": "atlassian.json",
+      "mcp_invoked": true,
+      "native_execution": true,
+      "num_turns": 9,
+      "permission_mode": "auto",
+      "query": "Reject SN Stock Transfer Config rules whose source and target warehouses are the same.",
+      "start_mode": "cold",
+      "stderr_preview": "",
+      "tool_call_count": 8,
+      "tools": [
+        {
+          "denied": false,
+          "id": "toolu_013Ky46V8CN7vauv2GoeMKD6",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; grep -rIli \"stock.transfer.config\\|StockTransferConfig\" . | head -50; for f in $(find . -path \"*stock_transfer_config*\" -type f -size +0); do echo \"=== $f\"; cat -n $f; done"
+          },
+          "name": "Bash",
+          "result_preview": "./shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json\n./shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\n./shopnova/setup.py\n./shopnova/scripts/seed_phase2.py\n./shopnova/scripts/seed_phase3.py\n./docs/feature_mapping.md\n./graphify-out/cache/stat-index.json\n./scenarios/phase2.json\n./scenarios/phase3.json\n=== ./shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json\n     1\t{\n     2\t  \"actions\": [],\n     3\t  \"allow_r"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01Mr8uunq7jRtkab4EM3MDnB",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; for f in $(find . -path \"*stock_transfer_rule*\" -type f -size +0); do echo \"=== $f\"; cat -n $f; done\ngrep -rIn -i \"stock.transfer\\|transfer_rules\\|source_warehouse\\|target_warehouse\" . --include=*.py --include=*.md --include=*.json --include=*.js --include=*.yaml --include=*.yml --include=*.ts* --exclude-dir=graphify-out | grep -v \"doctype/sn_stock_transfer\" | cut -c1-260 | head -90\nfind . -iname \"*test*\" -not -path \"*/node_modules/*\" | head -30; ls; cat shopnova/hooks.py"
+          },
+          "name": "Bash",
+          "result_preview": "=== ./shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json\n     1\t{\n     2\t  \"actions\": [],\n     3\t  \"creation\": \"2026-04-12 00:00:00.000000\",\n     4\t  \"doctype\": \"DocType\",\n     5\t  \"editable_grid\": 1,\n     6\t  \"engine\": \"InnoDB\",\n     7\t  \"field_order\": [\n     8\t    \"source_warehouse\",\n     9\t    \"target_warehouse\",\n    10\t    \"item_group\",\n    11\t    \"priority\"\n    12\t  ],\n    13\t  \"fields\": [\n    14\t    {\n    15\t      \"fieldname\": \"source_warehouse\",\n    16\t      \"fie"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01MHadbkvspknEKdof12XYpp",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/graphify; grep -n \"def run_before_save_methods\" -A32 t170u_frappe_pin_codeonly/frappe/model/document.py; grep -rn -i \"same warehouse\\|warehouse.*cannot be same\\|cannot be same.*warehouse\" t170u_erpnext_snapshot_codeonly --include=*.py | head"
+          },
+          "name": "Bash",
+          "result_preview": "1720:\tdef run_before_save_methods(self):\n1721-\t\t\"\"\"Run standard methods before\t`INSERT` or `UPDATE`. Standard Methods are:\n1722-\n1723-\t\t- `validate`, `before_save` for **Save**.\n1724-\t\t- `validate`, `before_submit` for **Submit**.\n1725-\t\t- `before_cancel` for **Cancel**\n1726-\t\t- `before_update_after_submit` for **Update after Submit**\n1727-\n1728-\t\tWill also update title_field if set\"\"\"\n1729-\n1730-\t\tself.reset_seen()\n1731-\n1732-\t\t# before_validate method should be executed before ignoring validat"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01SxoJqA3SjcSk93CkBz5cgo",
+          "input": {},
+          "name": "mcp__atlassian__getAccessibleAtlassianResources",
+          "result_preview": "{\"data\":{\"resources\":[{\"cloudId\":\"0081f1de-9100-4865-b86c-435c313892e4\",\"url\":\"https://kernector1.atlassian.net\",\"products\":[{\"id\":\"jira\",\"access\":\"read-write\"},{\"id\":\"confluence\",\"access\":\"read-write\"},{\"id\":\"jsm\",\"access\":\"read-write\"},{\"id\":\"code-search\",\"access\":\"read-only\"},{\"id\":\"goals\",\"access\":\"read-write\"},{\"id\":\"projects\",\"access\":\"read-write\"},{\"id\":\"capacity-planning\",\"access\":\"read-write\"},{\"id\":\"loom\",\"access\":\"read-write\"},{\"id\":\"talent\",\"access\":\"read-write\"},{\"id\":\"teams\",\"acces"
+        },
+        {
+          "denied": false,
+          "id": "toolu_014Lth4Y2qaWFQ3m3QqiwTWa",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; grep -rInE -i 'stock.transfer|transfer_rules|source_warehouse|target_warehouse|\"source\"|\"target\"' --exclude-dir=graphify-out --exclude-dir=node_modules . | grep -v \"doctype/sn_stock_transfer\" | cut -c1-260 | head -90\nfind . -iname \"*test*\" -not -path \"*/node_modules/*\" -not -path \"./graphify-out/*\"| head; find playwright scripts docs scenarios shopnova/scripts -type f | grep -v node_modules | head -60\nsed -n 1245,1260p ../../graphify/t170u_erpnext_snapshot_codeonly/erpnext/stock/doctype/stock_entry/stock_entry.py"
+          },
+          "name": "Bash",
+          "result_preview": "./shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.json:12:    \"source_warehouse\",\n./shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.json:50:      \"fieldname\": \"source_warehouse\",\n./shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json:32:    \"transfer_rules_text\",\n./shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json:173:      \"label\": \"Stock Transfer Rules\"\n./shopnova/shopnova/doctype/sn_stock_item_ops/s"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01SGiAH8muw3UVw8RYK4o9sX",
+          "input": {
+            "cloudId": "0081f1de-9100-4865-b86c-435c313892e4",
+            "fields": [
+              "summary",
+              "status",
+              "description",
+              "project"
+            ],
+            "jql": "text ~ \"stock transfer\" ORDER BY updated DESC",
+            "maxResults": 15,
+            "view": "evidence"
+          },
+          "name": "mcp__atlassian__searchJiraIssuesUsingJql",
+          "result_preview": "{\"data\":{\"nextPageToken\":\"Ckl1cGRhdGVkJnVwZGF0ZWQmT1JERVJfREVTQyNMb25nJk1UYzVPRFkxTmpNMU9UQTFOUT09JVN0cmluZyZVMGhPJUludCZOREk0EA8YubSfw6w0Ii10ZXh0IH4gInN0b2NrIHRyYW5zZmVyIiBPUkRFUiBCWSB1cGRhdGVkIERFU0MqAltd\",\"isLast\":false,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10181\",\"key\":\"SHN-169\",\"fields\":{\"summary\":\"Discover Stock Item from Stock Availability Dashboard\",\"description\":\"Original SHN Key: SHN-551  \\nOriginal issue type: Story  \\nOriginal status: Ready for delivery  \\nOriginal sprin"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01FHo7ngVaQ1WQjSAb6jrbqF",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; sed -n 390,430p shopnova/scripts/seed_phase3.py; echo ------; sed -n 440,485p shopnova/scripts/seed_phase2.py; grep -n \"warehouses\\b\" shopnova/scripts/seed_phase2.py | head -20; grep -n \"ignore_validate\" -r shopnova | head; sed -n 17p docs/feature_mapping.md; grep -n '\"options\": \"SN Stock Transfer Rule\"' -r shopnova; cat scripts/seed_phase2.py | head -20"
+          },
+          "name": "Bash",
+          "result_preview": "        )\n        doc.insert(ignore_permissions=True)\n\n\ndef ensure_transfer_configs() -> None:\n    \"\"\"Ensure step1/step3 transfer config fixtures exist alongside STC-CAIRO-HUB.\"\"\"\n    if not frappe.db.exists(\"SN Stock Transfer Config\", \"STC-CAIRO-HUB\"):\n        return\n    src = frappe.get_doc(\"SN Stock Transfer Config\", \"STC-CAIRO-HUB\")\n    clones = [\n        (\"STC-ITEM-INFO\", \"1\", \"Configure Stock Transfer \u2014 Step 1: Stock Item Info\"),\n        (\"STC-REVIEW-ACTIVATE\", \"3\", \"Configure Stock Transf"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01DhD1g6Uy4yqoPXmVPcBp3q",
+          "input": {
+            "cloudId": "0081f1de-9100-4865-b86c-435c313892e4",
+            "fields": [
+              "summary",
+              "status",
+              "description"
+            ],
+            "jql": "project = SHN AND (text ~ \"SHN-563\" OR text ~ \"\\\"same warehouse\\\"\" OR summary ~ \"Configure Stock Transfer Step 2\")",
+            "maxResults": 8,
+            "view": "evidence"
+          },
+          "name": "mcp__atlassian__searchJiraIssuesUsingJql",
+          "result_preview": "{\"data\":{\"nextPageToken\":\"ChUjU3RyaW5nJlUwaE8lSW50Jk1UazQQCBi-n6DDrDQicnByb2plY3QgPSBTSE4gQU5EICh0ZXh0IH4gIlNITi01NjMiIE9SIHRleHQgfiAiXCJzYW1lIHdhcmVob3VzZVwiIiBPUiBzdW1tYXJ5IH4gIkNvbmZpZ3VyZSBTdG9jayBUcmFuc2ZlciBTdGVwIDIiKSoCW10=\",\"isLast\":false,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10509\",\"key\":\"SHN-497\",\"fields\":{\"summary\":\"Admin Does Not See Remove Group When Only One Stock Transfer Rule Card Exists On Configure Stock Transfer Step 2\",\"description\":\"Original SHN Key: SHN-731  \\n"
+        }
+      ],
+      "total_cost_usd": 0.3943994,
+      "usage": {
+        "cache_creation_input_tokens": 33493,
+        "cache_read_input_tokens": 234577,
+        "input_tokens": 10,
+        "output_tokens": 3975
+      }
+    },
+    {
+      "agent": "Claude Code",
+      "answer_text": "{\"answer\":\"Change only shopnova/public/js/ops_dashboard.js. The data and form wiring already exist: SN Ops Dashboard has a persisted Long Text field, warehouse_summary, in the 'Warehouse Snapshot' section, and hooks.py loads ops_dashboard.js for this DocType. Frappe therefore already shows the value as a plain Long Text control, but the client script only renders the health banner and never reads warehouse_summary. Add a render_warehouse_summary(frm) function and call it from refresh, plus onload_post_render if you want to match the banner. It should read frm.doc.warehouse_summary, escape it with frappe.utils.escape_html, and paint a dedicated display element in frm.fields_dict.warehouse_summary.$wrapper. Replace that element on each refresh so it is not duplicated, keep the native input intact so editing still works, and handle the empty value (the OPS-HEALTH-EMPTY seed uses an empty string). No DocType JSON, Python controller, API, hooks or seed change is required. Optional alternatives, not counted as impacted: a separate HTML field following the health_html pattern would also change shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json and need a migrate; dedicated styling would also change shopnova/public/css/shopnova.css. This is based on static source inspection; nothing was run.\",\"impacted_files\":[\"shopnova/public/js/ops_dashboard.js\"],\"dependencies\":[{\"source\":\"shopnova/hooks.py\",\"target\":\"shopnova/public/js/ops_dashboard.js\",\"kind\":\"doctype_js_hook\"},{\"source\":\"shopnova/public/js/ops_dashboard.js\",\"target\":\"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\"kind\":\"form_script_reads_doctype_fields\"},{\"source\":\"shopnova/scripts/seed_phase3.py\",\"target\":\"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\"kind\":\"seeds_field_data\"},{\"source\":\"frappe/desk/form/meta.py\",\"target\":\"shopnova/hooks.py\",\"kind\":\"framework_loads_doctype_js\"},{\"source\":\"shopnova/public/js/ops_dashboard.js\",\"target\":\"frappe/public/js/frappe/utils/utils.js\",\"kind\":\"calls_escape_html\"}],\"citations\":[{\"path\":\"shopnova/hooks.py\",\"line\":17,\"quote\":\"\\\"SN Ops Dashboard\\\": \\\"public/js/ops_dashboard.js\\\",\"},{\"path\":\"shopnova/public/js/ops_dashboard.js\",\"line\":3,\"quote\":\"frappe.ui.form.on(\\\"SN Ops Dashboard\\\", {\"},{\"path\":\"shopnova/public/js/ops_dashboard.js\",\"line\":10,\"quote\":\"refresh(frm) {\"},{\"path\":\"shopnova/public/js/ops_dashboard.js\",\"line\":11,\"quote\":\"render_banner(frm);\"},{\"path\":\"shopnova/public/js/ops_dashboard.js\",\"line\":16,\"quote\":\"const field = frm.fields_dict.health_html;\"},{\"path\":\"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\"line\":76,\"quote\":\"\\\"label\\\": \\\"Warehouse Snapshot\\\"\"},{\"path\":\"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\"line\":79,\"quote\":\"\\\"fieldname\\\": \\\"warehouse_summary\\\",\"},{\"path\":\"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\"line\":80,\"quote\":\"\\\"fieldtype\\\": \\\"Long Text\\\",\"},{\"path\":\"shopnova/scripts/seed_phase3.py\",\"line\":199,\"quote\":\"\\\"warehouse_summary\\\": \\\"Cairo Hub \u00b7 Alexandria DC \u00b7 Giza Fulfillment \u00b7 Port Said Hub\\\",\"},{\"path\":\"shopnova/scripts/seed_phase3.py\",\"line\":210,\"quote\":\"\\\"warehouse_summary\\\": \\\"\\\",\"},{\"path\":\"frappe/desk/form/meta.py\",\"line\":110,\"quote\":\"self.add_code_via_hook(\\\"doctype_js\\\", \\\"__js\\\")\"},{\"path\":\"frappe/public/js/frappe/form/controls/text.js\",\"line\":23,\"quote\":\"frappe.ui.form.ControlLongText = frappe.ui.form.ControlText;\"},{\"path\":\"frappe/public/js/frappe/utils/utils.js\",\"line\":234,\"quote\":\"escape_html: function (txt) {\"}],\"unknown\":[\"The desired presentation (plain text, chips per warehouse, table or banner) and the empty-state wording are not specified.\",\"Whether the rendered summary should supplement or replace the editable Long Text control is not specified.\",\"Whether the stored text is sufficient or live warehouse/stock data is expected is not specified; live data would need additional server-side work.\",\"One Jira text search of project SHN for 'warehouse summary dashboard' returned only SHN-132 and SHN-348, whose titles do not match this request; no governing ticket was identified.\"],\"breaking_change\":null}",
+      "case_id": "PROS-009",
+      "config_id": "N3",
+      "duration_ms": 31545,
+      "elapsed_ms": 35386.0,
+      "exit_code": 0,
+      "graphify_used": true,
+      "is_error": false,
+      "mcp_config": "atlassian.json",
+      "mcp_invoked": true,
+      "native_execution": true,
+      "num_turns": 7,
+      "permission_mode": "auto",
+      "query": "Render the warehouse summary on the SN Ops Dashboard form.",
+      "start_mode": "cold",
+      "stderr_preview": "",
+      "tool_call_count": 6,
+      "tools": [
+        {
+          "denied": false,
+          "id": "toolu_01MSCcojj6YXdxzhpajs4zeX",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; git ls-files 2>/dev/null | wc -l; find . -type f -not -path './.git/*' | head -200; grep -rniE \"warehouse.?summary|ops.?dashboard\" . --exclude-dir=.git | cut -c1-250 | head -80"
+          },
+          "name": "Bash",
+          "result_preview": "       0\n./shopnova/hooks.py\n./shopnova/patches.txt\n./shopnova/shopnova/__init__.py\n./shopnova/shopnova/doctype/sn_order_fulfillment/__init__.py\n./shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json\n./shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py\n./shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.json\n./shopnova/shopnova/doctype/sn_fulfillment_line/__init__.py\n./shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py\n./s"
+        },
+        {
+          "denied": false,
+          "id": "toolu_0116zd5i35gVUCyQM5BMJjFy",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; cd shopnova; cat -n public/js/ops_dashboard.js shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py; cat -n hooks.py; cat -n public/css/shopnova.css; cat -n public/js/stock_item_ops.js; sed -n 185,250p scripts/seed_phase3.py; grep -n -i dashboard ../docs/*.md ../README.md; sed -n 195,260p ../playwright/capture_phase3.py; cat api.py | head -80"
+          },
+          "name": "Bash",
+          "result_preview": "     1\t/* global frappe, $ */\n     2\t\n     3\tfrappe.ui.form.on(\"SN Ops Dashboard\", {\n     4\t  onload(frm) {\n     5\t    render_banner(frm);\n     6\t  },\n     7\t  onload_post_render(frm) {\n     8\t    render_banner(frm);\n     9\t  },\n    10\t  refresh(frm) {\n    11\t    render_banner(frm);\n    12\t  },\n    13\t});\n    14\t\n    15\tfunction banner_host(frm) {\n    16\t  const field = frm.fields_dict.health_html;\n    17\t  if (!field) return null;\n    18\t  // Prefer the HTML control body; fall back to the wrapp"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01JS8jbbp6fgzAdb5j7TdEp7",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly; grep -n \"set_intro\\|set_headline\\|get_field(\\|escape_html\" -r frappe/public/js/frappe/form/form.js frappe/public/js/frappe/form/dashboard.js frappe/public/js/frappe/utils/utils.js | head -30; grep -n \"doctype_js\\|add_code_via_hook\" -r frappe/desk/form/meta.py"
+          },
+          "name": "Bash",
+          "result_preview": "frappe/public/js/frappe/form/form.js:1086:\t\t\t\t[__(me.doc.doctype).bold(), frappe.utils.escape_html(cstr(me.doc.name)).bold()]\nfrappe/public/js/frappe/form/form.js:1112:\t\t\tfrappe.utils.escape_html(cstr(me.doc.name)),\nfrappe/public/js/frappe/form/form.js:1175:\t\t\t\t\t\t\t\t[frappe.utils.escape_html(cstr(me.doc.name)).bold()]\nfrappe/public/js/frappe/form/form.js:1323:\t\t\t\t[__(me.doctype).bold(), frappe.utils.escape_html(cstr(me.docname)).bold()]\nfrappe/public/js/frappe/form/form.js:1350:\t\t\t\t\t\t\t[frappe.uti"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01KHQJrauzAccVWaFhbgY8qo",
+          "input": {},
+          "name": "mcp__atlassian__getAccessibleAtlassianResources",
+          "result_preview": "{\"data\":{\"resources\":[{\"cloudId\":\"0081f1de-9100-4865-b86c-435c313892e4\",\"url\":\"https://kernector1.atlassian.net\",\"products\":[{\"id\":\"jira\",\"access\":\"read-write\"},{\"id\":\"confluence\",\"access\":\"read-write\"},{\"id\":\"jsm\",\"access\":\"read-write\"},{\"id\":\"code-search\",\"access\":\"read-only\"},{\"id\":\"goals\",\"access\":\"read-write\"},{\"id\":\"projects\",\"access\":\"read-write\"},{\"id\":\"capacity-planning\",\"access\":\"read-write\"},{\"id\":\"loom\",\"access\":\"read-write\"},{\"id\":\"talent\",\"access\":\"read-write\"},{\"id\":\"teams\",\"acces"
+        },
+        {
+          "denied": false,
+          "id": "toolu_015b4fnyBCLotgpmHg9WzjWC",
+          "input": {
+            "cloudId": "0081f1de-9100-4865-b86c-435c313892e4",
+            "jql": "project = SHN AND text ~ \"warehouse summary dashboard\" ORDER BY updated DESC",
+            "maxResults": 15
+          },
+          "name": "mcp__atlassian__searchJiraIssuesUsingJql",
+          "result_preview": "{\"data\":{\"isLast\":true,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10144\",\"key\":\"SHN-132\",\"fields\":{\"summary\":\"Configure Stock Transfer \u2014 Step 3: Review and Activate\",\"status\":{\"name\":\"Done\",\"statusCategory\":{\"name\":\"Done\"}},\"assignee\":{\"displayName\":\"adam.clark\"},\"priority\":{\"name\":\"Medium\"},\"issuetype\":{\"name\":\"Story\"},\"created\":\"2026-12-30T18:33+0200\",\"updated\":\"2026-12-30T20:49+0200\",\"labels\":[],\"project\":{\"key\":\"SHN\",\"name\":\"ShopNova\"}}},{\"id\":\"10360\",\"key\":\"SHN-348\",\"fields\":{\"summa"
+        },
+        {
+          "denied": false,
+          "id": "toolu_018AQHSrkVpybRxbdu1adN22",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly; cat -n frappe/public/js/frappe/form/controls/html.js; sed -n 105,165p frappe/desk/form/meta.py | cat -n; grep -n \"Long Text\\|LongText\" -r frappe/public/js/frappe/form/ | head; cat -n frappe/public/js/frappe/form/controls/text.js | head -50; grep -n \"Port Said\\|wh_summary\\|snapshot\" -ri ./data/eval/spikes/734/.run/snapshots/shopnova_v1/scenarios | head\n./.venv/bin/graphify affected \"render_banner()\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json | head -20"
+          },
+          "name": "Bash",
+          "result_preview": "     1\tfrappe.ui.form.ControlHTML = class ControlHTML extends frappe.ui.form.Control {\n     2\t\tmake() {\n     3\t\t\tsuper.make();\n     4\t\t\tthis.disp_area = this.wrapper;\n     5\t\t}\n     6\t\trefresh_input() {\n     7\t\t\tconst content = this.get_content();\n     8\t\t\tif (content) {\n     9\t\t\t\tthis._set_html(content);\n    10\t\t\t}\n    11\t\t}\n    12\t\tget_content() {\n    13\t\t\tvar content = this.df.options || \"\";\n    14\t\t\tcontent = __(content);\n    15\t\t\ttry {\n    16\t\t\t\treturn frappe.render(content, this);\n    17\t\t"
+        }
+      ],
+      "total_cost_usd": 0.2986552,
+      "usage": {
+        "cache_creation_input_tokens": 24153,
+        "cache_read_input_tokens": 182796,
+        "input_tokens": 8,
+        "output_tokens": 3442
+      }
+    },
+    {
+      "agent": "Claude Code",
+      "answer_text": "{\n  \"answer\": \"Change the `empty` string in the fallback map in shopnova/public/js/ops_dashboard.js (line 34, currently \\\"No warehouses configured\\\"). That edit alone will not change the seeded empty dashboard. render_banner uses frm.doc.banner_text first, and OPS-HEALTH-EMPTY is seeded with the same literal in shopnova/scripts/seed_phase3.py (line 209), so update that too. Then re-run the phase 3 seed, which deletes and recreates the dashboard records, or update banner_text on existing records. No DocType schema, CSS, hooks or Python controller change is needed. ERPNext and Frappe need no edits. Optional sync: playwright/capture_phase3.py:215 and playwright/recapture_banners.py:122 hold copies of the old text, used only when banner_text is blank. They are screenshot tooling, not product code, so they are not in impacted_files. The \\\"Stock Item not found\\\" banner in stock_item_ops.js shares the CSS class but belongs to a different DocType and is out of scope. Product conflict to settle first: Jira story SHN-172 (original key SHN-721) explicitly requires \\\"No warehouses configured\\\", and SHN-379, SHN-363 and SHN-227 expect the same text. New copy would need those acceptance criteria and tests updated.\",\n  \"impacted_files\": [\n    \"shopnova/public/js/ops_dashboard.js\",\n    \"shopnova/scripts/seed_phase3.py\"\n  ],\n  \"dependencies\": [\n    {\n      \"source\": \"shopnova/hooks.py\",\n      \"target\": \"shopnova/public/js/ops_dashboard.js\",\n      \"kind\": \"doctype_js_registration\"\n    },\n    {\n      \"source\": \"shopnova/public/js/ops_dashboard.js\",\n      \"target\": \"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\n      \"kind\": \"reads_fields_banner_mode_banner_text_and_renders_into_health_html\"\n    },\n    {\n      \"source\": \"shopnova/scripts/seed_phase3.py\",\n      \"target\": \"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\n      \"kind\": \"seeds_records\"\n    },\n    {\n      \"source\": \"shopnova/public/js/ops_dashboard.js\",\n      \"target\": \"shopnova/public/css/shopnova.css\",\n      \"kind\": \"uses_css_class\"\n    },\n    {\n      \"source\": \"playwright/capture_phase3.py\",\n      \"target\": \"shopnova/public/js/ops_dashboard.js\",\n      \"kind\": \"duplicates_fallback_copy\"\n    },\n    {\n      \"source\": \"playwright/recapture_banners.py\",\n      \"target\": \"shopnova/public/js/ops_dashboard.js\",\n      \"kind\": \"duplicates_fallback_copy\"\n    }\n  ],\n  \"citations\": [\n    {\n      \"path\": \"shopnova/public/js/ops_dashboard.js\",\n      \"line\": 34,\n      \"quote\": \"empty: \\\"No warehouses configured\\\",\"\n    },\n    {\n      \"path\": \"shopnova/public/js/ops_dashboard.js\",\n      \"line\": 30,\n      \"quote\": \"frm.doc.banner_text ||\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase3.py\",\n      \"line\": 209,\n      \"quote\": \"\\\"banner_text\\\": \\\"No warehouses configured\\\",\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase3.py\",\n      \"line\": 239,\n      \"quote\": \"frappe.delete_doc(\\\"SN Ops Dashboard\\\", name, force=True, ignore_permissions=True)\"\n    },\n    {\n      \"path\": \"shopnova/hooks.py\",\n      \"line\": 17,\n      \"quote\": \"\\\"SN Ops Dashboard\\\": \\\"public/js/ops_dashboard.js\\\",\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\n      \"line\": 52,\n      \"quote\": \"\\\"fieldname\\\": \\\"banner_text\\\",\"\n    },\n    {\n      \"path\": \"playwright/capture_phase3.py\",\n      \"line\": 215,\n      \"quote\": \"empty: 'No warehouses configured',\"\n    },\n    {\n      \"path\": \"playwright/recapture_banners.py\",\n      \"line\": 122,\n      \"quote\": \"empty: 'No warehouses configured',\"\n    }\n  ],\n  \"unknown\": [\n    \"The replacement copy is not specified.\",\n    \"Whether Product has approved departing from the \\\"No warehouses configured\\\" wording required by SHN-172.\",\n    \"Whether deployed sites have SN Ops Dashboard records with a stored banner_text, which would keep showing the old copy until reseeded or updated.\",\n    \"Whether the Playwright fallback copies should be kept in sync and existing screenshots recaptured.\",\n    \"Whether the new copy must be translatable; the current string is not wrapped in __().\"\n  ],\n  \"breaking_change\": null\n}",
+      "case_id": "PROS-012",
+      "config_id": "N3",
+      "duration_ms": 28260,
+      "elapsed_ms": 32266.5,
+      "exit_code": 0,
+      "graphify_used": true,
+      "is_error": false,
+      "mcp_config": "atlassian.json",
+      "mcp_invoked": true,
+      "native_execution": true,
+      "num_turns": 6,
+      "permission_mode": "auto",
+      "query": "Change the empty health-banner copy on SN Ops Dashboard.",
+      "start_mode": "cold",
+      "stderr_preview": "",
+      "tool_call_count": 5,
+      "tools": [
+        {
+          "denied": false,
+          "id": "toolu_011MnzX1HqU2Ug8e82wbitYF",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; ls; grep -rniE \"ops.?dashboard|health.?banner|banner\" . --exclude-dir=node_modules --exclude-dir=.git | cut -c1-260 | head -80"
+          },
+          "name": "Bash",
+          "result_preview": "README.md\ndocs\ngraphify-out\nlicense.txt\nplaywright\npyproject.toml\nscenarios\nscripts\nshopnova\n./shopnova/hooks.py:17:    \"SN Ops Dashboard\": \"public/js/ops_dashboard.js\",\n./shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json:11:    \"section_banner\",\n./shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json:12:    \"banner_mode\",\n./shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json:13:    \"banner_text\",\n./shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboar"
+        },
+        {
+          "denied": false,
+          "id": "toolu_012Ve9V17y5iwoiNnJov6ojM",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; cat -n shopnova/public/js/ops_dashboard.js; cat -n shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json | sed -n 36,62p; cat -n shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py; sed -n '185,250p' shopnova/scripts/seed_phase3.py | cat -n; sed -n '200,240p' playwright/capture_phase3.py | cat -n; cat -n playwright/recapture_banners.py; cat -n shopnova/hooks.py; grep -rniE \"no warehouses|not configured|all systems|ops-empty|empty.*(health|warehouse)|SHN-.*(health|dashboard)\" . --exclude-dir=graphify-out | cut -c1-300; ls shopnova/translations; sed -n 60,90p shopnova/public/js/stock_item_ops.js"
+          },
+          "name": "Bash",
+          "result_preview": "     1\t/* global frappe, $ */\n     2\t\n     3\tfrappe.ui.form.on(\"SN Ops Dashboard\", {\n     4\t  onload(frm) {\n     5\t    render_banner(frm);\n     6\t  },\n     7\t  onload_post_render(frm) {\n     8\t    render_banner(frm);\n     9\t  },\n    10\t  refresh(frm) {\n    11\t    render_banner(frm);\n    12\t  },\n    13\t});\n    14\t\n    15\tfunction banner_host(frm) {\n    16\t  const field = frm.fields_dict.health_html;\n    17\t  if (!field) return null;\n    18\t  // Prefer the HTML control body; fall back to the wrapp"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01MAVrZmwAM5mUDqWr8PiBG5",
+          "input": {},
+          "name": "mcp__atlassian__getAccessibleAtlassianResources",
+          "result_preview": "{\"data\":{\"resources\":[{\"cloudId\":\"0081f1de-9100-4865-b86c-435c313892e4\",\"url\":\"https://kernector1.atlassian.net\",\"products\":[{\"id\":\"jira\",\"access\":\"read-write\"},{\"id\":\"confluence\",\"access\":\"read-write\"},{\"id\":\"jsm\",\"access\":\"read-write\"},{\"id\":\"code-search\",\"access\":\"read-only\"},{\"id\":\"goals\",\"access\":\"read-write\"},{\"id\":\"projects\",\"access\":\"read-write\"},{\"id\":\"capacity-planning\",\"access\":\"read-write\"},{\"id\":\"loom\",\"access\":\"read-write\"},{\"id\":\"talent\",\"access\":\"read-write\"},{\"id\":\"teams\",\"acces"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01JU1VSCNPLGdGYzXDZEz5W7",
+          "input": {
+            "cloudId": "0081f1de-9100-4865-b86c-435c313892e4",
+            "fields": [
+              "summary",
+              "status",
+              "description",
+              "issuetype",
+              "project"
+            ],
+            "jql": "text ~ \"\\\"No warehouses configured\\\"\" OR text ~ \"\\\"health banner\\\"\" ORDER BY updated DESC",
+            "maxResults": 15,
+            "view": "evidence"
+          },
+          "name": "mcp__atlassian__searchJiraIssuesUsingJql",
+          "result_preview": "{\"data\":{\"nextPageToken\":\"Ckl1cGRhdGVkJnVwZGF0ZWQmT1JERVJfREVTQyNMb25nJk1UYzVPRFkwT0RRek5qWXdOdz09JVN0cmluZyZVMGhPJUludCZNakkzEA8Y7qikw6w0Ill0ZXh0IH4gIlwiTm8gd2FyZWhvdXNlcyBjb25maWd1cmVkXCIiIE9SIHRleHQgfiAiXCJoZWFsdGggYmFubmVyXCIiIE9SREVSIEJZIHVwZGF0ZWQgREVTQyoCW10=\",\"isLast\":false,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10249\",\"key\":\"SHN-237\",\"fields\":{\"summary\":\"Health banner warehouse-issues count doesn't match current warehouses (warehouse with no stock item)\",\"description\":\"Origi"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01HYzauTAYcXqYwuh5Fu5UNd",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; sed -n 55,100p scenarios/phase3.json; grep -n \"ensure_dashboards\\|OPS-HEALTH-EMPTY\" -r . --include=*.py --include=*.json --include=*.md --exclude-dir=graphify-out; grep -nE \"banner_mode|No warehouses|banner_text\" playwright/*.py"
+          },
+          "name": "Bash",
+          "result_preview": "      \"title\": \"Key ShopNova Metrics at a Glance\",\n      \"wait_for\": \".sn-health-banner, [data-fieldname='metrics']\",\n      \"qa\": [],\n      \"route\": \"/app/sn-ops-dashboard/OPS-METRICS-GLANCE\"\n    },\n    {\n      \"ticket_id\": \"SHN-849\",\n      \"filename\": \"SHN-849-attachment-1.png\",\n      \"source_type\": \"bug\",\n      \"title\": \"Health banner doesn't show \\\"No warehouses configured\\\" when no warehouses exist\",\n      \"wait_for\": \".sn-health-banner\",\n      \"qa\": [\n        \"banner\"\n      ],\n      \"route\""
+        }
+      ],
+      "total_cost_usd": 0.33277799999999996,
+      "usage": {
+        "cache_creation_input_tokens": 29461,
+        "cache_read_input_tokens": 181290,
+        "input_tokens": 8,
+        "output_tokens": 3040
+      }
+    }
+  ],
+  "claude_version": "2.1.358 (Claude Code)",
+  "comparison_class": "different_model_vs_frozen_deepseek_overlays",
+  "config_id": "N3",
+  "cursor_version": "2026.12.29-c9d2c23",
+  "incomplete_declared_integrations": false,
+  "mcp_invoked": true,
+  "missing_evidence": [
+    "Confluence unavailable on authorized Jira Cloud site",
+    "ShopNova Jira Cloud links and attachments are absent from live issues",
+    "39 leftover corpus Tests remain uncreated"
+  ],
+  "model": "claude-opus-5-6",
+  "name": "Claude Code native retrieval + Graphify + Jira/Confluence MCP + oasdiff",
+  "native_execution": true,
+  "rate_limited": false,
+  "scores": {
+    "cases": [
+      {
+        "answer_correctness": 1.0,
+        "case_id": "PROS-001",
+        "citation_count": 19,
+        "citation_grounded": 18,
+        "citation_grounding": 0.9473684210526315,
+        "config_id": "N3",
+        "dependencies": {
+          "f1": 0.0,
+          "false_negative": 2,
+          "false_positive": 9,
+          "possible_matched": [],
+          "precision": 0.0,
+          "reason": "ok",
+          "recall": 0.0,
+          "scored": true,
+          "true_negative": 0,
+          "true_positive": 0,
+          "unknown_abstained": [],
+          "unknown_is_not_true_negative": true,
+          "unknown_status": "unknown"
+        },
+        "dependency_gold": [
+          "shopnova/hooks.py->doctype_list_js->shopnova/public/js/sre_list.js",
+          "shopnova/public/js/sre_list.js->js_to_python_api->shopnova/api.py"
+        ],
+        "elapsed_ms": 54350.6,
+        "error": null,
+        "false_positives": [],
+        "file_pair_dependencies": {
+          "f1": 0.3636363636363636,
+          "false_negative": 0,
+          "false_positive": 7,
+          "possible_matched": [],
+          "precision": 0.2222222222222222,
+          "reason": "ok",
+          "recall": 1.0,
+          "scored": true,
+          "true_negative": 0,
+          "true_positive": 2,
+          "unknown_abstained": [],
+          "unknown_is_not_true_negative": true,
+          "unknown_status": "unknown"
+        },
+        "file_pair_gold": [
+          "shopnova/hooks.py->shopnova/public/js/sre_list.js",
+          "shopnova/public/js/sre_list.js->shopnova/api.py"
+        ],
+        "graphify_commands": [],
+        "graphify_ops": [],
+        "graphify_used": true,
+        "impact": {
+          "f1": 1.0,
+          "false_negative": 0,
+          "false_positive": 0,
+          "possible_matched": [],
+          "precision": 1.0,
+          "reason": "ok",
+          "recall": 1.0,
+          "scored": true,
+          "true_negative": 0,
+          "true_positive": 2,
+          "unknown_abstained": [],
+          "unknown_is_not_true_negative": true,
+          "unknown_status": "unknown"
+        },
+        "key_fact_coverage": 1.0,
+        "key_facts": [
+          "shopnova/api.py",
+          "shopnova/public/js/sre_list.js",
+          "shopnova/hooks.py"
+        ],
+        "key_facts_covered": [
+          "shopnova/api.py",
+          "shopnova/public/js/sre_list.js",
+          "shopnova/hooks.py"
+        ],
+        "num_turns": 10,
+        "parse_fallback": false,
+        "predicted_dependencies": [
+          "shopnova/hooks.py->doctype_list_js hook->shopnova/public/js/sre_list.js",
+          "shopnova/public/js/sre_list.js->frappe.call to shopnova.api.reservation_counters->shopnova/api.py",
+          "shopnova/api.py->reads native DocType status field->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "shopnova/api.py->calls frappe.db.count->frappe/database/database.py",
+          "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py->sets status value to Cancelled on cancel->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "shopnova/public/js/sre_list.js->extends existing listview_settings, retaining its default filter->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+          "frappe/desk/form/meta.py->loads list script through doctype_list_js after the native list script->shopnova/hooks.py",
+          "frappe/public/js/frappe/list/list_view.js->invokes settings.onload->shopnova/public/js/sre_list.js",
+          "shopnova/public/js/sre_list.js->uses existing counter container styles->shopnova/public/css/shopnova.css"
+        ],
+        "predicted_file_pairs": [
+          "shopnova/hooks.py->shopnova/public/js/sre_list.js",
+          "shopnova/public/js/sre_list.js->shopnova/api.py",
+          "shopnova/api.py->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "shopnova/api.py->frappe/database/database.py",
+          "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "shopnova/public/js/sre_list.js->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+          "frappe/desk/form/meta.py->shopnova/hooks.py",
+          "frappe/public/js/frappe/list/list_view.js->shopnova/public/js/sre_list.js",
+          "shopnova/public/js/sre_list.js->shopnova/public/css/shopnova.css"
+        ],
+        "predicted_impact": [
+          "shopnova/api.py",
+          "shopnova/public/js/sre_list.js"
+        ],
+        "required_impact": [
+          "shopnova/api.py",
+          "shopnova/public/js/sre_list.js"
+        ],
+        "split": "tuning",
+        "tool_names": [
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "mcp__atlassian__getAccessibleAtlassianResources",
+          "mcp__atlassian__searchJiraIssuesUsingJql",
+          "Bash"
+        ],
+        "total_cost_usd": 0.4578812,
+        "usage": {
+          "cache_creation_input_tokens": 36433,
+          "cache_read_input_tokens": 258986,
+          "input_tokens": 10,
+          "output_tokens": 5729
+        }
+      },
+      {
+        "answer_correctness": 0.0,
+        "case_id": "PROS-004",
+        "citation_count": 14,
+        "citation_grounded": 13,
+        "citation_grounding": 0.9285714285714286,
+        "config_id": "N3",
+        "dependencies": {
+          "f1": 0.0,
+          "false_negative": 3,
+          "false_positive": 7,
+          "possible_matched": [],
+          "precision": 0.0,
+          "reason": "ok",
+          "recall": 0.0,
+          "scored": true,
+          "true_negative": 0,
+          "true_positive": 0,
+          "unknown_abstained": [],
+          "unknown_is_not_true_negative": true,
+          "unknown_status": "unknown"
+        },
+        "dependency_gold": [
+          "frappe/public/js/frappe/list/list_view.js->title_field_list_column->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "frappe/model/meta.py->title_field_list_fields->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "shopnova/hooks.py->list_overlay_registration->shopnova/public/js/sre_list.js"
+        ],
+        "elapsed_ms": 57135.7,
+        "error": null,
+        "false_positives": [
+          "shopnova/public/js/sre_list.js"
+        ],
+        "file_pair_dependencies": {
+          "f1": 0.4,
+          "false_negative": 1,
+          "false_positive": 5,
+          "possible_matched": [],
+          "precision": 0.2857142857142857,
+          "reason": "ok",
+          "recall": 0.6666666666666666,
+          "scored": true,
+          "true_negative": 0,
+          "true_positive": 2,
+          "unknown_abstained": [],
+          "unknown_is_not_true_negative": true,
+          "unknown_status": "unknown"
+        },
+        "file_pair_gold": [
+          "frappe/public/js/frappe/list/list_view.js->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "frappe/model/meta.py->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "shopnova/hooks.py->shopnova/public/js/sre_list.js"
+        ],
+        "graphify_commands": [],
+        "graphify_ops": [],
+        "graphify_used": true,
+        "impact": {
+          "f1": null,
+          "false_negative": 0,
+          "false_positive": 0,
+          "precision": null,
+          "reason": "empty_gold",
+          "recall": null,
+          "scored": false,
+          "true_positive": 0
+        },
+        "key_fact_coverage": 0.6,
+        "key_facts": [
+          "frappe/public/js/frappe/list/list_view.js",
+          "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "frappe/model/meta.py",
+          "shopnova/hooks.py",
+          "shopnova/public/js/sre_list.js"
+        ],
+        "key_facts_covered": [
+          "frappe/public/js/frappe/list/list_view.js",
+          "shopnova/hooks.py",
+          "shopnova/public/js/sre_list.js"
+        ],
+        "num_turns": 10,
+        "parse_fallback": false,
+        "predicted_dependencies": [
+          "shopnova/hooks.py->doctype_list_js hook->shopnova/public/js/sre_list.js",
+          "shopnova/public/js/sre_list.js->extends listview_settings->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+          "shopnova/public/js/sre_list.js->reads DocType fields (voucher_no, voucher_type)->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "shopnova/public/js/sre_list.js->uses list view settings, columns and formatters->frappe/public/js/frappe/list/list_view.js",
+          "frappe/public/js/frappe/list/list_view.js->renders title_field as Subject column->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "frappe/desk/form/meta.py->loads list JS via hook after the native list JS->shopnova/hooks.py",
+          "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py->populates voucher_no->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json"
+        ],
+        "predicted_file_pairs": [
+          "shopnova/hooks.py->shopnova/public/js/sre_list.js",
+          "shopnova/public/js/sre_list.js->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+          "shopnova/public/js/sre_list.js->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "shopnova/public/js/sre_list.js->frappe/public/js/frappe/list/list_view.js",
+          "frappe/public/js/frappe/list/list_view.js->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "frappe/desk/form/meta.py->shopnova/hooks.py",
+          "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json"
+        ],
+        "predicted_impact": [
+          "shopnova/public/js/sre_list.js"
+        ],
+        "required_impact": [],
+        "split": "tuning",
+        "tool_names": [
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "mcp__atlassian__getAccessibleAtlassianResources",
+          "mcp__atlassian__searchJiraIssuesUsingJql",
+          "Bash"
+        ],
+        "total_cost_usd": 0.7076974,
+        "usage": {
+          "cache_creation_input_tokens": 66363,
+          "cache_read_input_tokens": 311367,
+          "input_tokens": 10,
+          "output_tokens": 5724
+        }
+      },
+      {
+        "answer_correctness": 1.0,
+        "case_id": "PROS-008",
+        "citation_count": 13,
+        "citation_grounded": 12,
+        "citation_grounding": 0.9230769230769231,
+        "config_id": "N3",
+        "dependencies": {
+          "f1": 0.0,
+          "false_negative": 1,
+          "false_positive": 6,
+          "possible_matched": [],
+          "precision": 0.0,
+          "reason": "ok",
+          "recall": 0.0,
+          "scored": true,
+          "true_negative": 0,
+          "true_positive": 0,
+          "unknown_abstained": [],
+          "unknown_is_not_true_negative": true,
+          "unknown_status": "unknown"
+        },
+        "dependency_gold": [
+          "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->child_table->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+        ],
+        "elapsed_ms": 50190.2,
+        "error": null,
+        "false_positives": [],
+        "file_pair_dependencies": {
+          "f1": 0.0,
+          "false_negative": 1,
+          "false_positive": 6,
+          "possible_matched": [],
+          "precision": 0.0,
+          "reason": "ok",
+          "recall": 0.0,
+          "scored": true,
+          "true_negative": 0,
+          "true_positive": 0,
+          "unknown_abstained": [],
+          "unknown_is_not_true_negative": true,
+          "unknown_status": "unknown"
+        },
+        "file_pair_gold": [
+          "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+        ],
+        "graphify_commands": [],
+        "graphify_ops": [],
+        "graphify_used": true,
+        "impact": {
+          "f1": 1.0,
+          "false_negative": 0,
+          "false_positive": 0,
+          "possible_matched": [],
+          "precision": 1.0,
+          "reason": "ok",
+          "recall": 1.0,
+          "scored": true,
+          "true_negative": 0,
+          "true_positive": 1,
+          "unknown_abstained": [],
+          "unknown_is_not_true_negative": true,
+          "unknown_status": "unknown"
+        },
+        "key_fact_coverage": 0.5,
+        "key_facts": [
+          "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+          "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+        ],
+        "key_facts_covered": [
+          "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py"
+        ],
+        "num_turns": 9,
+        "parse_fallback": false,
+        "predicted_dependencies": [
+          "SN Stock Transfer Config->child_table->SN Stock Transfer Rule",
+          "SN Stock Transfer Rule->link_field->Warehouse",
+          "SNStockTransferConfig->inherits->frappe.model.document.Document",
+          "frappe.model.document.Document.run_before_save_methods->lifecycle_hook->SNStockTransferConfig.validate",
+          "shopnova/scripts/seed_phase2.py->creates_document->SN Stock Transfer Config",
+          "shopnova/scripts/seed_phase3.py->clones_document->SN Stock Transfer Config"
+        ],
+        "predicted_file_pairs": [
+          "SN Stock Transfer Config->SN Stock Transfer Rule",
+          "SN Stock Transfer Rule->Warehouse",
+          "SNStockTransferConfig->frappe.model.document.Document",
+          "frappe.model.document.Document.run_before_save_methods->SNStockTransferConfig.validate",
+          "shopnova/scripts/seed_phase2.py->SN Stock Transfer Config",
+          "shopnova/scripts/seed_phase3.py->SN Stock Transfer Config"
+        ],
+        "predicted_impact": [
+          "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py"
+        ],
+        "required_impact": [
+          "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py"
+        ],
+        "split": "tuning",
+        "tool_names": [
+          "Bash",
+          "Bash",
+          "Bash",
+          "mcp__atlassian__getAccessibleAtlassianResources",
+          "Bash",
+          "mcp__atlassian__searchJiraIssuesUsingJql",
+          "Bash",
+          "mcp__atlassian__searchJiraIssuesUsingJql"
+        ],
+        "total_cost_usd": 0.3943994,
+        "usage": {
+          "cache_creation_input_tokens": 33493,
+          "cache_read_input_tokens": 234577,
+          "input_tokens": 10,
+          "output_tokens": 3975
+        }
+      },
+      {
+        "answer_correctness": 1.0,
+        "case_id": "PROS-009",
+        "citation_count": 13,
+        "citation_grounded": 13,
+        "citation_grounding": 1.0,
+        "config_id": "N3",
+        "dependencies": {
+          "f1": 0.0,
+          "false_negative": 1,
+          "false_positive": 5,
+          "possible_matched": [],
+          "precision": 0.0,
+          "reason": "ok",
+          "recall": 0.0,
+          "scored": true,
+          "true_negative": 0,
+          "true_positive": 0,
+          "unknown_abstained": [],
+          "unknown_is_not_true_negative": true,
+          "unknown_status": "unknown"
+        },
+        "dependency_gold": [
+          "shopnova/public/js/ops_dashboard.js->form_field_binding->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json"
+        ],
+        "elapsed_ms": 35386.0,
+        "error": null,
+        "false_positives": [],
+        "file_pair_dependencies": {
+          "f1": 0.33333333333333337,
+          "false_negative": 0,
+          "false_positive": 4,
+          "possible_matched": [],
+          "precision": 0.2,
+          "reason": "ok",
+          "recall": 1.0,
+          "scored": true,
+          "true_negative": 0,
+          "true_positive": 1,
+          "unknown_abstained": [],
+          "unknown_is_not_true_negative": true,
+          "unknown_status": "unknown"
+        },
+        "file_pair_gold": [
+          "shopnova/public/js/ops_dashboard.js->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json"
+        ],
+        "graphify_commands": [],
+        "graphify_ops": [],
+        "graphify_used": true,
+        "impact": {
+          "f1": 1.0,
+          "false_negative": 0,
+          "false_positive": 0,
+          "possible_matched": [],
+          "precision": 1.0,
+          "reason": "ok",
+          "recall": 1.0,
+          "scored": true,
+          "true_negative": 0,
+          "true_positive": 1,
+          "unknown_abstained": [],
+          "unknown_is_not_true_negative": true,
+          "unknown_status": "unknown"
+        },
+        "key_fact_coverage": 0.5,
+        "key_facts": [
+          "shopnova/public/js/ops_dashboard.js",
+          "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json"
+        ],
+        "key_facts_covered": [
+          "shopnova/public/js/ops_dashboard.js"
+        ],
+        "num_turns": 7,
+        "parse_fallback": false,
+        "predicted_dependencies": [
+          "shopnova/hooks.py->doctype_js_hook->shopnova/public/js/ops_dashboard.js",
+          "shopnova/public/js/ops_dashboard.js->form_script_reads_doctype_fields->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+          "shopnova/scripts/seed_phase3.py->seeds_field_data->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+          "frappe/desk/form/meta.py->framework_loads_doctype_js->shopnova/hooks.py",
+          "shopnova/public/js/ops_dashboard.js->calls_escape_html->frappe/public/js/frappe/utils/utils.js"
+        ],
+        "predicted_file_pairs": [
+          "shopnova/hooks.py->shopnova/public/js/ops_dashboard.js",
+          "shopnova/public/js/ops_dashboard.js->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+          "shopnova/scripts/seed_phase3.py->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+          "frappe/desk/form/meta.py->shopnova/hooks.py",
+          "shopnova/public/js/ops_dashboard.js->frappe/public/js/frappe/utils/utils.js"
+        ],
+        "predicted_impact": [
+          "shopnova/public/js/ops_dashboard.js"
+        ],
+        "required_impact": [
+          "shopnova/public/js/ops_dashboard.js"
+        ],
+        "split": "tuning",
+        "tool_names": [
+          "Bash",
+          "Bash",
+          "Bash",
+          "mcp__atlassian__getAccessibleAtlassianResources",
+          "mcp__atlassian__searchJiraIssuesUsingJql",
+          "Bash"
+        ],
+        "total_cost_usd": 0.2986552,
+        "usage": {
+          "cache_creation_input_tokens": 24153,
+          "cache_read_input_tokens": 182796,
+          "input_tokens": 8,
+          "output_tokens": 3442
+        }
+      },
+      {
+        "answer_correctness": 1.0,
+        "case_id": "PROS-012",
+        "citation_count": 8,
+        "citation_grounded": 6,
+        "citation_grounding": 0.75,
+        "config_id": "N3",
+        "dependencies": {
+          "f1": 0.0,
+          "false_negative": 1,
+          "false_positive": 6,
+          "possible_matched": [],
+          "precision": 0.0,
+          "reason": "ok",
+          "recall": 0.0,
+          "scored": true,
+          "true_negative": 0,
+          "true_positive": 0,
+          "unknown_abstained": [],
+          "unknown_is_not_true_negative": true,
+          "unknown_status": "unknown"
+        },
+        "dependency_gold": [
+          "shopnova/hooks.py->doctype_js->shopnova/public/js/ops_dashboard.js"
+        ],
+        "elapsed_ms": 32266.5,
+        "error": null,
+        "false_positives": [
+          "shopnova/scripts/seed_phase3.py"
+        ],
+        "file_pair_dependencies": {
+          "f1": 0.2857142857142857,
+          "false_negative": 0,
+          "false_positive": 5,
+          "possible_matched": [],
+          "precision": 0.16666666666666666,
+          "reason": "ok",
+          "recall": 1.0,
+          "scored": true,
+          "true_negative": 0,
+          "true_positive": 1,
+          "unknown_abstained": [],
+          "unknown_is_not_true_negative": true,
+          "unknown_status": "unknown"
+        },
+        "file_pair_gold": [
+          "shopnova/hooks.py->shopnova/public/js/ops_dashboard.js"
+        ],
+        "graphify_commands": [],
+        "graphify_ops": [],
+        "graphify_used": true,
+        "impact": {
+          "f1": 0.6666666666666666,
+          "false_negative": 0,
+          "false_positive": 1,
+          "possible_matched": [],
+          "precision": 0.5,
+          "reason": "ok",
+          "recall": 1.0,
+          "scored": true,
+          "true_negative": 0,
+          "true_positive": 1,
+          "unknown_abstained": [],
+          "unknown_is_not_true_negative": true,
+          "unknown_status": "unknown"
+        },
+        "key_fact_coverage": 1.0,
+        "key_facts": [
+          "shopnova/public/js/ops_dashboard.js",
+          "shopnova/hooks.py"
+        ],
+        "key_facts_covered": [
+          "shopnova/public/js/ops_dashboard.js",
+          "shopnova/hooks.py"
+        ],
+        "num_turns": 6,
+        "parse_fallback": false,
+        "predicted_dependencies": [
+          "shopnova/hooks.py->doctype_js_registration->shopnova/public/js/ops_dashboard.js",
+          "shopnova/public/js/ops_dashboard.js->reads_fields_banner_mode_banner_text_and_renders_into_health_html->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+          "shopnova/scripts/seed_phase3.py->seeds_records->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+          "shopnova/public/js/ops_dashboard.js->uses_css_class->shopnova/public/css/shopnova.css",
+          "playwright/capture_phase3.py->duplicates_fallback_copy->shopnova/public/js/ops_dashboard.js",
+          "playwright/recapture_banners.py->duplicates_fallback_copy->shopnova/public/js/ops_dashboard.js"
+        ],
+        "predicted_file_pairs": [
+          "shopnova/hooks.py->shopnova/public/js/ops_dashboard.js",
+          "shopnova/public/js/ops_dashboard.js->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+          "shopnova/scripts/seed_phase3.py->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+          "shopnova/public/js/ops_dashboard.js->shopnova/public/css/shopnova.css",
+          "playwright/capture_phase3.py->shopnova/public/js/ops_dashboard.js",
+          "playwright/recapture_banners.py->shopnova/public/js/ops_dashboard.js"
+        ],
+        "predicted_impact": [
+          "shopnova/public/js/ops_dashboard.js",
+          "shopnova/scripts/seed_phase3.py"
+        ],
+        "required_impact": [
+          "shopnova/public/js/ops_dashboard.js"
+        ],
+        "split": "tuning",
+        "tool_names": [
+          "Bash",
+          "Bash",
+          "mcp__atlassian__getAccessibleAtlassianResources",
+          "mcp__atlassian__searchJiraIssuesUsingJql",
+          "Bash"
+        ],
+        "total_cost_usd": 0.33277799999999996,
+        "usage": {
+          "cache_creation_input_tokens": 29461,
+          "cache_read_input_tokens": 181290,
+          "input_tokens": 8,
+          "output_tokens": 3040
+        }
+      }
+    ],
+    "config_id": "N3",
+    "summary": {
+      "all": {
+        "graphify_used_cases": 5,
+        "mean_answer_correctness": 0.8,
+        "mean_citation_grounding": 0.9098033545401967,
+        "mean_cost_usd": 0.43828224000000005,
+        "mean_dependency_f1": 0.0,
+        "mean_false_positives": 0.4,
+        "mean_file_pair_f1": 0.2765367965367965,
+        "mean_file_pair_precision": 0.17492063492063492,
+        "mean_file_pair_recall": 0.7333333333333333,
+        "mean_impact_f1": 0.9166666666666666,
+        "mean_impact_precision": 0.875,
+        "mean_impact_recall": 1.0,
+        "mean_key_fact_coverage": 0.72,
+        "mean_latency_ms": 45865.8,
+        "mean_tokens": 276175.0,
+        "mean_turns": 8.4,
+        "n_cases": 5
+      },
+      "held_out": {
+        "graphify_used_cases": 0,
+        "mean_answer_correctness": null,
+        "mean_citation_grounding": null,
+        "mean_cost_usd": null,
+        "mean_dependency_f1": null,
+        "mean_false_positives": null,
+        "mean_file_pair_f1": null,
+        "mean_file_pair_precision": null,
+        "mean_file_pair_recall": null,
+        "mean_impact_f1": null,
+        "mean_impact_precision": null,
+        "mean_impact_recall": null,
+        "mean_key_fact_coverage": null,
+        "mean_latency_ms": null,
+        "mean_tokens": null,
+        "mean_turns": null,
+        "n_cases": 0
+      },
+      "tuning": {
+        "graphify_used_cases": 5,
+        "mean_answer_correctness": 0.8,
+        "mean_citation_grounding": 0.9098033545401967,
+        "mean_cost_usd": 0.43828224000000005,
+        "mean_dependency_f1": 0.0,
+        "mean_false_positives": 0.4,
+        "mean_file_pair_f1": 0.2765367965367965,
+        "mean_file_pair_precision": 0.17492063492063492,
+        "mean_file_pair_recall": 0.7333333333333333,
+        "mean_impact_f1": 0.9166666666666666,
+        "mean_impact_precision": 0.875,
+        "mean_impact_recall": 1.0,
+        "mean_key_fact_coverage": 0.72,
+        "mean_latency_ms": 45865.8,
+        "mean_tokens": 276175.0,
+        "mean_turns": 8.4,
+        "n_cases": 5
+      }
+    }
+  },
+  "sessions_without_mcp": [
+    "openai-a27cad2f-d9c3021a",
+    "openai-45a7d3cc-5b2ca280"
+  ],
+  "status": "EXPLORATORY"
+}

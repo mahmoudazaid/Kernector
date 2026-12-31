@@ -136,7 +136,11 @@ def test_static_content_works_without_javascript() -> None:
 
 def test_no_duplicate_active_dashboards_or_private_leaks() -> None:
     root_files = {path.name for path in OUT.iterdir() if path.is_file()}
-    assert root_files == {"README.md", "comparative_dashboard.html"}
+    assert root_files == {
+        "README.md",
+        "comparative_dashboard.html",
+        "native_agent_comparative_dashboard.html",
+    }
     assert {path.name for path in SPIKE_DELIV.iterdir()} == {"733"}
     html = _html()
     assert "/Users/" not in html

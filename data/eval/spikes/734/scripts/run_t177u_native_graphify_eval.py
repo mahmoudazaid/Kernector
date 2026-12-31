@@ -1402,6 +1402,23 @@ def mean(values: list[float]) -> float | None:
     return sum(values) / len(values)
 
 
+def _numeric_metric(value: Any) -> float | None:
+    """Return a numeric metric, or None when the value is unmeasured.
+
+    Args:
+        value (Any): Candidate metric.
+
+    Returns:
+        float | None: Numeric value, or None when the metric is missing or
+        recorded as a non-numeric status such as ``NOT_MEASURABLE``.
+    """
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    return None
+
+
 def summarize_scores(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
     """Aggregate diagnostic scores by split.
 
@@ -1480,9 +1497,9 @@ def summarize_scores(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
             if row.get("citation_grounding") is not None
         ]
         costs = [
-            float(row["total_cost_usd"])
+            numeric
             for row in subset
-            if row.get("total_cost_usd") is not None
+            if (numeric := _numeric_metric(row.get("total_cost_usd"))) is not None
         ]
         latency = [
             float(row["elapsed_ms"])

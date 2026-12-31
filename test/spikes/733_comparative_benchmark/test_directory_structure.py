@@ -14,7 +14,11 @@ PROTECTED_734_RUN = "734-t162u-20261227T113613Z"
 
 def test_733_root_contains_only_readme_and_dashboard() -> None:
     names = {path.name for path in OUT.iterdir() if path.is_file()}
-    assert names == {"README.md", "comparative_dashboard.html"}
+    assert names == {
+        "README.md",
+        "comparative_dashboard.html",
+        "native_agent_comparative_dashboard.html",
+    }
 
 
 def test_733_has_no_competitor_analysis_or_validation_duplicates() -> None:

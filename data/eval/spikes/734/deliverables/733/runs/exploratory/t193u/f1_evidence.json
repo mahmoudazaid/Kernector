@@ -1,0 +1,39 @@
+{
+  "acceptance_grade": false,
+  "agents_page": {
+    "active_agents": 0,
+    "agent_runs": 0,
+    "results": 0,
+    "url": "https://admin.atlassian.com/o/dbf723b0-ae57-4784-808b-609facb3f015/rovo"
+  },
+  "chat_url": "https://home.atlassian.com/o/dbf723b0-ae57-4784-808b-609facb3f015/chat?cloudId=0081f1de-9100-4865-b86c-435c313892e4&rovoChatPathway=chat",
+  "chat_url_final": "https://www.atlassian.com/software/rovo",
+  "config_id": "F1",
+  "confluence_search": "404",
+  "jira_board_launcher": "SHN board AX/UI showed Search, Create, Help, Settings; no Ask Rovo or Chat control",
+  "local_cli": {
+    "rovo": false,
+    "twg": false
+  },
+  "meters": {
+    "rovo_credits_used": 55,
+    "rovo_credits_allowance": 1330,
+    "features_legend": "Teamwork Graph",
+    "note": "55 credits on 2026-12-30 are Teamwork Graph usage, not native Rovo Chat"
+  },
+  "name": "Atlassian Rovo / Teamwork Graph directly",
+  "native_execution": false,
+  "overview": {
+    "active_rovo_users": 0,
+    "rovo_interactions": 0,
+    "window": "2026-11-29 to 2026-12-26"
+  },
+  "probed_at": "2026-12-30T20:53:32Z",
+  "reason": "Native Rovo Chat URL redirected to the public Rovo marketing page. Home, apps, and the SHN board exposed no Chat launcher. Local twg/rovo CLIs were absent. Claude Code plus Atlassian MCP and Rovo Search MCP were not substituted.",
+  "status": "BLOCKED",
+  "substitution_forbidden": [
+    "Claude Code + Atlassian MCP",
+    "Rovo Search MCP",
+    "getGraphContext"
+  ]
+}
