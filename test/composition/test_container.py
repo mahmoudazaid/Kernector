@@ -57,10 +57,11 @@ from composition import (
     load_runtime_settings,
     reindex_filter_metadata,
 )
-from domain.knowledge import SourceType
+from domain.knowledge import EmbeddedChunk, SourceType
 from domain.models import AskResult, Message, Usage
 from domain.ports import ChatModel, PromptRepository, VectorStore
-from infrastructure.config import load_settings
+from infrastructure.config import ChromaSettings, load_settings
+from infrastructure.vectorstore.workspace_path import workspace_chroma_persist_path
 from infrastructure.embeddings.openrouter import OpenRouterEmbeddings
 from infrastructure.knowledge.corpus import CorpusLoadError
 from infrastructure.llm.ollama import OllamaChat
@@ -1303,6 +1304,50 @@ def test_build_vector_store_wraps_dual_write_when_hybrid_enabled(
     assert use_case._vector_score_floor == settings.retrieval.relevance_threshold
 
 
+def test_build_vector_store_hydrates_bm25_without_loading_embeddings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CHROMA_PERSIST_PATH", str(tmp_path / "chroma"))
+    monkeypatch.setenv("CHROMA_COLLECTION", "kernector_knowledge")
+    monkeypatch.setenv("HYBRID_SEARCH_ENABLED", "true")
+    monkeypatch.setenv("HYBRID_ALPHA", "0.6")
+    monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "local")
+
+    settings = load_settings()
+    chroma = ChromaVectorStore(
+        ChromaSettings(
+            persist_path=workspace_chroma_persist_path(tmp_path / "chroma", "local"),
+            collection="kernector_knowledge",
+        )
+    )
+    chroma.upsert(
+        [
+            EmbeddedChunk(
+                chunk=DocumentChunk(
+                    metadata=SourceMetadata(
+                        SourceReference("needle", SourceType.KNOWLEDGE_DOCUMENT),
+                        title="needle",
+                    ),
+                    index=0,
+                    content="unique ERR-4021 lexical token",
+                ),
+                vector=[1.0, 0.0, 0.0],
+            )
+        ]
+    )
+
+    def _boom(self):  # type: ignore[no-untyped-def]
+        raise AssertionError("hybrid hydrate must not load stored embeddings")
+
+    monkeypatch.setattr(ChromaVectorStore, "list_embedded_chunks", _boom)
+
+    store = build_vector_store(settings)
+
+    assert isinstance(store, DualWriteVectorStore)
+    hits = store.lexical.search("ERR-4021", 5)
+    assert hits[0].chunk.source_id == "needle"
+
+
 def test_build_vector_store_skips_bm25_when_hybrid_alpha_is_zero(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1319,6 +1364,7 @@ def test_build_vector_store_skips_bm25_when_hybrid_alpha_is_zero(
         raise AssertionError("alpha=0 must not hydrate BM25")
 
     monkeypatch.setattr(ChromaVectorStore, "list_embedded_chunks", _boom)
+    monkeypatch.setattr(ChromaVectorStore, "iter_lexical_chunk_pages", _boom)
 
     store = build_vector_store(settings)
 
@@ -1492,6 +1538,9 @@ def test_reindex_filter_metadata_works_with_hybrid_enabled_without_bm25_hydrate(
 
     monkeypatch.setattr(
         ChromaVectorStore, "list_embedded_chunks", _boom_hydrate
+    )
+    monkeypatch.setattr(
+        ChromaVectorStore, "iter_lexical_chunk_pages", _boom_hydrate
     )
 
     assert reindex_filter_metadata(settings) == 0

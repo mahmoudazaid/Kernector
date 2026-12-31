@@ -8,7 +8,13 @@ from dataclasses import replace
 
 from rank_bm25 import BM25Okapi
 
-from domain.knowledge import EmbeddedChunk, ScoredChunk, SourceMetadata, SourceReference
+from domain.knowledge import (
+    EmbeddedChunk,
+    ScoredChunk,
+    SourceMetadata,
+    SourceReference,
+    Vector,
+)
 from domain.errors import VectorStoreError
 
 # Unicode letters/numbers with optional hyphenated continuations (ERR-4021).
@@ -17,6 +23,8 @@ _TOKEN_PATTERN = re.compile(r"[^\W_]+(?:-[^\W_]+)*", re.UNICODE)
 
 # Placeholder for documents that tokenize to nothing so BM25Okapi never sees [].
 _EMPTY_DOC_PLACEHOLDER = "\0"
+# Search uses text, metadata, and identity. Drop stored embeddings on upsert.
+_LEXICAL_PLACEHOLDER_VECTOR: Vector = (0.0,)
 
 
 def tokenize(text: str) -> list[str]:
@@ -35,8 +43,15 @@ def _matches_extra(
     return all(extra.get(key) == value for key, value in metadata_filters.items())
 
 
+def _lexical_record(item: EmbeddedChunk) -> EmbeddedChunk:
+    """Return ``item`` with embeddings dropped for BM25 storage."""
+    if tuple(item.vector) == _LEXICAL_PLACEHOLDER_VECTOR:
+        return item
+    return replace(item, vector=_LEXICAL_PLACEHOLDER_VECTOR)
+
+
 class Bm25LexicalIndex:
-    """In-memory BM25Okapi index over embedded chunk text."""
+    """In-memory BM25Okapi index over chunk text."""
 
     def __init__(self) -> None:
         self._records: dict[tuple[str, str, int], EmbeddedChunk] = {}
@@ -44,18 +59,41 @@ class Bm25LexicalIndex:
         self._doc_tokens: list[list[str]] = []
         self._bm25: BM25Okapi | None = None
 
-    def upsert(self, embedded: Sequence[EmbeddedChunk]) -> None:
+    def ingest(self, embedded: Sequence[EmbeddedChunk]) -> None:
+        """Insert or replace records without rebuilding the BM25 corpus.
+
+        Composition pages a cold-start hydrate through this method, then
+        calls ``rebuild`` once so a large collection does not rebuild per
+        page. Embeddings are discarded; search uses text, metadata, and
+        identity.
+
+        Args:
+            embedded (Sequence[EmbeddedChunk]): Chunks to store. Empty is a
+                no-op.
+
+        Raises:
+            VectorStoreError: If an item is not an ``EmbeddedChunk``.
+        """
         if not embedded:
             return
         for item in embedded:
             if not isinstance(item, EmbeddedChunk):
                 raise VectorStoreError(
-                    f"lexical upsert requires EmbeddedChunk, got {item!r}"
+                    f"lexical ingest requires EmbeddedChunk, got {item!r}"
                 )
             key = _record_key(item.chunk.reference, item.chunk.index)
             if key not in self._records:
                 self._order.append(key)
-            self._records[key] = item
+            self._records[key] = _lexical_record(item)
+
+    def rebuild(self) -> None:
+        """Recompute the BM25 corpus from the records currently stored."""
+        self._rebuild()
+
+    def upsert(self, embedded: Sequence[EmbeddedChunk]) -> None:
+        if not embedded:
+            return
+        self.ingest(embedded)
         self._rebuild()
 
     def delete_source(self, reference: SourceReference) -> None:

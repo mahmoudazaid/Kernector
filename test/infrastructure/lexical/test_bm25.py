@@ -167,6 +167,42 @@ def test_bm25_upsert_replaces_same_identity() -> None:
     assert replacement[0].chunk.content == "replacement phrase plugh"
 
 
+def test_bm25_upsert_drops_stored_embeddings() -> None:
+    index = Bm25LexicalIndex()
+    index.upsert(
+        [
+            EmbeddedChunk(
+                chunk=_chunk("doc", "lexical body unique-drop-vector"),
+                vector=(1.0, 0.0, 0.0),
+            ),
+        ]
+    )
+
+    stored = next(iter(index._records.values()))
+    assert stored.chunk.content == "lexical body unique-drop-vector"
+    assert tuple(stored.vector) == (0.0,)
+    assert index.search("unique-drop-vector", 1)[0].chunk.source_id == "doc"
+
+
+def test_bm25_ingest_pages_then_rebuilds_once() -> None:
+    index = Bm25LexicalIndex()
+    index.ingest(
+        [EmbeddedChunk(chunk=_chunk("keep", "alpha token unique-keep"), vector=(1.0, 0.0))]
+    )
+    assert index.search("unique-keep", 5) == ()
+    index.ingest(
+        [EmbeddedChunk(chunk=_chunk("hit", "alpha token unique-hit"), vector=(0.0, 1.0))]
+    )
+    index.rebuild()
+
+    hits = index.search("unique-hit", 5)
+    assert [hit.chunk.source_id for hit in hits] == ["hit"]
+    stored = next(
+        item for item in index._records.values() if item.chunk.source_id == "hit"
+    )
+    assert tuple(stored.vector) == (0.0,)
+
+
 def test_bm25_matches_arabic_query_to_arabic_content() -> None:
     index = Bm25LexicalIndex()
     index.upsert(

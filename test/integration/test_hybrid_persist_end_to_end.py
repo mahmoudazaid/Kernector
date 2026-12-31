@@ -46,7 +46,9 @@ def _document(
 def _hybrid_store(path: Path) -> DualWriteVectorStore:
     chroma = ChromaVectorStore(_chroma(path))
     lexical = Bm25LexicalIndex()
-    lexical.upsert(chroma.list_embedded_chunks())
+    for page in chroma.iter_lexical_chunk_pages():
+        lexical.ingest(page)
+    lexical.rebuild()
     return DualWriteVectorStore(chroma, lexical)
 
 
@@ -174,6 +176,7 @@ def test_vector_only_build_does_not_hydrate_lexical(
         raise AssertionError("vector-only must not hydrate BM25")
 
     monkeypatch.setattr(ChromaVectorStore, "list_embedded_chunks", _boom)
+    monkeypatch.setattr(ChromaVectorStore, "iter_lexical_chunk_pages", _boom)
 
     store = build_vector_store(settings)
 
