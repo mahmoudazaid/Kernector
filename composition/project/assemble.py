@@ -1,4 +1,4 @@
-"""Composition wiring for AssembleProjectContext (#673)."""
+"""Composition wiring for AssembleProjectContext (#673 / #676)."""
 
 from __future__ import annotations
 
@@ -27,6 +27,7 @@ from composition.container import (
 )
 from composition.project.container import (
     build_project_store,
+    build_resolve_components_for_source,
     build_scope_resolvers,
 )
 from composition.project.selection_policies import (
@@ -34,9 +35,18 @@ from composition.project.selection_policies import (
 )
 from composition.project.sync_status import UnknownSyncStatusAdapter
 from composition.project.vocabulary import build_context_vocabulary
-from composition.relationship.container import build_list_artifact_relationships
+from composition.relationship.container import (
+    build_list_artifact_relationships,
+    build_relationship_store,
+)
+from domain.knowledge import SourceReference
 from domain.project.access import ProjectAccessCaller
-from domain.project.models import SourceAssociation
+from domain.project.models import (
+    ComponentResolutionStatus,
+    ProjectComponent,
+    SourceAssociation,
+)
+from domain.relationship.models import Relationship
 from infrastructure.catalog.sql_catalog import SqlDocumentCatalog
 from infrastructure.config import Settings
 from infrastructure.project.token_counter import CharacterTokenCounter
@@ -104,6 +114,25 @@ def build_assemble_project_context(
         with project_store.read() as tx:
             return tx.associations.for_project(project_id)
 
+    relationship_store = build_relationship_store(resolved, workspace_id=bound)
+    resolve_components = build_resolve_components_for_source(
+        resolved, workspace_id=bound
+    )
+
+    def list_project_relationships(project_id: str) -> tuple[Relationship, ...]:
+        return relationship_store.list_for_project(project_id)
+
+    def components_for_project(project_id: str) -> tuple[ProjectComponent, ...]:
+        with project_store.read() as tx:
+            return tx.components.for_project(project_id)
+
+    def component_ids_for(reference: SourceReference) -> tuple[str, ...]:
+        ids: list[str] = []
+        for resolution in resolve_components.execute(reference):
+            if resolution.status is ComponentResolutionStatus.RESOLVED:
+                ids.extend(resolution.component_ids)
+        return tuple(ids)
+
     if retrieve is None:
         retrieve = build_retrieve_knowledge(resolved, workspace_id=bound)
     chunk_reader = build_chroma_vector_store(resolved, workspace_id=bound)
@@ -128,4 +157,7 @@ def build_assemble_project_context(
         max_input_length=resolved.max_input_length,
         policies=policies,
         scope_resolvers=scope_resolvers,
+        list_project_relationships=list_project_relationships,
+        components_for_project=components_for_project,
+        component_ids_for=component_ids_for,
     )

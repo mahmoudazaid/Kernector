@@ -1,0 +1,834 @@
+"""AssembleProjectContext component_dependencies (#676 AC14)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+
+import yaml
+
+from application.artifact.lookup import LookupArtifacts
+from application.contracts import RetrieveRequest, RetrieveResponse
+from application.project.assemble_context import (
+    AssembleProjectContext,
+    AssembleProjectContextRequest,
+)
+from domain.artifact.kinds import ArtifactKind
+from domain.artifact.models import (
+    ArtifactDescriptor,
+    ArtifactPart,
+    ArtifactRef,
+    ContextAssignment,
+)
+from domain.auth.principal import Principal
+from domain.knowledge import (
+    CatalogDocument,
+    CatalogStatus,
+    ChunkPage,
+    DocumentChunk,
+    ScoredChunk,
+    SourceMetadata,
+    SourceReference,
+)
+from domain.project.access import ProjectAccessCaller
+from domain.project.errors import ProjectAccessDeniedError
+from domain.project.models import (
+    AssociationState,
+    COMPONENT_REASON_ASSOCIATION_DEFAULT,
+    ComponentMember,
+    ProjectComponent,
+    SourceAssociation,
+    SourceScope,
+)
+from domain.relationship.models import (
+    FRESHNESS_CURRENT,
+    FRESHNESS_REMOVED,
+    FRESHNESS_STALE,
+    ORIGIN_DETERMINISTIC,
+    ORIGIN_INFERRED,
+    VERIFICATION_REJECTED,
+    VERIFICATION_UNVERIFIED,
+    VERIFICATION_VERIFIED,
+    EvidenceRef,
+    Relationship,
+    UnresolvedKey,
+)
+from infrastructure.project.token_counter import CharacterTokenCounter
+from test.document_doubles import InMemoryDocumentCatalog
+from test.fixtures.project_intelligence.loader import read_text
+
+_NOW = datetime(2026, 10, 1, tzinfo=UTC)
+_PROJECT = "prj_proj"
+_PAY_PROJECT = "prj_pay"
+_WEB_ID = "cmp_proj_web"
+_ORDERS_ID = "cmp_proj_orders"
+_PAY_ID = "cmp_pay_web"
+_REL_ID = "rel_orders_ts_cancel"
+_PAY_REL_ID = "rel_pay_web_cancel"
+_INFERRED_REL_ID = "rel_orders_inferred"
+_CONFIRMED_INFERRED_REL_ID = "rel_orders_confirmed_inferred"
+_ORDERS_TS = SourceReference(
+    "github:acme/proj-web/lib/api/orders.ts", "github"
+)
+_OPENAPI = SourceReference("github:acme/proj-orders/api/openapi.yaml", "github")
+_PAY_TSX = SourceReference("github:acme/pay-web/CancelButton.tsx", "github")
+_STORY = SourceReference("jira:PROJ-123", "jira")
+
+
+def _caller() -> ProjectAccessCaller:
+    return ProjectAccessCaller(
+        principal=Principal(user_id="usr_1", username="alice"),
+        workspace_id="ws-a",
+    )
+
+
+def _gold_labels() -> dict[str, str]:
+    payload = yaml.safe_load(read_text("gold/components.yaml"))
+    return dict(payload["artifacts"])
+
+
+def _component_id_for_label(label: str) -> str:
+    return {
+        "proj-web": _WEB_ID,
+        "proj-orders": _ORDERS_ID,
+        "pay-web": _PAY_ID,
+    }[label]
+
+
+def _catalog_doc(reference: SourceReference) -> CatalogDocument:
+    return CatalogDocument(
+        reference=reference,
+        file_name=reference.source_id,
+        title=reference.source_id,
+        content_format="text",
+        status=CatalogStatus.READY,
+        created_at=_NOW,
+        updated_at=_NOW,
+        chunk_count=1,
+        error=None,
+        revision="r1",
+    )
+
+
+def _assoc(project_id: str = _PROJECT) -> SourceAssociation:
+    return SourceAssociation(
+        project_id=project_id,
+        scope=SourceScope(
+            connector_id="github-1",
+            scope_kind="repo",
+            scope_value="acme/proj-web",
+        ),
+        roles=("frontend",),
+        state=AssociationState.CONFIRMED,
+        evidence=(),
+        created_by="alice",
+        version=1,
+    )
+
+
+def _component(
+    component_id: str, project_id: str, name: str, repo: str
+) -> ProjectComponent:
+    return ProjectComponent(
+        component_id=component_id,
+        project_id=project_id,
+        name=name,
+        members=(
+            ComponentMember(
+                SourceScope(
+                    connector_id="github-1",
+                    scope_kind="repo",
+                    scope_value=repo,
+                ),
+                "",
+            ),
+        ),
+        reason=COMPONENT_REASON_ASSOCIATION_DEFAULT,
+        version=1,
+    )
+
+
+def _descriptor(
+    reference: SourceReference,
+    key: str,
+    *,
+    kind: str,
+    component_ids: tuple[str, ...],
+    parts: tuple[ArtifactPart, ...] = (),
+    contexts: tuple[str, ...] = ("frontend",),
+) -> ArtifactDescriptor:
+    return ArtifactDescriptor(
+        reference=reference,
+        revision="r1",
+        kind=kind,
+        contexts=tuple(ContextAssignment(item, "role_default") for item in contexts),
+        component_ids=component_ids,
+        external_keys=(key,),
+        parts=parts,
+        title=key,
+    )
+
+
+def _relationship(
+    *,
+    relationship_id: str,
+    project_id: str,
+    subject: ArtifactRef | UnresolvedKey,
+    obj: ArtifactRef | UnresolvedKey,
+    evidence_source: SourceReference,
+    origin: str = ORIGIN_DETERMINISTIC,
+    verification: str = VERIFICATION_VERIFIED,
+    freshness: str = FRESHNESS_CURRENT,
+    needs_reconfirmation: bool = False,
+    evidence_revision: str = "r1",
+) -> Relationship:
+    return Relationship(
+        relationship_id=relationship_id,
+        project_id=project_id,
+        subject=subject,
+        relation_type="references",
+        object=obj,
+        origin=origin,
+        verification=verification,
+        confidence=1.0,
+        freshness=freshness,
+        evidence=(
+            EvidenceRef(
+                source=evidence_source,
+                revision=evidence_revision,
+                locator="call",
+                extractor_id="key_mention.header",
+            ),
+        ),
+        first_seen_at="2026-10-01T12:00:00Z",
+        last_verified_at="2026-10-01T12:00:00Z",
+        needs_reconfirmation=needs_reconfirmation,
+        decision_actor="alice" if origin == "inferred" and verification == "verified" else None,
+        decision_at=(
+            "2026-10-01T12:00:00Z"
+            if origin == "inferred" and verification == "verified"
+            else None
+        ),
+    )
+
+
+@dataclass
+class _Index:
+    descriptors: dict[SourceReference, ArtifactDescriptor] = field(
+        default_factory=dict
+    )
+
+    def upsert(self, descriptor: ArtifactDescriptor) -> None:
+        self.descriptors[descriptor.reference] = descriptor
+
+    def get(self, reference: SourceReference) -> ArtifactDescriptor | None:
+        return self.descriptors.get(reference)
+
+    def find_by_key(self, keys: tuple[str, ...]) -> tuple[ArtifactDescriptor, ...]:
+        found: list[ArtifactDescriptor] = []
+        for descriptor in self.descriptors.values():
+            if any(key in descriptor.external_keys for key in keys):
+                found.append(descriptor)
+            if any(
+                part.part_key in keys or part.operation_id in keys
+                for part in descriptor.parts
+            ):
+                found.append(descriptor)
+        return tuple(found)
+
+    def list_for_scope(
+        self, *, source_type: str | None = None
+    ) -> tuple[ArtifactDescriptor, ...]:
+        del source_type
+        return tuple(self.descriptors.values())
+
+
+@dataclass
+class _ChunkReader:
+    texts: dict[SourceReference, str] = field(default_factory=dict)
+
+    def list_source_chunks(
+        self,
+        reference: SourceReference,
+        *,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> ChunkPage:
+        del offset
+        text = self.texts.get(reference)
+        if text is None:
+            return ChunkPage(chunks=(), has_more=False)
+        chunk = DocumentChunk(
+            metadata=SourceMetadata(reference, title=reference.source_id),
+            index=0,
+            content=text,
+        )
+        chunks = (chunk,) if limit is None or limit > 0 else ()
+        return ChunkPage(chunks=chunks, has_more=False)
+
+
+@dataclass
+class _RecordingRels:
+    calls: int = 0
+
+    def execute(self, project_id, key, *, filters=None):  # type: ignore[no-untyped-def]
+        del project_id, key, filters
+        self.calls += 1
+        return ()
+
+
+@dataclass
+class _RecordingRetrieve:
+    calls: int = 0
+
+    def execute(self, request: RetrieveRequest) -> RetrieveResponse:
+        del request
+        self.calls += 1
+        return RetrieveResponse(hits=())
+
+
+@dataclass
+class _ProjectRels:
+    calls: int = 0
+    rows: tuple[Relationship, ...] = ()
+
+    def __call__(self, project_id: str) -> tuple[Relationship, ...]:
+        del project_id
+        self.calls += 1
+        return self.rows
+
+
+@dataclass
+class _Components:
+    calls: int = 0
+    by_project: dict[str, tuple[ProjectComponent, ...]] = field(
+        default_factory=dict
+    )
+
+    def __call__(self, project_id: str) -> tuple[ProjectComponent, ...]:
+        self.calls += 1
+        return self.by_project.get(project_id, ())
+
+
+@dataclass
+class _LiveIds:
+    calls: int = 0
+    ids: dict[SourceReference, tuple[str, ...]] = field(default_factory=dict)
+
+    def __call__(self, reference: SourceReference) -> tuple[str, ...]:
+        self.calls += 1
+        return self.ids.get(reference, ())
+
+
+def _ac14_world(*, read_ok: bool = True) -> tuple[
+    AssembleProjectContext,
+    _ProjectRels,
+    _Components,
+    _LiveIds,
+    _RecordingRels,
+    _RecordingRetrieve,
+    _Index,
+]:
+    labels = _gold_labels()
+    assert labels["acme/proj-web/lib/api/orders.ts"] == "proj-web"
+    assert labels["acme/proj-orders/api/openapi.yaml"] == "proj-orders"
+    assert labels["acme/pay-web/CancelButton.tsx"] == "pay-web"
+    assert "Cancel" in read_text("acme/pay-web/CancelButton.tsx")
+    assert "cancelOrder" in read_text("acme/proj-web/lib/api/orders.ts")
+
+    index = _Index()
+    story = _descriptor(
+        _STORY,
+        "PROJ-123",
+        kind=ArtifactKind.STORY,
+        component_ids=(),
+        contexts=("business",),
+    )
+    orders_ts = _descriptor(
+        _ORDERS_TS,
+        "lib/api/orders.ts",
+        kind=ArtifactKind.CODE_FILE,
+        component_ids=(_WEB_ID,),
+    )
+    openapi = _descriptor(
+        _OPENAPI,
+        "openapi.yaml",
+        kind=ArtifactKind.API_SPEC,
+        component_ids=(_ORDERS_ID,),
+        parts=(
+            ArtifactPart(
+                kind=ArtifactKind.API_OPERATION,
+                part_key="cancelOrder",
+                operation_id="cancelOrder",
+            ),
+        ),
+        contexts=("api_contract",),
+    )
+    pay = _descriptor(
+        _PAY_TSX,
+        "CancelButton.tsx",
+        kind=ArtifactKind.CODE_FILE,
+        component_ids=(_PAY_ID,),
+    )
+    for descriptor in (story, orders_ts, openapi, pay):
+        index.upsert(descriptor)
+
+    catalog = InMemoryDocumentCatalog()
+    for reference in (_STORY, _ORDERS_TS, _OPENAPI, _PAY_TSX):
+        catalog.upsert(_catalog_doc(reference))
+
+    chunks = _ChunkReader(
+        texts={
+            _STORY: "Cancel an unpaid order",
+            _ORDERS_TS: read_text("acme/proj-web/lib/api/orders.ts"),
+            _OPENAPI: read_text("acme/proj-orders/api/openapi.yaml"),
+            _PAY_TSX: read_text("acme/pay-web/CancelButton.tsx"),
+        }
+    )
+    verified = _relationship(
+        relationship_id=_REL_ID,
+        project_id=_PROJECT,
+        subject=ArtifactRef(_ORDERS_TS),
+        obj=ArtifactRef(_OPENAPI, part_key="cancelOrder"),
+        evidence_source=_ORDERS_TS,
+    )
+    pay_edge = _relationship(
+        relationship_id=_PAY_REL_ID,
+        project_id=_PAY_PROJECT,
+        subject=ArtifactRef(_PAY_TSX),
+        obj=ArtifactRef(_OPENAPI, part_key="cancelOrder"),
+        evidence_source=_PAY_TSX,
+    )
+    rels = _RecordingRels()
+    retrieve = _RecordingRetrieve()
+    project_rels = _ProjectRels(rows=(verified, pay_edge))
+    components = _Components(
+        by_project={
+            _PROJECT: (
+                _component(_WEB_ID, _PROJECT, "proj-web", "acme/proj-web"),
+                _component(
+                    _ORDERS_ID, _PROJECT, "proj-orders", "acme/proj-orders"
+                ),
+            ),
+            _PAY_PROJECT: (
+                _component(_PAY_ID, _PAY_PROJECT, "pay-web", "acme/pay-web"),
+            ),
+        }
+    )
+    live_ids = _LiveIds(
+        ids={
+            _ORDERS_TS: (_WEB_ID,),
+            _OPENAPI: (_ORDERS_ID,),
+            _PAY_TSX: (_PAY_ID,),
+        }
+    )
+    lookup = LookupArtifacts(
+        index,
+        catalog,
+        project_ids_for=lambda ref: (
+            (_PAY_PROJECT,) if ref == _PAY_TSX else (_PROJECT,)
+        ),
+    )
+    use_case = AssembleProjectContext(
+        read_check=lambda *_: read_ok,
+        lookup=lookup,
+        list_relationships=rels,  # type: ignore[arg-type]
+        retrieve=retrieve,
+        token_counter=CharacterTokenCounter(),
+        index=index,
+        catalog=catalog,
+        chunk_reader=chunks,
+        associations_for=lambda ref, project_id: (
+            (_assoc(project_id),)
+            if (ref == _PAY_TSX) == (project_id == _PAY_PROJECT)
+            else ()
+        ),
+        max_input_length=100,
+        list_project_relationships=project_rels,
+        components_for_project=components,
+        component_ids_for=live_ids,
+    )
+    return use_case, project_rels, components, live_ids, rels, retrieve, index
+
+
+def test_ac14_component_dependencies_cite_proj_web_to_proj_orders() -> None:
+    use_case, *_rest = _ac14_world()
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id=_PROJECT,
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            query="cancel order",
+            token_budget=10_000,
+        )
+    )
+    match = [
+        item
+        for item in bundle.component_dependencies
+        if item.from_name == "proj-web" and item.to_name == "proj-orders"
+    ]
+    assert match
+    assert match[0].from_component_id == _WEB_ID
+    assert match[0].to_component_id == _ORDERS_ID
+    assert _REL_ID in match[0].relationship_ids
+    assert match[0].verification == "verified"
+    for item in bundle.component_dependencies:
+        assert "pay-web" not in (item.from_name, item.to_name)
+        assert _PAY_ID not in (item.from_component_id, item.to_component_id)
+        assert _PAY_REL_ID not in item.relationship_ids
+
+
+def test_access_denied_skips_component_dependency_ports() -> None:
+    (
+        use_case,
+        project_rels,
+        components,
+        live_ids,
+        rels,
+        retrieve,
+        _index,
+    ) = _ac14_world(read_ok=False)
+    try:
+        use_case.execute(
+            AssembleProjectContextRequest(
+                project_id=_PROJECT,
+                caller=_caller(),
+                anchors=("PROJ-123",),
+            )
+        )
+    except ProjectAccessDeniedError:
+        pass
+    else:
+        raise AssertionError("expected ProjectAccessDeniedError")
+    assert project_rels.calls == 0
+    assert components.calls == 0
+    assert live_ids.calls == 0
+    assert rels.calls == 0
+    assert retrieve.calls == 0
+
+
+def _inferred_world() -> AssembleProjectContext:
+    use_case, project_rels, *_rest = _ac14_world()
+    inferred = _relationship(
+        relationship_id=_INFERRED_REL_ID,
+        project_id=_PROJECT,
+        subject=ArtifactRef(_ORDERS_TS),
+        obj=ArtifactRef(_OPENAPI, part_key="cancelOrder"),
+        evidence_source=_ORDERS_TS,
+        origin=ORIGIN_INFERRED,
+        verification=VERIFICATION_UNVERIFIED,
+    )
+    confirmed = _relationship(
+        relationship_id=_CONFIRMED_INFERRED_REL_ID,
+        project_id=_PROJECT,
+        subject=ArtifactRef(_ORDERS_TS),
+        obj=ArtifactRef(_OPENAPI, part_key="cancelOrder"),
+        evidence_source=_ORDERS_TS,
+        origin=ORIGIN_INFERRED,
+        verification=VERIFICATION_VERIFIED,
+    )
+    project_rels.rows = (*project_rels.rows, inferred, confirmed)
+    return use_case
+
+
+def _request(*, include_inferred: bool) -> AssembleProjectContextRequest:
+    return AssembleProjectContextRequest(
+        project_id=_PROJECT,
+        caller=_caller(),
+        anchors=("PROJ-123",),
+        query="cancel order",
+        token_budget=10_000,
+        include_inferred=include_inferred,
+    )
+
+
+def test_default_assemble_omits_unverified_inferred_dependencies() -> None:
+    bundle = _inferred_world().execute(_request(include_inferred=False))
+    ids = {
+        rel_id
+        for item in bundle.component_dependencies
+        for rel_id in item.relationship_ids
+    }
+    assert _REL_ID in ids
+    assert _CONFIRMED_INFERRED_REL_ID in ids
+    assert _INFERRED_REL_ID not in ids
+    assert all(
+        item.verification == "verified" for item in bundle.component_dependencies
+    )
+
+
+def test_include_inferred_labels_unverified_edges_as_inferred() -> None:
+    bundle = _inferred_world().execute(_request(include_inferred=True))
+    inferred = [
+        item
+        for item in bundle.component_dependencies
+        if _INFERRED_REL_ID in item.relationship_ids
+    ]
+    assert inferred
+    assert inferred[0].verification == "inferred"
+    assert inferred[0].from_name == "proj-web"
+    assert inferred[0].to_name == "proj-orders"
+    verified_ids = {
+        rel_id
+        for item in bundle.component_dependencies
+        if item.verification == "verified"
+        for rel_id in item.relationship_ids
+    }
+    assert _INFERRED_REL_ID not in verified_ids
+    confirmed = [
+        item
+        for item in bundle.component_dependencies
+        if _CONFIRMED_INFERRED_REL_ID in item.relationship_ids
+    ]
+    assert confirmed
+    assert confirmed[0].verification == "verified"
+    for item in bundle.component_dependencies:
+        if item.verification == "inferred":
+            assert item.verification != "verified"
+
+
+def _request_budget(token_budget: int) -> AssembleProjectContextRequest:
+    return AssembleProjectContextRequest(
+        project_id=_PROJECT,
+        caller=_caller(),
+        anchors=("PROJ-123",),
+        query="cancel order",
+        token_budget=token_budget,
+    )
+
+
+def test_evidence_sections_remain_when_dependencies_are_computed() -> None:
+    bundle = _ac14_world()[0].execute(_request_budget(10_000))
+    assert bundle.anchors
+    assert isinstance(bundle.verified_related, tuple)
+    assert isinstance(bundle.inferred_related, tuple)
+    assert isinstance(bundle.retrieved_evidence, tuple)
+    assert isinstance(bundle.approved_memory, tuple)
+    assert isinstance(bundle.conflicts, tuple)
+    assert bundle.context_status is not None
+    assert "component_dependencies_built" in bundle.trace.steps
+    assert bundle.component_dependencies
+
+
+def test_component_dependencies_are_deterministic() -> None:
+    use_case = _ac14_world()[0]
+    first = use_case.execute(_request_budget(10_000))
+    second = use_case.execute(_request_budget(10_000))
+    assert first.component_dependencies == second.component_dependencies
+    assert first.trace.budget_used == second.trace.budget_used
+    assert first.trace.budget_used <= first.trace.budget_limit
+
+
+def test_tiny_budget_truncates_dependencies_without_dropping_evidence_contract() -> None:
+    full = _ac14_world()[0].execute(_request_budget(10_000))
+    assert full.component_dependencies
+    citation = "proj-web->proj-orders verified rel_orders_ts_cancel"
+    dep_cost = CharacterTokenCounter().count(citation)
+    use_case, project_rels, *_rest = _ac14_world()
+    project_rels.rows = tuple(
+        row for row in project_rels.rows if row.project_id != _PROJECT
+    )
+    evidence_only = use_case.execute(_request_budget(10_000))
+    assert full.trace.budget_used == evidence_only.trace.budget_used + dep_cost
+    tight = _ac14_world()[0].execute(_request_budget(10))
+    assert tight.project_id == _PROJECT
+    assert isinstance(tight.anchors, tuple)
+    assert tight.component_dependencies == ()
+    assert "component_dependencies" in tight.trace.truncated_sections
+    assert tight.trace.budget_used <= tight.trace.budget_limit
+    assert not hasattr(tight, "complete_dependencies")
+
+
+def test_empty_dependency_candidates_are_not_marked_truncated() -> None:
+    use_case, project_rels, *_rest = _ac14_world()
+    project_rels.rows = tuple(
+        row for row in project_rels.rows if row.project_id != _PROJECT
+    )
+    bundle = use_case.execute(_request_budget(10_000))
+    assert bundle.component_dependencies == ()
+    assert "component_dependencies" not in bundle.trace.truncated_sections
+
+
+def test_pay_project_bundle_excludes_proj_and_pay_decoy_names() -> None:
+    bundle = _ac14_world()[0].execute(
+        AssembleProjectContextRequest(
+            project_id=_PAY_PROJECT,
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            query="cancel order",
+            token_budget=10_000,
+        )
+    )
+    for item in bundle.component_dependencies:
+        assert "proj-web" not in (item.from_name, item.to_name)
+        assert "proj-orders" not in (item.from_name, item.to_name)
+        assert _REL_ID not in item.relationship_ids
+
+
+def test_ineligible_edges_are_omitted_from_dependencies() -> None:
+    use_case, project_rels, *_rest = _ac14_world()
+    project_rels.rows = (
+        _relationship(
+            relationship_id="rel_rejected",
+            project_id=_PROJECT,
+            subject=ArtifactRef(_ORDERS_TS),
+            obj=ArtifactRef(_OPENAPI, part_key="cancelOrder"),
+            evidence_source=_ORDERS_TS,
+            verification=VERIFICATION_REJECTED,
+        ),
+        _relationship(
+            relationship_id="rel_stale",
+            project_id=_PROJECT,
+            subject=ArtifactRef(_ORDERS_TS),
+            obj=ArtifactRef(_OPENAPI, part_key="cancelOrder"),
+            evidence_source=_ORDERS_TS,
+            freshness=FRESHNESS_STALE,
+        ),
+        _relationship(
+            relationship_id="rel_removed",
+            project_id=_PROJECT,
+            subject=ArtifactRef(_ORDERS_TS),
+            obj=ArtifactRef(_OPENAPI, part_key="cancelOrder"),
+            evidence_source=_ORDERS_TS,
+            freshness=FRESHNESS_REMOVED,
+        ),
+        _relationship(
+            relationship_id="rel_reconfirm",
+            project_id=_PROJECT,
+            subject=ArtifactRef(_ORDERS_TS),
+            obj=ArtifactRef(_OPENAPI, part_key="cancelOrder"),
+            evidence_source=_ORDERS_TS,
+            needs_reconfirmation=True,
+        ),
+        _relationship(
+            relationship_id="rel_unresolved",
+            project_id=_PROJECT,
+            subject=ArtifactRef(_ORDERS_TS),
+            obj=UnresolvedKey("PAY-123"),
+            evidence_source=_ORDERS_TS,
+        ),
+        _relationship(
+            relationship_id="rel_cross",
+            project_id=_PROJECT,
+            subject=ArtifactRef(_ORDERS_TS),
+            obj=ArtifactRef(_PAY_TSX),
+            evidence_source=_ORDERS_TS,
+        ),
+        _relationship(
+            relationship_id="rel_invalidated",
+            project_id=_PROJECT,
+            subject=ArtifactRef(_ORDERS_TS),
+            obj=ArtifactRef(_OPENAPI, part_key="cancelOrder"),
+            evidence_source=_ORDERS_TS,
+            evidence_revision="invalidated",
+        ),
+        _relationship(
+            relationship_id="rel_left_project",
+            project_id=_PROJECT,
+            subject=ArtifactRef(_ORDERS_TS),
+            obj=ArtifactRef(_OPENAPI, part_key="cancelOrder"),
+            evidence_source=_PAY_TSX,
+        ),
+    )
+    bundle = use_case.execute(_request_budget(10_000))
+    assert bundle.component_dependencies == ()
+    inferred_bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id=_PROJECT,
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            query="cancel order",
+            token_budget=10_000,
+            include_inferred=True,
+        )
+    )
+    assert inferred_bundle.component_dependencies == ()
+
+
+def test_membership_fail_closed_when_ids_do_not_intersect() -> None:
+    use_case, _rels, components, live_ids, _r, _ret, index = _ac14_world()
+    live_ids.ids[_ORDERS_TS] = ()
+    bundle = use_case.execute(_request_budget(10_000))
+    assert bundle.component_dependencies == ()
+
+    live_ids.ids[_ORDERS_TS] = (_ORDERS_ID,)
+    bundle = use_case.execute(_request_budget(10_000))
+    assert bundle.component_dependencies == ()
+
+    components.by_project[_PROJECT] = (
+        _component(_ORDERS_ID, _PROJECT, "proj-orders", "acme/proj-orders"),
+    )
+    live_ids.ids[_ORDERS_TS] = (_WEB_ID,)
+    bundle = use_case.execute(_request_budget(10_000))
+    assert bundle.component_dependencies == ()
+
+    index.descriptors.pop(_ORDERS_TS)
+    live_ids.ids[_ORDERS_TS] = (_WEB_ID,)
+    components.by_project[_PROJECT] = (
+        _component(_WEB_ID, _PROJECT, "proj-web", "acme/proj-web"),
+        _component(_ORDERS_ID, _PROJECT, "proj-orders", "acme/proj-orders"),
+    )
+    bundle = use_case.execute(_request_budget(10_000))
+    assert bundle.component_dependencies == ()
+
+
+def test_multi_component_emits_distinct_cross_pairs() -> None:
+    use_case, _rels, components, live_ids, _r, _ret, index = _ac14_world()
+    extra_id = "cmp_proj_shared"
+    components.by_project[_PROJECT] = (
+        *components.by_project[_PROJECT],
+        _component(extra_id, _PROJECT, "proj-shared", "acme/proj-shared"),
+    )
+    index.descriptors[_ORDERS_TS] = _descriptor(
+        _ORDERS_TS,
+        "lib/api/orders.ts",
+        kind=ArtifactKind.CODE_FILE,
+        component_ids=(_WEB_ID, extra_id),
+    )
+    live_ids.ids[_ORDERS_TS] = (_WEB_ID, extra_id)
+    bundle = use_case.execute(_request_budget(10_000))
+    pairs = {
+        (item.from_name, item.to_name) for item in bundle.component_dependencies
+    }
+    assert ("proj-web", "proj-orders") in pairs
+    assert ("proj-shared", "proj-orders") in pairs
+    assert ("proj-web", "proj-shared") not in pairs
+
+
+def test_grouping_keeps_direction_and_deduplicates_citations() -> None:
+    use_case, project_rels, *_rest = _ac14_world()
+    second = _relationship(
+        relationship_id="rel_aaa_second",
+        project_id=_PROJECT,
+        subject=ArtifactRef(_ORDERS_TS),
+        obj=ArtifactRef(_OPENAPI, part_key="cancelOrder"),
+        evidence_source=_ORDERS_TS,
+    )
+    reverse = _relationship(
+        relationship_id="rel_reverse_orders",
+        project_id=_PROJECT,
+        subject=ArtifactRef(_OPENAPI, part_key="cancelOrder"),
+        obj=ArtifactRef(_ORDERS_TS),
+        evidence_source=_OPENAPI,
+    )
+    project_rels.rows = (*project_rels.rows, second, reverse)
+    bundle = use_case.execute(_request_budget(10_000))
+    forward = [
+        item
+        for item in bundle.component_dependencies
+        if item.from_name == "proj-web" and item.to_name == "proj-orders"
+    ]
+    backward = [
+        item
+        for item in bundle.component_dependencies
+        if item.from_name == "proj-orders" and item.to_name == "proj-web"
+    ]
+    assert forward
+    assert forward[0].relationship_ids == ("rel_aaa_second", _REL_ID)
+    assert backward
+    assert backward[0].relationship_ids == ("rel_reverse_orders",)
+    names = [
+        (item.from_name, item.to_name, item.verification)
+        for item in bundle.component_dependencies
+    ]
+    assert names == sorted(names)

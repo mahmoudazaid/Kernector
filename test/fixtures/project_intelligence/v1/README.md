@@ -15,6 +15,10 @@ and [#371](https://github.com/mahmoudazaid/Kernector/issues/371) Part A0.
   excluded)
 - `gold/conflicts.yaml` (#675 structural kinds + evidence)
 - `api/broken.yaml` (#675 malformed contract → `unsupported`)
+- `gold/components.yaml` (#676 artifact → component labels, including the
+  `pay-web` decoy)
+- `acme/pay-web/CancelButton.tsx` (#676 PAY decoy; never in a `proj` bundle)
+- `acme/proj-orders/api/openapi.yaml` (#676 AC14 `cancelOrder` object)
 
 **Out of scope:** full relationships gold evaluation runner and the rest of
 `#371` Part A automation beyond these assembly seeds.

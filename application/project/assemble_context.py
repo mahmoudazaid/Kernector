@@ -25,8 +25,12 @@ from application.project.detect_structural_conflicts import (
 )
 from application.project.resolve_conflict_labels import label_conflict_resolutions
 from application.project.resolve import scope_token
-from application.relationship.list import ListArtifactRelationships, RelationshipView
-from domain.artifact.models import ArtifactDescriptor
+from application.relationship.list import (
+    ListArtifactRelationships,
+    RelationshipView,
+    _is_invalidated_revision,
+)
+from domain.artifact.models import ArtifactDescriptor, ArtifactRef
 from domain.artifact.ports import ArtifactIndex
 from domain.knowledge import CatalogStatus, ChunkPage, SourceReference
 from domain.ports import DocumentCatalog
@@ -34,6 +38,8 @@ from domain.project.access import ProjectAccessCaller
 from domain.project.context_bundle import (
     BUILT_IN_PURPOSE_ANSWER,
     DEFAULT_SECTION_WEIGHTS,
+    DEPENDENCY_INFERRED,
+    DEPENDENCY_VERIFIED,
     EXCLUDED_CROSS_PROJECT,
     EXCLUDED_NON_CURRENT,
     EXCLUDED_REMOVED,
@@ -44,9 +50,11 @@ from domain.project.context_bundle import (
     MEMORY_EMPTY,
     SECTION_ANCHORS,
     SECTION_APPROVED_MEMORY,
+    SECTION_COMPONENT_DEPENDENCIES,
     SECTION_INFERRED_RELATED,
     SECTION_RETRIEVED_EVIDENCE,
     SECTION_VERIFIED_RELATED,
+    ComponentDependency,
     ContextBundleItem,
     ContextBundleTrace,
     ContextEvidenceMembership,
@@ -56,7 +64,7 @@ from domain.project.context_bundle import (
     item_identity_key,
 )
 from domain.project.errors import ProjectAccessDeniedError
-from domain.project.models import SourceAssociation
+from domain.project.models import ProjectComponent, SourceAssociation
 from domain.project.ports import (
     ApprovedMemoryPort,
     ContextVocabulary,
@@ -76,6 +84,8 @@ from domain.relationship.models import (
     VERIFICATION_REJECTED,
     VERIFICATION_UNVERIFIED,
     VERIFICATION_VERIFIED,
+    Relationship,
+    UnresolvedKey,
 )
 
 _KNOWN_SECTION_WEIGHTS = frozenset(DEFAULT_SECTION_WEIGHTS)
@@ -92,6 +102,9 @@ AssociationsForSource = Callable[
     [SourceReference, str], tuple[SourceAssociation, ...]
 ]
 AssociationsForProject = Callable[[str], tuple[SourceAssociation, ...]]
+ListProjectRelationships = Callable[[str], tuple[Relationship, ...]]
+ComponentsForProject = Callable[[str], tuple[ProjectComponent, ...]]
+ComponentIdsForSource = Callable[[SourceReference], tuple[str, ...]]
 
 
 class RetrieveKnowledgeProtocol(Protocol):
@@ -148,7 +161,31 @@ class _ExclusionTally:
 
 
 class AssembleProjectContext:
-    """Build an ephemeral, project-scoped context bundle (#673 / #674)."""
+    """Build an ephemeral, project-scoped context bundle (#673 / #674 / #676).
+
+    Args:
+        read_check (ProjectReadCheck): ``project.read`` gate; denial skips ports.
+        lookup (LookupArtifacts): Exact-key artifact lookup.
+        list_relationships (ListArtifactRelationships): Per-artifact one-hop listing.
+        retrieve (RetrieveKnowledgeProtocol): Model-free retrieval.
+        token_counter (TokenCounter): Deterministic budget costs.
+        index (ArtifactIndex): Descriptor cache including persisted membership.
+        catalog (DocumentCatalog): Live catalog rows.
+        chunk_reader (SourceChunkReader): Stored source text.
+        associations_for (AssociationsForSource): Confirmed project associations.
+        memory (ApprovedMemoryPort | None): Optional approved memory.
+        max_input_length (int): Query/anchor safety bound.
+        policies (ContextSelectionPolicyRegistry | None): Purpose policies.
+        associations_for_project (AssociationsForProject | None): Project associations.
+        vocabulary (ContextVocabulary | None): Declared contexts.
+        sync_status (SyncStatusPort | None): Per-association sync outcomes.
+        scope_resolvers (Mapping[str, SourceScopeResolver] | None): Scope resolvers.
+        list_project_relationships (ListProjectRelationships | None): Store listing
+            of every relationship row for the trusted project.
+        components_for_project (ComponentsForProject | None): Current project
+            components used for names and current identifiers.
+        component_ids_for (ComponentIdsForSource | None): Live membership ids.
+    """
 
     def __init__(
         self,
@@ -169,6 +206,9 @@ class AssembleProjectContext:
         vocabulary: ContextVocabulary | None = None,
         sync_status: SyncStatusPort | None = None,
         scope_resolvers: Mapping[str, SourceScopeResolver] | None = None,
+        list_project_relationships: ListProjectRelationships | None = None,
+        components_for_project: ComponentsForProject | None = None,
+        component_ids_for: ComponentIdsForSource | None = None,
     ) -> None:
         self._read_check = read_check
         self._lookup = lookup
@@ -188,6 +228,9 @@ class AssembleProjectContext:
         self._vocabulary = vocabulary
         self._sync_status = sync_status
         self._scope_resolvers = scope_resolvers or {}
+        self._list_project_relationships = list_project_relationships
+        self._components_for_project = components_for_project
+        self._component_ids_for = component_ids_for
 
     def execute(
         self, request: AssembleProjectContextRequest
@@ -371,6 +414,14 @@ class AssembleProjectContext:
             )
         steps.append("conflicts_detected")
 
+        component_dependencies, used, truncated = self._apply_component_dependencies(
+            request,
+            excluded=excluded,
+            used=used,
+            truncated=truncated,
+        )
+        steps.append("component_dependencies_built")
+
         counts = {
             "anchors": len(anchors_items),
             "verified_related": len(verified),
@@ -379,6 +430,7 @@ class AssembleProjectContext:
             "approved_memory": len(memory_items),
             "excluded": excluded.freeze().total(),
             "unresolved_anchors": len(unresolved),
+            "component_dependencies": len(component_dependencies),
         }
         return ProjectContextBundle(
             project_id=request.project_id,
@@ -402,6 +454,7 @@ class AssembleProjectContext:
             context_groups=context_groups,
             context_status=context_status,
             conflicts=conflicts,
+            component_dependencies=component_dependencies,
         )
 
     def _resolve_policy(self, purpose: str) -> ContextSelectionPolicy | None:
@@ -1601,3 +1654,202 @@ class AssembleProjectContext:
         ):
             return False
         return True
+
+    def _apply_component_dependencies(
+        self,
+        request: AssembleProjectContextRequest,
+        *,
+        excluded: _ExclusionTally,
+        used: int,
+        truncated: list[str],
+    ) -> tuple[tuple[ComponentDependency, ...], int, list[str]]:
+        candidates = self._collect_component_dependencies(request, excluded)
+        if not candidates:
+            return (), used, truncated
+        remaining = request.token_budget - used
+        kept: list[ComponentDependency] = []
+        section_used = 0
+        for item in candidates:
+            cost = self._token_counter.count(self._dependency_citation(item))
+            if section_used + cost > remaining:
+                truncated = [*truncated, SECTION_COMPONENT_DEPENDENCIES]
+                break
+            kept.append(item)
+            section_used += cost
+        used += section_used
+        truncated = list(dict.fromkeys(truncated))
+        return tuple(kept), used, truncated
+
+    def _collect_component_dependencies(
+        self,
+        request: AssembleProjectContextRequest,
+        excluded: _ExclusionTally,
+    ) -> tuple[ComponentDependency, ...]:
+        if (
+            self._list_project_relationships is None
+            or self._components_for_project is None
+            or self._component_ids_for is None
+        ):
+            return ()
+        project_id = request.project_id
+        components = {
+            component.component_id: component
+            for component in self._components_for_project(project_id)
+        }
+        grouped: dict[tuple[str, str, str], set[str]] = {}
+        for edge in self._list_project_relationships(project_id):
+            if edge.project_id != project_id:
+                continue
+            classified = self._dependency_class(edge, request.include_inferred)
+            if classified is None:
+                self._count_ineligible_dependency(edge, excluded)
+                continue
+            if edge.needs_reconfirmation:
+                continue
+            if not self._dependency_endpoints_visible(edge, project_id, excluded):
+                continue
+            if not self._dependency_evidence_visible(edge, project_id):
+                continue
+            from_ids = self._effective_component_ids(edge.subject, components)
+            to_ids = self._effective_component_ids(edge.object, components)
+            if not from_ids or not to_ids:
+                continue
+            for from_id in from_ids:
+                for to_id in to_ids:
+                    if from_id == to_id:
+                        continue
+                    grouped.setdefault((from_id, to_id, classified), set()).add(
+                        edge.relationship_id
+                    )
+        items: list[ComponentDependency] = []
+        for (from_id, to_id, verification), relationship_ids in grouped.items():
+            from_component = components[from_id]
+            to_component = components[to_id]
+            items.append(
+                ComponentDependency(
+                    from_component_id=from_id,
+                    to_component_id=to_id,
+                    from_name=from_component.name,
+                    to_name=to_component.name,
+                    relationship_ids=tuple(sorted(relationship_ids)),
+                    verification=verification,
+                )
+            )
+        items.sort(
+            key=lambda item: (item.from_name, item.to_name, item.verification)
+        )
+        return tuple(items)
+
+    def _dependency_class(
+        self, edge: Relationship, include_inferred: bool
+    ) -> str | None:
+        if edge.verification == VERIFICATION_REJECTED:
+            return None
+        if edge.freshness != FRESHNESS_CURRENT:
+            return None
+        if edge.needs_reconfirmation:
+            return None
+        if edge.verification == VERIFICATION_VERIFIED:
+            return DEPENDENCY_VERIFIED
+        if (
+            edge.verification == VERIFICATION_UNVERIFIED
+            and include_inferred
+        ):
+            return DEPENDENCY_INFERRED
+        return None
+
+    def _count_ineligible_dependency(
+        self, edge: Relationship, excluded: _ExclusionTally
+    ) -> None:
+        if edge.verification == VERIFICATION_REJECTED:
+            return
+        if edge.freshness == FRESHNESS_STALE:
+            excluded.add_for_relationship(edge.relationship_id, EXCLUDED_STALE)
+            return
+        if edge.freshness == FRESHNESS_REMOVED:
+            excluded.add_for_relationship(edge.relationship_id, EXCLUDED_REMOVED)
+            return
+        if edge.freshness != FRESHNESS_CURRENT:
+            excluded.add_for_relationship(
+                edge.relationship_id, EXCLUDED_NON_CURRENT
+            )
+
+    def _dependency_endpoints_visible(
+        self,
+        edge: Relationship,
+        project_id: str,
+        excluded: _ExclusionTally,
+    ) -> bool:
+        for endpoint in (edge.subject, edge.object):
+            if isinstance(endpoint, UnresolvedKey):
+                excluded.add_for_relationship(
+                    edge.relationship_id, EXCLUDED_UNRESOLVED
+                )
+                return False
+            if not isinstance(endpoint, ArtifactRef):
+                excluded.add_for_relationship(
+                    edge.relationship_id, EXCLUDED_UNRESOLVED
+                )
+                return False
+            descriptor = self._index.get(endpoint.reference)
+            if descriptor is None:
+                excluded.add_for_relationship(
+                    edge.relationship_id, EXCLUDED_UNRESOLVED
+                )
+                return False
+            if not self._associations_for(endpoint.reference, project_id):
+                excluded.add_for_relationship(
+                    edge.relationship_id, EXCLUDED_CROSS_PROJECT
+                )
+                return False
+        return True
+
+    def _dependency_evidence_visible(
+        self, edge: Relationship, project_id: str
+    ) -> bool:
+        if not any(
+            self._associations_for(item.source, project_id)
+            for item in edge.evidence
+        ):
+            return False
+        live = tuple(
+            item
+            for item in edge.evidence
+            if not _is_invalidated_revision(item.revision)
+            and self._associations_for(item.source, project_id)
+        )
+        if (
+            not live
+            and edge.freshness == FRESHNESS_CURRENT
+            and not edge.needs_reconfirmation
+        ):
+            return False
+        return True
+
+    def _effective_component_ids(
+        self,
+        endpoint: ArtifactRef | UnresolvedKey,
+        components: Mapping[str, ProjectComponent],
+    ) -> tuple[str, ...]:
+        if not isinstance(endpoint, ArtifactRef):
+            return ()
+        descriptor = self._index.get(endpoint.reference)
+        if descriptor is None or self._component_ids_for is None:
+            return ()
+        live = set(self._component_ids_for(endpoint.reference))
+        return tuple(
+            component_id
+            for component_id in descriptor.component_ids
+            if component_id in components and component_id in live
+        )
+
+    def _dependency_citation(self, item: ComponentDependency) -> str:
+        cited = ""
+        for relationship_id in item.relationship_ids:
+            if cited:
+                cited = f"{cited},{relationship_id}"
+            else:
+                cited = relationship_id
+        return (
+            f"{item.from_name}->{item.to_name} {item.verification} {cited}"
+        )

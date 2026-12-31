@@ -83,3 +83,18 @@ def test_build_assemble_wires_unknown_sync_status_by_default(
     assert rows[0].last_sync_outcome is SyncOutcome.UNKNOWN
     assert rows[0].last_synced_at is None
     assert rows[0].revision is None
+
+
+def test_build_assemble_wires_component_dependency_ports(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog.sqlite"))
+    monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "ws-a")
+    monkeypatch.setenv("CHROMA_PATH", str(tmp_path / "chroma"))
+    settings = load_settings()
+    use_case = build_assemble_project_context(
+        settings, workspace_id="ws-a", retrieve=_StubRetrieve()
+    )
+    assert use_case._list_project_relationships is not None  # noqa: SLF001
+    assert use_case._components_for_project is not None  # noqa: SLF001
+    assert use_case._component_ids_for is not None  # noqa: SLF001
