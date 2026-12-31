@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import AbstractContextManager, ExitStack
 from dataclasses import dataclass, field, replace
 from typing import Protocol
 
@@ -139,9 +140,11 @@ class _DependencyLookupCache:
     """Per-request snapshot of dependency reads.
 
     When scope resolvers are wired, descriptors, catalog rows, project
-    associations and components are loaded once and reused. Otherwise the
-    cache falls back to per-source ports, still memoized per distinct
-    ``SourceReference``.
+    associations and components are loaded once and reused. Document scopes
+    are resolved once per reference. The collect path enters each resolver's
+    ``scan_identity_cache()`` so Drive identity lists load once per request.
+    Otherwise the cache falls back to per-source ports, still memoized per
+    distinct ``SourceReference``.
 
     Args:
         assembler (AssembleProjectContext): Use case that owns the ports.
@@ -161,6 +164,9 @@ class _DependencyLookupCache:
     )
     catalog_documents: dict[SourceReference, CatalogDocument | None] = field(
         default_factory=dict
+    )
+    document_scopes_by_ref: dict[SourceReference, tuple[SourceScope, ...]] = (
+        field(default_factory=dict)
     )
     bulk: bool = False
     project_associations: tuple[SourceAssociation, ...] = ()
@@ -269,15 +275,24 @@ class _DependencyLookupCache:
                 )
         return self.catalog_documents[reference]
 
+    def scopes_for(
+        self, reference: SourceReference
+    ) -> tuple[SourceScope, ...]:
+        """Return document scopes for *reference*, once per request."""
+        if reference not in self.document_scopes_by_ref:
+            document = self.catalog_document(reference)
+            if document is None:
+                self.document_scopes_by_ref[reference] = ()
+            else:
+                self.document_scopes_by_ref[reference] = document_scopes(
+                    document, self.assembler._scope_resolvers
+                )
+        return self.document_scopes_by_ref[reference]
+
     def _bulk_associations(
         self, reference: SourceReference, project_id: str
     ) -> tuple[SourceAssociation, ...]:
-        document = self.catalog_document(reference)
-        if document is None:
-            return ()
-        scopes = set(
-            document_scopes(document, self.assembler._scope_resolvers)
-        )
+        scopes = set(self.scopes_for(reference))
         if not scopes:
             return ()
         return tuple(
@@ -299,9 +314,7 @@ class _DependencyLookupCache:
         )
         if resolver is None:
             return ()
-        scopes = set(
-            document_scopes(document, self.assembler._scope_resolvers)
-        )
+        scopes = set(self.scopes_for(reference))
         if not scopes:
             return ()
         path = resolver.path_for(document)
@@ -1905,66 +1918,86 @@ class AssembleProjectContext:
             for component in self._components_for_project(project_id)
         }
         cache = _DependencyLookupCache(self, project_id)
-        cache.preload(
-            descriptors=descriptors,
-            project_associations=project_associations,
-            components=components,
-        )
-        narrow = frozenset(request.contexts)
-        grouped: dict[tuple[str, str, str], set[str]] = {}
-        for edge in self._list_project_relationships(project_id):
-            if edge.project_id != project_id:
-                continue
-            classified = self._dependency_class(edge, request.include_inferred)
-            if classified is None:
-                continue
-            if edge.needs_reconfirmation:
-                continue
-            if not self._dependency_endpoints_visible(
-                edge,
-                project_id,
-                cache,
-                policy=policy,
-                narrow=narrow,
+        # Same getattr + AbstractContextManager discovery as the status scan.
+        with ExitStack() as scan_stack:
+            for resolver in self._scope_resolvers.values():
+                enter = getattr(resolver, "scan_identity_cache", None)
+                if callable(enter):
+                    cm = enter()
+                    if isinstance(cm, AbstractContextManager):
+                        scan_stack.enter_context(cm)
+            cache.preload(
+                descriptors=descriptors,
+                project_associations=project_associations,
+                components=components,
+            )
+            narrow = frozenset(request.contexts)
+            grouped: dict[tuple[str, str, str], set[str]] = {}
+            for edge in self._list_project_relationships(project_id):
+                if edge.project_id != project_id:
+                    continue
+                classified = self._dependency_class(
+                    edge, request.include_inferred
+                )
+                if classified is None:
+                    continue
+                if edge.needs_reconfirmation:
+                    continue
+                if not self._dependency_endpoints_visible(
+                    edge,
+                    project_id,
+                    cache,
+                    policy=policy,
+                    narrow=narrow,
+                ):
+                    continue
+                if not self._dependency_evidence_visible(
+                    edge, project_id, cache
+                ):
+                    continue
+                from_ids = self._effective_component_ids(
+                    edge.subject, components, cache
+                )
+                to_ids = self._effective_component_ids(
+                    edge.object, components, cache
+                )
+                if not from_ids or not to_ids:
+                    continue
+                for from_id in from_ids:
+                    for to_id in to_ids:
+                        if from_id == to_id:
+                            continue
+                        grouped.setdefault(
+                            (from_id, to_id, classified), set()
+                        ).add(edge.relationship_id)
+            items: list[ComponentDependency] = []
+            for (from_id, to_id, verification), relationship_ids in (
+                grouped.items()
             ):
-                continue
-            if not self._dependency_evidence_visible(edge, project_id, cache):
-                continue
-            from_ids = self._effective_component_ids(
-                edge.subject, components, cache
-            )
-            to_ids = self._effective_component_ids(
-                edge.object, components, cache
-            )
-            if not from_ids or not to_ids:
-                continue
-            for from_id in from_ids:
-                for to_id in to_ids:
-                    if from_id == to_id:
-                        continue
-                    grouped.setdefault((from_id, to_id, classified), set()).add(
-                        edge.relationship_id
+                from_component = components[from_id]
+                to_component = components[to_id]
+                sorted_ids = tuple(sorted(relationship_ids))
+                items.append(
+                    ComponentDependency(
+                        from_component_id=from_id,
+                        to_component_id=to_id,
+                        from_name=from_component.name,
+                        to_name=to_component.name,
+                        relationship_ids=sorted_ids[
+                            :_DEPENDENCY_CITATION_ID_LIMIT
+                        ],
+                        verification=verification,
+                        relationship_count=len(sorted_ids),
                     )
-        items: list[ComponentDependency] = []
-        for (from_id, to_id, verification), relationship_ids in grouped.items():
-            from_component = components[from_id]
-            to_component = components[to_id]
-            sorted_ids = tuple(sorted(relationship_ids))
-            items.append(
-                ComponentDependency(
-                    from_component_id=from_id,
-                    to_component_id=to_id,
-                    from_name=from_component.name,
-                    to_name=to_component.name,
-                    relationship_ids=sorted_ids[:_DEPENDENCY_CITATION_ID_LIMIT],
-                    verification=verification,
-                    relationship_count=len(sorted_ids),
+                )
+            items.sort(
+                key=lambda item: (
+                    item.from_name,
+                    item.to_name,
+                    item.verification,
                 )
             )
-        items.sort(
-            key=lambda item: (item.from_name, item.to_name, item.verification)
-        )
-        return tuple(items)
+            return tuple(items)
 
     def _dependency_class(
         self, edge: Relationship, include_inferred: bool

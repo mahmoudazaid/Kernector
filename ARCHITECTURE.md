@@ -888,7 +888,9 @@ build it.
   Component-dependency assembly also injects `list_project_relationships`,
   `components_for_project`, and `component_ids_for`. When scope resolvers are
   wired, descriptors, catalog rows, project associations, and components are
-  loaded once per request and reused for every linked file.
+  loaded once per request and reused for every linked file. The dependency
+  scan also enters each resolver's ``scan_identity_cache()`` so Drive identity
+  lists load once per request.
 - **Sections.** `anchors`, `verified_related`, `inferred_related` (only when
   `include_inferred`), `retrieved_evidence`, `approved_memory`, `excluded`
   (counts by reason), `context_status`, `conflicts`, `component_dependencies`,

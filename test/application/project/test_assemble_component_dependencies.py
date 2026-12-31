@@ -27,6 +27,7 @@ from domain.knowledge import (
     ChunkPage,
     DocumentChunk,
     ScoredChunk,
+    SourceIdentity,
     SourceMetadata,
     SourceReference,
 )
@@ -58,6 +59,9 @@ from domain.relationship.models import (
     EvidenceRef,
     Relationship,
     UnresolvedKey,
+)
+from infrastructure.connectors.google_drive.project_scope import (
+    GoogleDriveSourceScopeResolver,
 )
 from infrastructure.project.token_counter import CharacterTokenCounter
 from test.document_doubles import InMemoryDocumentCatalog
@@ -1082,6 +1086,181 @@ def test_dependency_scan_batches_project_reads_when_resolvers_are_wired() -> Non
     assert assoc_calls["count"] == 0
     assert assoc_project_calls["count"] == 1
     assert components.calls == 1
+
+
+def _drive_component(
+    component_id: str, name: str, folder: str
+) -> ProjectComponent:
+    return ProjectComponent(
+        component_id=component_id,
+        project_id=_PROJECT,
+        name=name,
+        members=(
+            ComponentMember(
+                SourceScope(
+                    connector_id="drive",
+                    scope_kind="drive_folder",
+                    scope_value=folder,
+                ),
+                "",
+            ),
+        ),
+        reason=COMPONENT_REASON_ASSOCIATION_DEFAULT,
+        version=1,
+    )
+
+
+def test_dependency_scan_loads_drive_identities_once_per_assemble() -> None:
+    web_file = SourceReference("drive-web-orders.ts", "google_drive")
+    orders_file = SourceReference("drive-orders-openapi.yaml", "google_drive")
+    extra_refs = tuple(
+        SourceReference(f"drive-web-extra-{index:03d}.ts", "google_drive")
+        for index in range(40)
+    )
+    all_web = (web_file, *extra_refs)
+    all_files = (*all_web, orders_file)
+    calls: list[str] = []
+
+    class _Identities:
+        def for_connection(self, connector_id: str) -> tuple[SourceIdentity, ...]:
+            calls.append(connector_id)
+            rows: list[SourceIdentity] = []
+            for reference in all_files:
+                folder = (
+                    "folder-orders"
+                    if reference == orders_file
+                    else "folder-web"
+                )
+                rows.append(
+                    SourceIdentity(
+                        reference=reference,
+                        connector_id=connector_id,
+                        scope=f"gdrive:root:{folder}",
+                        external_id=f"gdrive:file:{reference.source_id}",
+                        locator=reference.source_id,
+                        state="active",
+                        first_seen_at=_NOW,
+                        last_seen_at=_NOW,
+                        removed_at=None,
+                    )
+                )
+            return tuple(rows)
+
+    index = _Index()
+    catalog = InMemoryDocumentCatalog()
+    live_ids = _LiveIds(
+        ids={
+            **{reference: (_WEB_ID,) for reference in all_web},
+            orders_file: (_ORDERS_ID,),
+        }
+    )
+    descriptors = (
+        *(
+            _descriptor(
+                reference,
+                reference.source_id,
+                kind=ArtifactKind.CODE_FILE,
+                component_ids=(_WEB_ID,),
+            )
+            for reference in all_web
+        ),
+        _descriptor(
+            orders_file,
+            "openapi.yaml",
+            kind=ArtifactKind.API_SPEC,
+            component_ids=(_ORDERS_ID,),
+        ),
+    )
+    for descriptor in descriptors:
+        index.upsert(descriptor)
+        catalog.upsert(
+            replace(_catalog_doc(descriptor.reference), connector_id="drive")
+        )
+    project_rels = _ProjectRels(
+        rows=tuple(
+            _relationship(
+                relationship_id=f"rel_drive_{index_no:02d}",
+                project_id=_PROJECT,
+                subject=ArtifactRef(reference),
+                obj=ArtifactRef(orders_file),
+                evidence_source=reference,
+            )
+            for index_no, reference in enumerate(all_web)
+        )
+    )
+    components = _Components(
+        by_project={
+            _PROJECT: (
+                _drive_component(_WEB_ID, "proj-web", "folder-web"),
+                _drive_component(_ORDERS_ID, "proj-orders", "folder-orders"),
+            )
+        }
+    )
+    project_assocs = (
+        SourceAssociation(
+            project_id=_PROJECT,
+            scope=SourceScope("drive", "drive_folder", "folder-web"),
+            roles=("frontend",),
+            state=AssociationState.CONFIRMED,
+            evidence=(),
+            created_by="alice",
+            version=1,
+        ),
+        SourceAssociation(
+            project_id=_PROJECT,
+            scope=SourceScope("drive", "drive_folder", "folder-orders"),
+            roles=("api_contract",),
+            state=AssociationState.CONFIRMED,
+            evidence=(),
+            created_by="alice",
+            version=1,
+        ),
+    )
+    lookup = LookupArtifacts(
+        index,
+        catalog,
+        project_ids_for=lambda _ref: (_PROJECT,),
+    )
+    use_case = AssembleProjectContext(
+        read_check=lambda *_: True,
+        lookup=lookup,
+        list_relationships=_RecordingRels(),  # type: ignore[arg-type]
+        retrieve=_RecordingRetrieve(),
+        token_counter=CharacterTokenCounter(),
+        index=index,
+        catalog=catalog,
+        chunk_reader=_ChunkReader(
+            texts={web_file: "cancelOrder", orders_file: "cancelOrder"}
+        ),
+        associations_for=lambda _ref, _project_id: (),
+        associations_for_project=lambda _project_id: project_assocs,
+        scope_resolvers={
+            "google_drive": GoogleDriveSourceScopeResolver(
+                identity_store=_Identities()
+            )
+        },
+        max_input_length=100,
+        list_project_relationships=project_rels,
+        components_for_project=components,
+        component_ids_for=live_ids,
+    )
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id=_PROJECT,
+            caller=_caller(),
+            anchors=(),
+            query="cancel order",
+            token_budget=10_000,
+        )
+    )
+    match = [
+        item
+        for item in bundle.component_dependencies
+        if item.from_name == "proj-web" and item.to_name == "proj-orders"
+    ]
+    assert match
+    assert calls == ["drive", "drive"]
+    assert live_ids.calls == 0
 
 
 def test_project_scan_does_not_inflate_request_excluded_counts() -> None:
