@@ -237,10 +237,10 @@ def test_list_embedded_chunks_returns_replaced_chunk_after_delete_read_upsert(
             and ids is not None
             and not injected["done"]
         ):
+            injected["done"] = True
             store.delete_source(SourceReference("gone", SourceType.KNOWLEDGE_DOCUMENT))
             result = real_get(**kwargs)
             store.upsert([_embedded("gone", "replaced body")])
-            injected["done"] = True
             return result
         return real_get(**kwargs)
 
