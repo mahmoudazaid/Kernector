@@ -5,6 +5,8 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
+import pytest
+
 from domain.knowledge import (
     DocumentChunk,
     EmbeddedChunk,
@@ -14,7 +16,11 @@ from domain.knowledge import (
 )
 from infrastructure.config import ChromaSettings
 from infrastructure.lexical.bm25 import Bm25LexicalIndex
-from infrastructure.vectorstore.chroma import ChromaVectorStore
+from infrastructure.vectorstore.chroma import (
+    ChromaStoreError,
+    ChromaVectorStore,
+    _LIST_EMBEDDED_PAGE_SIZE,
+)
 from infrastructure.vectorstore.workspace_path import workspace_chroma_persist_path
 
 COLLECTION = "kernector_knowledge"
@@ -169,3 +175,250 @@ def test_hybrid_lexical_hydration_indexes_paged_embedded_chunks(
     assert reader.count() == 501
     assert len(hits) >= 1
     assert hits[0].chunk.source_id == "needle"
+
+
+def test_list_embedded_chunks_keeps_live_chunks_when_write_lands_between_batches(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A delete+add during hydrate must not drop another source's live chunk."""
+    store = _store(tmp_path / "chroma")
+    expected = _LIST_EMBEDDED_PAGE_SIZE + 1
+    store.upsert(
+        [_embedded(f"d{index}", f"body {index}") for index in range(expected)]
+    )
+    real_get = store._collection.get
+    injected = {"done": False}
+
+    def spy_get(**kwargs: object) -> object:
+        result = real_get(**kwargs)
+        ids = kwargs.get("ids")
+        include = kwargs.get("include")
+        if (
+            not injected["done"]
+            and isinstance(ids, list)
+            and include == ["metadatas", "documents", "embeddings"]
+        ):
+            injected["done"] = True
+            store.delete_source(SourceReference("d0", SourceType.KNOWLEDGE_DOCUMENT))
+            store.upsert([_embedded("new-after-first-batch", "new body")])
+        return result
+
+    monkeypatch.setattr(store._collection, "get", spy_get)
+
+    listed = store.list_embedded_chunks()
+    source_ids = {item.chunk.source_id for item in listed}
+
+    assert injected["done"] is True
+    assert f"d{expected - 1}" in source_ids
+    assert {f"d{index}" for index in range(1, expected)} <= source_ids
+
+
+def test_list_embedded_chunks_omits_snapshot_ids_deleted_before_batch_read(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A snapshot id deleted before its batch is omitted after confirming it is gone."""
+    store = _store(tmp_path / "chroma")
+    store.upsert(
+        [
+            _embedded("keep", "keep body"),
+            _embedded("gone", "gone body"),
+        ]
+    )
+    real_get = store._collection.get
+    deleted = {"done": False}
+
+    def spy_get(**kwargs: object) -> object:
+        if (
+            not deleted["done"]
+            and kwargs.get("include") == ["metadatas", "documents", "embeddings"]
+            and kwargs.get("ids") is not None
+        ):
+            deleted["done"] = True
+            store.delete_source(SourceReference("gone", SourceType.KNOWLEDGE_DOCUMENT))
+        return real_get(**kwargs)
+
+    monkeypatch.setattr(store._collection, "get", spy_get)
+
+    listed = store.list_embedded_chunks()
+    source_ids = {item.chunk.source_id for item in listed}
+
+    assert deleted["done"] is True
+    assert source_ids == {"keep"}
+
+
+def test_list_embedded_chunks_raises_on_duplicate_record_id(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store = _store(tmp_path / "chroma")
+    store.upsert(
+        [
+            _embedded("alpha", "alpha body"),
+            _embedded("beta", "beta body"),
+        ]
+    )
+    real_get = store._collection.get
+
+    def duplicate_get(**kwargs: object) -> object:
+        result = real_get(**kwargs)
+        include = kwargs.get("include")
+        if include != ["metadatas", "documents", "embeddings"]:
+            return result
+        ids = list(result.get("ids") or [])
+        documents = list(result.get("documents") or [])
+        metadatas = list(result.get("metadatas") or [])
+        embeddings = result.get("embeddings")
+        if not ids or embeddings is None:
+            return result
+        duplicated = dict(result)
+        duplicated["ids"] = ids + [ids[0]]
+        duplicated["documents"] = documents + [documents[0]]
+        duplicated["metadatas"] = metadatas + [metadatas[0]]
+        duplicated["embeddings"] = list(embeddings) + [embeddings[0]]
+        return duplicated
+
+    monkeypatch.setattr(store._collection, "get", duplicate_get)
+
+    with pytest.raises(ChromaStoreError, match="duplicate record id"):
+        store.list_embedded_chunks()
+
+
+def test_list_embedded_chunks_raises_when_hydrate_omits_still_present_id(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store = _store(tmp_path / "chroma")
+    store.upsert(
+        [
+            _embedded("alpha", "alpha body"),
+            _embedded("beta", "beta body"),
+        ]
+    )
+    real_get = store._collection.get
+
+    def short_get(**kwargs: object) -> object:
+        result = real_get(**kwargs)
+        include = kwargs.get("include")
+        if include != ["metadatas", "documents", "embeddings"]:
+            return result
+        ids = list(result.get("ids") or [])
+        documents = list(result.get("documents") or [])
+        metadatas = list(result.get("metadatas") or [])
+        embeddings = result.get("embeddings")
+        if len(ids) < 2 or embeddings is None:
+            return result
+        shortened = dict(result)
+        shortened["ids"] = ids[:-1]
+        shortened["documents"] = documents[:-1]
+        shortened["metadatas"] = metadatas[:-1]
+        shortened["embeddings"] = list(embeddings)[:-1]
+        return shortened
+
+    monkeypatch.setattr(store._collection, "get", short_get)
+
+    with pytest.raises(ChromaStoreError, match="omitted still-present"):
+        store.list_embedded_chunks()
+
+
+def test_list_embedded_chunks_raises_on_mismatched_hydrate_lengths(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store = _store(tmp_path / "chroma")
+    store.upsert([_embedded("alpha", "alpha body")])
+    real_get = store._collection.get
+
+    def mismatched_get(**kwargs: object) -> object:
+        result = real_get(**kwargs)
+        include = kwargs.get("include")
+        if include != ["metadatas", "documents", "embeddings"]:
+            return result
+        mismatched = dict(result)
+        documents = list(result.get("documents") or [])
+        mismatched["documents"] = documents + ["extra"]
+        return mismatched
+
+    monkeypatch.setattr(store._collection, "get", mismatched_get)
+
+    with pytest.raises(ChromaStoreError, match="mismatched lengths"):
+        store.list_embedded_chunks()
+
+
+def test_list_embedded_chunks_raises_when_embeddings_are_missing(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store = _store(tmp_path / "chroma")
+    store.upsert([_embedded("alpha", "alpha body")])
+    real_get = store._collection.get
+
+    def missing_embeddings_get(**kwargs: object) -> object:
+        result = real_get(**kwargs)
+        include = kwargs.get("include")
+        if include != ["metadatas", "documents", "embeddings"]:
+            return result
+        missing = dict(result)
+        missing["embeddings"] = None
+        return missing
+
+    monkeypatch.setattr(store._collection, "get", missing_embeddings_get)
+
+    with pytest.raises(ChromaStoreError, match="requires stored embeddings"):
+        store.list_embedded_chunks()
+
+
+def test_list_embedded_chunks_raises_on_unrequested_record_id(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store = _store(tmp_path / "chroma")
+    store.upsert([_embedded("alpha", "alpha body")])
+    real_get = store._collection.get
+
+    def extra_id_get(**kwargs: object) -> object:
+        result = real_get(**kwargs)
+        include = kwargs.get("include")
+        if include != ["metadatas", "documents", "embeddings"]:
+            return result
+        ids = list(result.get("ids") or [])
+        documents = list(result.get("documents") or [])
+        metadatas = list(result.get("metadatas") or [])
+        embeddings = result.get("embeddings")
+        if not ids or embeddings is None:
+            return result
+        extra = dict(result)
+        extra["ids"] = ids + ["unrequested-id"]
+        extra["documents"] = documents + [documents[0]]
+        extra["metadatas"] = metadatas + [metadatas[0]]
+        extra["embeddings"] = list(embeddings) + [embeddings[0]]
+        return extra
+
+    monkeypatch.setattr(store._collection, "get", extra_id_get)
+
+    with pytest.raises(ChromaStoreError, match="unrequested record id"):
+        store.list_embedded_chunks()
+
+
+def test_list_embedded_chunks_raises_on_duplicate_snapshot_id(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store = _store(tmp_path / "chroma")
+    store.upsert([_embedded("alpha", "alpha body")])
+    real_get = store._collection.get
+
+    def duplicate_snapshot_get(**kwargs: object) -> object:
+        result = real_get(**kwargs)
+        if kwargs.get("include") != [] or kwargs.get("ids") is not None:
+            return result
+        ids = list(result.get("ids") or [])
+        duplicated = dict(result)
+        duplicated["ids"] = ids + ids
+        return duplicated
+
+    monkeypatch.setattr(store._collection, "get", duplicate_snapshot_get)
+
+    with pytest.raises(ChromaStoreError, match="snapshot returned duplicate"):
+        store.list_embedded_chunks()
