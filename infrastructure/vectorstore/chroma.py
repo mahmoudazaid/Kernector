@@ -117,6 +117,11 @@ _FIND_EMBEDDINGS_BATCH_SIZE = 200
 # Stay well below SQLite's default variable limit (32766) even when Chroma
 # binds one parameter per returned id during collection.get().
 _LIST_EMBEDDED_PAGE_SIZE = 500
+# Ingest replaces a document with delete-then-upsert under the same ids. A
+# hydrate batch that lands in that window can miss the ids even though they
+# are present again by the existence check. Retry a small fixed number of
+# times before treating a still-present omission as corruption.
+_LIST_EMBEDDED_MISSING_RETRY_ATTEMPTS = 3
 
 
 class ChromaStoreError(VectorStoreError):
@@ -1500,7 +1505,9 @@ class ChromaVectorStore:
         batches so collections larger than SQLite's variable limit still
         return every live snapshot record. Chunks added after the snapshot
         are omitted. Snapshot ids deleted before their batch read are omitted
-        after a confirming ids-only read.
+        after a confirming ids-only read. A still-present id missing from its
+        batch is retried, covering a delete-then-upsert replacement that
+        landed in that window.
 
         Returns:
             Sequence[EmbeddedChunk]: Snapshot chunks that are still stored,
@@ -1509,8 +1516,8 @@ class ChromaVectorStore:
         Raises:
             ChromaStoreError: If the collection cannot be read, a hydrate
                 page is incomplete, a record id is duplicated, a batch
-                returns an unrequested id, or a snapshot id is missing from
-                its batch but still present in the collection.
+                returns an unrequested id, or a snapshot id is still present
+                after a bounded retry but was never returned.
         """
         try:
             snapshot = self._collection.get(include=[])
@@ -1538,64 +1545,27 @@ class ChromaVectorStore:
         seen: set[str] = set()
         for start in range(0, len(snapshot_ids), _LIST_EMBEDDED_PAGE_SIZE):
             batch = snapshot_ids[start : start + _LIST_EMBEDDED_PAGE_SIZE]
-            batch_set = set(batch)
-            try:
-                result = self._collection.get(
-                    ids=list(batch),
-                    include=["metadatas", "documents", "embeddings"],
-                )
-            except (ChromaError, ValueError) as exc:
-                raise ChromaStoreError(
-                    f"could not read collection {self._collection.name!r} for "
-                    f"lexical hydrate: {exc}"
-                ) from exc
-            ids = result.get("ids") or []
-            documents = result.get("documents") or []
-            metadatas = result.get("metadatas") or []
-            embeddings = result.get("embeddings")
-            if ids and embeddings is None:
-                raise ChromaStoreError(
-                    f"collection {self._collection.name!r}: lexical hydrate "
-                    "requires stored embeddings, but none were returned"
-                )
-            if embeddings is None:
-                embeddings = []
-            if not (
-                len(documents) == len(ids)
-                and len(metadatas) == len(ids)
-                and len(embeddings) == len(ids)
-            ):
-                raise ChromaStoreError(
-                    f"collection {self._collection.name!r}: hydrate get() returned "
-                    f"mismatched lengths ids={len(ids)} documents={len(documents)} "
-                    f"metadatas={len(metadatas)} embeddings={len(embeddings)}"
-                )
-            by_id: dict[str, EmbeddedChunk] = {}
-            for record_id, document, metadata, embedding in zip(
-                ids, documents, metadatas, embeddings, strict=True
-            ):
-                record_key = str(record_id)
-                if record_key in seen or record_key in by_id:
-                    raise ChromaStoreError(
-                        f"collection {self._collection.name!r}: lexical hydrate "
-                        f"returned duplicate record id {record_key!r}"
-                    )
-                if record_key not in batch_set:
-                    raise ChromaStoreError(
-                        f"collection {self._collection.name!r}: lexical hydrate "
-                        f"returned unrequested record id {record_key!r}"
-                    )
-                chunk = _decode_chunk(record_id, document, metadata)
-                vector = _validate_vector(list(embedding), f"record {record_id}")
-                by_id[record_key] = EmbeddedChunk(chunk=chunk, vector=vector)
+            by_id = self._hydrate_embedded_records(batch, seen=seen)
             missing = [record_id for record_id in batch if record_id not in by_id]
-            if missing:
+            retries = 0
+            while missing:
                 still_present = self._snapshot_ids_still_present(missing)
-                if still_present:
+                if not still_present:
+                    break
+                if retries >= _LIST_EMBEDDED_MISSING_RETRY_ATTEMPTS:
                     raise ChromaStoreError(
                         f"collection {self._collection.name!r}: lexical hydrate "
                         f"omitted still-present record id(s) {still_present!r}"
                     )
+                retries += 1
+                by_id.update(
+                    self._hydrate_embedded_records(still_present, seen=seen)
+                )
+                missing = [
+                    record_id
+                    for record_id in still_present
+                    if record_id not in by_id
+                ]
             for record_id in batch:
                 item = by_id.get(record_id)
                 if item is None:
@@ -1603,6 +1573,80 @@ class ChromaVectorStore:
                 seen.add(record_id)
                 embedded.append(item)
         return tuple(embedded)
+
+    def _hydrate_embedded_records(
+        self,
+        record_ids: Sequence[str],
+        *,
+        seen: set[str],
+    ) -> dict[str, EmbeddedChunk]:
+        """Read one hydrate batch of embeddings for the requested record ids.
+
+        Args:
+            record_ids (Sequence[str]): Snapshot ids requested in this read.
+            seen (set[str]): Record ids already accepted from earlier batches.
+
+        Returns:
+            dict[str, EmbeddedChunk]: Hydrated chunks keyed by record id.
+            Missing requested ids are omitted so the caller can retry or skip
+            them.
+
+        Raises:
+            ChromaStoreError: If the collection cannot be read, embeddings are
+                missing, lengths disagree, a record id is duplicated, or the
+                read returns an unrequested id.
+        """
+        requested = set(record_ids)
+        try:
+            result = self._collection.get(
+                ids=list(record_ids),
+                include=["metadatas", "documents", "embeddings"],
+            )
+        except (ChromaError, ValueError) as exc:
+            raise ChromaStoreError(
+                f"could not read collection {self._collection.name!r} for "
+                f"lexical hydrate: {exc}"
+            ) from exc
+        ids = result.get("ids") or []
+        documents = result.get("documents") or []
+        metadatas = result.get("metadatas") or []
+        embeddings = result.get("embeddings")
+        if ids and embeddings is None:
+            raise ChromaStoreError(
+                f"collection {self._collection.name!r}: lexical hydrate "
+                "requires stored embeddings, but none were returned"
+            )
+        if embeddings is None:
+            embeddings = []
+        if not (
+            len(documents) == len(ids)
+            and len(metadatas) == len(ids)
+            and len(embeddings) == len(ids)
+        ):
+            raise ChromaStoreError(
+                f"collection {self._collection.name!r}: hydrate get() returned "
+                f"mismatched lengths ids={len(ids)} documents={len(documents)} "
+                f"metadatas={len(metadatas)} embeddings={len(embeddings)}"
+            )
+        by_id: dict[str, EmbeddedChunk] = {}
+        for record_id, document, metadata, embedding in zip(
+            ids, documents, metadatas, embeddings, strict=True
+        ):
+            record_key = str(record_id)
+            if record_key in seen or record_key in by_id:
+                raise ChromaStoreError(
+                    f"collection {self._collection.name!r}: lexical hydrate "
+                    f"returned duplicate record id {record_key!r}"
+                )
+            if record_key not in requested:
+                raise ChromaStoreError(
+                    f"collection {self._collection.name!r}: lexical hydrate "
+                    f"returned unrequested record id {record_key!r}"
+                )
+            chunk = _decode_chunk(record_id, document, metadata)
+            vector = _validate_vector(list(embedding), f"record {record_id}")
+            by_id[record_key] = EmbeddedChunk(chunk=chunk, vector=vector)
+        return by_id
 
     def _snapshot_ids_still_present(self, record_ids: Sequence[str]) -> list[str]:
         """Return snapshot ids that a later ids-only read still finds."""

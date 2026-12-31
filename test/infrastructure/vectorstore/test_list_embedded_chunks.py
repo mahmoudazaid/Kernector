@@ -214,6 +214,47 @@ def test_list_embedded_chunks_keeps_live_chunks_when_write_lands_between_batches
     assert {f"d{index}" for index in range(1, expected)} <= source_ids
 
 
+def test_list_embedded_chunks_returns_replaced_chunk_after_delete_read_upsert(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A delete-then-upsert during hydrate must return the live replacement."""
+    store = _store(tmp_path / "chroma")
+    store.upsert(
+        [
+            _embedded("keep", "keep body"),
+            _embedded("gone", "gone body"),
+        ]
+    )
+    real_get = store._collection.get
+    injected = {"done": False}
+
+    def spy_get(**kwargs: object) -> object:
+        include = kwargs.get("include")
+        ids = kwargs.get("ids")
+        if (
+            include == ["metadatas", "documents", "embeddings"]
+            and ids is not None
+            and not injected["done"]
+        ):
+            store.delete_source(SourceReference("gone", SourceType.KNOWLEDGE_DOCUMENT))
+            result = real_get(**kwargs)
+            store.upsert([_embedded("gone", "replaced body")])
+            injected["done"] = True
+            return result
+        return real_get(**kwargs)
+
+    monkeypatch.setattr(store._collection, "get", spy_get)
+
+    listed = store.list_embedded_chunks()
+    by_source = {item.chunk.source_id: item for item in listed}
+
+    assert injected["done"] is True
+    assert set(by_source) == {"keep", "gone"}
+    assert by_source["gone"].chunk.content == "replaced body"
+    assert by_source["keep"].chunk.content == "keep body"
+
+
 def test_list_embedded_chunks_omits_snapshot_ids_deleted_before_batch_read(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -297,23 +338,32 @@ def test_list_embedded_chunks_raises_when_hydrate_omits_still_present_id(
         ]
     )
     real_get = store._collection.get
+    omitted_id: str | None = None
 
     def short_get(**kwargs: object) -> object:
+        nonlocal omitted_id
         result = real_get(**kwargs)
         include = kwargs.get("include")
         if include != ["metadatas", "documents", "embeddings"]:
             return result
-        ids = list(result.get("ids") or [])
+        ids = [str(record_id) for record_id in (result.get("ids") or [])]
         documents = list(result.get("documents") or [])
         metadatas = list(result.get("metadatas") or [])
         embeddings = result.get("embeddings")
-        if len(ids) < 2 or embeddings is None:
+        if embeddings is None:
             return result
+        if omitted_id is None and len(ids) >= 2:
+            omitted_id = ids[-1]
+        if omitted_id is None or omitted_id not in ids:
+            return result
+        drop_at = ids.index(omitted_id)
         shortened = dict(result)
-        shortened["ids"] = ids[:-1]
-        shortened["documents"] = documents[:-1]
-        shortened["metadatas"] = metadatas[:-1]
-        shortened["embeddings"] = list(embeddings)[:-1]
+        shortened["ids"] = ids[:drop_at] + ids[drop_at + 1 :]
+        shortened["documents"] = documents[:drop_at] + documents[drop_at + 1 :]
+        shortened["metadatas"] = metadatas[:drop_at] + metadatas[drop_at + 1 :]
+        shortened["embeddings"] = (
+            list(embeddings)[:drop_at] + list(embeddings)[drop_at + 1 :]
+        )
         return shortened
 
     monkeypatch.setattr(store._collection, "get", short_get)
