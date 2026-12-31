@@ -1,0 +1,6 @@
+# Artifact path → client-declared component label for #676 AC14.
+# pay-web is a PAY decoy and must never appear in a PROJ bundle.
+artifacts:
+  acme/proj-web/lib/api/orders.ts: proj-web
+  acme/proj-orders/api/openapi.yaml: proj-orders
+  acme/pay-web/CancelButton.tsx: pay-web

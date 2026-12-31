@@ -16,6 +16,7 @@ SECTION_VERIFIED_RELATED = "verified_related"
 SECTION_INFERRED_RELATED = "inferred_related"
 SECTION_RETRIEVED_EVIDENCE = "retrieved_evidence"
 SECTION_APPROVED_MEMORY = "approved_memory"
+SECTION_COMPONENT_DEPENDENCIES = "component_dependencies"
 
 DEFAULT_SECTION_WEIGHTS: Mapping[str, float] = {
     SECTION_ANCHORS: 0.25,
@@ -24,6 +25,9 @@ DEFAULT_SECTION_WEIGHTS: Mapping[str, float] = {
     SECTION_APPROVED_MEMORY: 0.15,
     SECTION_INFERRED_RELATED: 0.05,
 }
+
+DEPENDENCY_VERIFIED = "verified"
+DEPENDENCY_INFERRED = "inferred"
 
 EXCLUDED_STALE = "stale"
 EXCLUDED_REMOVED = "removed"
@@ -101,8 +105,38 @@ class ContextBundleTrace:
 
 
 @dataclass(frozen=True, slots=True)
+class ComponentDependency:
+    """Read-time cross-component edge group (ADR 0011 §11 / #676).
+
+    Args:
+        from_component_id (str): Subject-side component identifier.
+        to_component_id (str): Object-side component identifier.
+        from_name (str): Subject-side component name.
+        to_name (str): Object-side component name.
+        relationship_ids (tuple[str, ...]): Sorted cited relationship ids kept
+            for the bundle. At most the first eight ids are returned.
+        verification (str): ``verified`` or ``inferred``.
+        relationship_count (int): Total distinct relationship ids for this pair
+            before citation bounding. Equals ``len(relationship_ids)`` when
+            nothing was omitted.
+    """
+
+    from_component_id: str
+    to_component_id: str
+    from_name: str
+    to_name: str
+    relationship_ids: tuple[str, ...]
+    verification: str
+    relationship_count: int = 0
+
+
+@dataclass(frozen=True, slots=True)
 class ProjectContextBundle:
-    """Deterministic, project-scoped context bundle (#673 / #674 / #675)."""
+    """Deterministic, project-scoped context bundle (#673 / #674 / #675 / #676).
+
+    ``component_dependencies`` is a derived read of current cross-component
+    relationships. It is never persisted and does not claim complete coverage.
+    """
 
     project_id: str
     purpose: str
@@ -118,6 +152,7 @@ class ProjectContextBundle:
     )
     context_status: Mapping[str, ContextStatusEntry] = field(default_factory=dict)
     conflicts: tuple[Conflict, ...] = ()
+    component_dependencies: tuple[ComponentDependency, ...] = ()
 
 
 def item_identity_key(item: ContextBundleItem) -> tuple[object, ...]:

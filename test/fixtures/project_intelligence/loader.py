@@ -35,6 +35,9 @@ REQUIRED_PATHS: tuple[str, ...] = (
     "jira/PAY-123.json",
     "acme/proj-orders/orders/cancel.py",
     "acme/proj-orders/docs/orders.md",
+    "acme/proj-orders/api/openapi.yaml",
+    "acme/pay-web/CancelButton.tsx",
+    "gold/components.yaml",
 )
 
 GOLD_SCHEMA_FIELDS: frozenset[str] = frozenset(
