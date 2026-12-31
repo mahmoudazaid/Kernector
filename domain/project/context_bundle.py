@@ -113,8 +113,12 @@ class ComponentDependency:
         to_component_id (str): Object-side component identifier.
         from_name (str): Subject-side component name.
         to_name (str): Object-side component name.
-        relationship_ids (tuple[str, ...]): Sorted unique cited relationship ids.
+        relationship_ids (tuple[str, ...]): Sorted cited relationship ids kept
+            for the bundle. At most the first eight ids are returned.
         verification (str): ``verified`` or ``inferred``.
+        relationship_count (int): Total distinct relationship ids for this pair
+            before citation bounding. Equals ``len(relationship_ids)`` when
+            nothing was omitted.
     """
 
     from_component_id: str
@@ -123,6 +127,7 @@ class ComponentDependency:
     to_name: str
     relationship_ids: tuple[str, ...]
     verification: str
+    relationship_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)

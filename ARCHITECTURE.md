@@ -886,9 +886,9 @@ build it.
   `ApprovedMemoryPort`, optional `SyncStatusPort`, catalog/index/chunk reads,
   association resolve, and optional `ContextSelectionPolicyRegistry`.
   Component-dependency assembly also injects `list_project_relationships`,
-  `components_for_project`, and `component_ids_for`. Each distinct
-  `SourceReference` is resolved once per request for descriptor, associations,
-  live membership, and catalog currentness.
+  `components_for_project`, and `component_ids_for`. When scope resolvers are
+  wired, descriptors, catalog rows, project associations, and components are
+  loaded once per request and reused for every linked file.
 - **Sections.** `anchors`, `verified_related`, `inferred_related` (only when
   `include_inferred`), `retrieved_evidence`, `approved_memory`, `excluded`
   (counts by reason), `context_status`, `conflicts`, `component_dependencies`,
@@ -897,8 +897,9 @@ build it.
   source reference, revision and association. Approved memory is never filtered
   by context membership (ADR 0011 §10). The bundle never claims completeness.
   `component_dependencies` is a derived read of current cross-component
-  relationships (ADR 0011 §11). Each item cites relationship ids; budget cost
-  uses the first eight ids plus a total count. Purpose policy and request
+  relationships (ADR 0011 §11). Each item returns at most eight relationship
+  ids plus `relationship_count` for the full total; budget cost uses that
+  same bounded citation. Purpose policy and request
   `contexts[]` omit an edge when either endpoint has no allowed context
   (ADR 0011 §10.5). Both endpoints must be current and not `unsupported`.
   Request `excluded` counts stay limited to this request's evidence.

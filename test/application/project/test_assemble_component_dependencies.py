@@ -841,8 +841,10 @@ def test_grouping_keeps_direction_and_deduplicates_citations() -> None:
     ]
     assert forward
     assert forward[0].relationship_ids == ("rel_aaa_second", _REL_ID)
+    assert forward[0].relationship_count == 2
     assert backward
     assert backward[0].relationship_ids == ("rel_reverse_orders",)
+    assert backward[0].relationship_count == 1
     names = [
         (item.from_name, item.to_name, item.verification)
         for item in bundle.component_dependencies
@@ -892,6 +894,194 @@ def test_dependency_port_calls_follow_distinct_references_not_edges() -> None:
     assert baseline_assoc == extra_assoc
     assert baseline_components == extra_components == 1
     assert baseline_rels == extra_rels == 1
+
+
+class _RepoResolver:
+    """Map GitHub ``owner/repo:path`` catalog rows to repo scopes."""
+
+    @property
+    def scope_kinds(self) -> frozenset[str]:
+        return frozenset({"repo"})
+
+    @property
+    def component_forming_scope_kinds(self) -> frozenset[str]:
+        return frozenset({"repo"})
+
+    def scopes_for(self, document: CatalogDocument) -> tuple[SourceScope, ...]:
+        if document.connector_id is None:
+            return ()
+        repository, separator, path = document.reference.source_id.partition(":")
+        if not separator or not path:
+            return ()
+        return (
+            SourceScope(document.connector_id, "repo", repository),
+        )
+
+    def path_for(self, document: CatalogDocument) -> str | None:
+        _repository, separator, path = document.reference.source_id.partition(":")
+        if not separator or not path:
+            return None
+        return path
+
+
+def test_dependency_scan_batches_project_reads_when_resolvers_are_wired() -> None:
+    web_ts = SourceReference("acme/proj-web:lib/api/orders.ts", "github")
+    orders_spec = SourceReference("acme/proj-orders:api/openapi.yaml", "github")
+    extra_refs = tuple(
+        SourceReference(f"acme/proj-web:lib/extra_{index:03d}.ts", "github")
+        for index in range(40)
+    )
+    index = _Index()
+    catalog = InMemoryDocumentCatalog()
+    live_ids = _LiveIds(
+        ids={
+            web_ts: (_WEB_ID,),
+            orders_spec: (_ORDERS_ID,),
+            **{reference: (_WEB_ID,) for reference in extra_refs},
+        }
+    )
+    assoc_calls = {"count": 0}
+
+    def associations_for(
+        reference: SourceReference, project_id: str
+    ) -> tuple[SourceAssociation, ...]:
+        del reference, project_id
+        assoc_calls["count"] += 1
+        return ()
+
+    descriptors = (
+        _descriptor(
+            web_ts,
+            "lib/api/orders.ts",
+            kind=ArtifactKind.CODE_FILE,
+            component_ids=(_WEB_ID,),
+        ),
+        _descriptor(
+            orders_spec,
+            "openapi.yaml",
+            kind=ArtifactKind.API_SPEC,
+            component_ids=(_ORDERS_ID,),
+            parts=(
+                ArtifactPart(
+                    kind=ArtifactKind.API_OPERATION,
+                    part_key="cancelOrder",
+                    operation_id="cancelOrder",
+                ),
+            ),
+            contexts=("api_contract",),
+        ),
+        *(
+            _descriptor(
+                reference,
+                reference.source_id,
+                kind=ArtifactKind.CODE_FILE,
+                component_ids=(_WEB_ID,),
+            )
+            for reference in extra_refs
+        ),
+    )
+    for descriptor in descriptors:
+        index.upsert(descriptor)
+        catalog.upsert(
+            replace(_catalog_doc(descriptor.reference), connector_id="github-1")
+        )
+    project_rels = _ProjectRels(
+        rows=(
+            _relationship(
+                relationship_id=_REL_ID,
+                project_id=_PROJECT,
+                subject=ArtifactRef(web_ts),
+                obj=ArtifactRef(orders_spec, part_key="cancelOrder"),
+                evidence_source=web_ts,
+            ),
+        )
+    )
+    components = _Components(
+        by_project={
+            _PROJECT: (
+                _component(_WEB_ID, _PROJECT, "proj-web", "acme/proj-web"),
+                _component(
+                    _ORDERS_ID, _PROJECT, "proj-orders", "acme/proj-orders"
+                ),
+            )
+        }
+    )
+    project_assocs = (
+        SourceAssociation(
+            project_id=_PROJECT,
+            scope=SourceScope("github-1", "repo", "acme/proj-web"),
+            roles=("frontend",),
+            state=AssociationState.CONFIRMED,
+            evidence=(),
+            created_by="alice",
+            version=1,
+        ),
+        SourceAssociation(
+            project_id=_PROJECT,
+            scope=SourceScope("github-1", "repo", "acme/proj-orders"),
+            roles=("api_contract",),
+            state=AssociationState.CONFIRMED,
+            evidence=(),
+            created_by="alice",
+            version=1,
+        ),
+    )
+    assoc_project_calls = {"count": 0}
+
+    def associations_for_project(
+        project_id: str,
+    ) -> tuple[SourceAssociation, ...]:
+        del project_id
+        assoc_project_calls["count"] += 1
+        return project_assocs
+
+    lookup = LookupArtifacts(
+        index,
+        catalog,
+        project_ids_for=lambda _ref: (_PROJECT,),
+    )
+    use_case = AssembleProjectContext(
+        read_check=lambda *_: True,
+        lookup=lookup,
+        list_relationships=_RecordingRels(),  # type: ignore[arg-type]
+        retrieve=_RecordingRetrieve(),
+        token_counter=CharacterTokenCounter(),
+        index=index,
+        catalog=catalog,
+        chunk_reader=_ChunkReader(
+            texts={
+                web_ts: "cancelOrder",
+                orders_spec: "cancelOrder",
+            }
+        ),
+        associations_for=associations_for,
+        associations_for_project=associations_for_project,
+        scope_resolvers={"github": _RepoResolver()},
+        max_input_length=100,
+        list_project_relationships=project_rels,
+        components_for_project=components,
+        component_ids_for=live_ids,
+    )
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id=_PROJECT,
+            caller=_caller(),
+            anchors=(),
+            query="cancel order",
+            token_budget=10_000,
+        )
+    )
+    match = [
+        item
+        for item in bundle.component_dependencies
+        if item.from_name == "proj-web" and item.to_name == "proj-orders"
+    ]
+    assert match
+    assert _REL_ID in match[0].relationship_ids
+    assert live_ids.calls == 0
+    assert assoc_calls["count"] == 0
+    assert assoc_project_calls["count"] == 1
+    assert components.calls == 1
 
 
 def test_project_scan_does_not_inflate_request_excluded_counts() -> None:
@@ -1048,7 +1238,8 @@ def test_many_citations_still_return_dependency_under_default_budget() -> None:
         if item.from_name == "proj-web" and item.to_name == "proj-orders"
     ]
     assert match
-    assert len(match[0].relationship_ids) == 601
+    assert len(match[0].relationship_ids) == 8
+    assert match[0].relationship_count == 601
     assert bundle.trace.budget_used <= bundle.trace.budget_limit
 
 
