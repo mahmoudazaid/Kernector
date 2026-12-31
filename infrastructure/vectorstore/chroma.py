@@ -114,6 +114,9 @@ _KEY_EMBEDDING_PROFILE = "embedding_profile"
 _EXTRA_KEY_PREFIX = "x:"
 # Chroma `$in` lists are bounded by SQLite variable limits; keep batches modest.
 _FIND_EMBEDDINGS_BATCH_SIZE = 200
+# Stay well below SQLite's default variable limit (32766) even when Chroma
+# binds one parameter per returned id during collection.get().
+_LIST_EMBEDDED_PAGE_SIZE = 500
 
 
 class ChromaStoreError(VectorStoreError):
@@ -1493,44 +1496,75 @@ class ChromaVectorStore:
 
         Empty collections yield an empty sequence. Used by composition to
         rebuild a BM25 index on cold start when hybrid search is enabled.
+        Reads are paged so collections larger than SQLite's variable limit
+        still return every record.
+
+        Returns:
+            Sequence[EmbeddedChunk]: Every stored chunk and its embedding.
+
+        Raises:
+            ChromaStoreError: If the collection cannot be read, a page is
+                incomplete, a record id is duplicated, or the hydrated
+                count does not match ``count()``.
         """
-        try:
-            result = self._collection.get(
-                include=["metadatas", "documents", "embeddings"]
-            )
-        except (ChromaError, ValueError) as exc:
-            raise ChromaStoreError(
-                f"could not read collection {self._collection.name!r} for "
-                f"lexical hydrate: {exc}"
-            ) from exc
-        ids = result.get("ids") or []
-        if not ids:
+        expected = self.count()
+        if expected == 0:
             return ()
-        documents = result.get("documents") or []
-        metadatas = result.get("metadatas") or []
-        embeddings = result.get("embeddings")
-        if embeddings is None:
-            raise ChromaStoreError(
-                f"collection {self._collection.name!r}: lexical hydrate requires "
-                "stored embeddings, but none were returned"
-            )
-        if not (
-            len(documents) == len(ids)
-            and len(metadatas) == len(ids)
-            and len(embeddings) == len(ids)
-        ):
-            raise ChromaStoreError(
-                f"collection {self._collection.name!r}: hydrate get() returned "
-                f"mismatched lengths ids={len(ids)} documents={len(documents)} "
-                f"metadatas={len(metadatas)} embeddings={len(embeddings)}"
-            )
         embedded: list[EmbeddedChunk] = []
-        for record_id, document, metadata, embedding in zip(
-            ids, documents, metadatas, embeddings, strict=True
-        ):
-            chunk = _decode_chunk(record_id, document, metadata)
-            vector = _validate_vector(list(embedding), f"record {record_id}")
-            embedded.append(EmbeddedChunk(chunk=chunk, vector=vector))
+        seen: set[str] = set()
+        offset = 0
+        while offset < expected:
+            try:
+                result = self._collection.get(
+                    include=["metadatas", "documents", "embeddings"],
+                    limit=_LIST_EMBEDDED_PAGE_SIZE,
+                    offset=offset,
+                )
+            except (ChromaError, ValueError) as exc:
+                raise ChromaStoreError(
+                    f"could not read collection {self._collection.name!r} for "
+                    f"lexical hydrate: {exc}"
+                ) from exc
+            ids = result.get("ids") or []
+            if not ids:
+                break
+            documents = result.get("documents") or []
+            metadatas = result.get("metadatas") or []
+            embeddings = result.get("embeddings")
+            if embeddings is None:
+                raise ChromaStoreError(
+                    f"collection {self._collection.name!r}: lexical hydrate "
+                    "requires stored embeddings, but none were returned"
+                )
+            if not (
+                len(documents) == len(ids)
+                and len(metadatas) == len(ids)
+                and len(embeddings) == len(ids)
+            ):
+                raise ChromaStoreError(
+                    f"collection {self._collection.name!r}: hydrate get() returned "
+                    f"mismatched lengths ids={len(ids)} documents={len(documents)} "
+                    f"metadatas={len(metadatas)} embeddings={len(embeddings)}"
+                )
+            for record_id, document, metadata, embedding in zip(
+                ids, documents, metadatas, embeddings, strict=True
+            ):
+                record_key = str(record_id)
+                if record_key in seen:
+                    raise ChromaStoreError(
+                        f"collection {self._collection.name!r}: lexical hydrate "
+                        f"returned duplicate record id {record_key!r}"
+                    )
+                seen.add(record_key)
+                chunk = _decode_chunk(record_id, document, metadata)
+                vector = _validate_vector(list(embedding), f"record {record_id}")
+                embedded.append(EmbeddedChunk(chunk=chunk, vector=vector))
+            offset += len(ids)
+        if len(embedded) != expected:
+            raise ChromaStoreError(
+                f"collection {self._collection.name!r}: lexical hydrate returned "
+                f"{len(embedded)} record(s), expected {expected}"
+            )
         return tuple(embedded)
 
     def search(
