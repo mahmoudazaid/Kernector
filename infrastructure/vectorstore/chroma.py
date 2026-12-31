@@ -5,7 +5,7 @@ import json
 import logging
 import re
 from collections import OrderedDict
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
 from math import isfinite
@@ -117,6 +117,9 @@ _FIND_EMBEDDINGS_BATCH_SIZE = 200
 # Stay well below SQLite's default variable limit (32766) even when Chroma
 # binds one parameter per returned id during collection.get().
 _LIST_EMBEDDED_PAGE_SIZE = 500
+# BM25 search uses text, metadata, and identity. Hydrate therefore omits
+# stored embeddings and attaches this non-empty placeholder instead.
+_LEXICAL_PLACEHOLDER_VECTOR: Vector = (0.0,)
 # Ingest replaces a document with delete-then-upsert under the same ids. A
 # hydrate batch that lands in that window can miss the ids even though they
 # are present again by the existence check. Retry a small fixed number of
@@ -1499,11 +1502,12 @@ class ChromaVectorStore:
     def list_embedded_chunks(self) -> Sequence[EmbeddedChunk]:
         """Return every stored chunk with its embedding for lexical hydrate.
 
-        Empty collections yield an empty sequence. Used by composition to
-        rebuild a BM25 index on cold start when hybrid search is enabled.
+        Empty collections yield an empty sequence. Composition rebuilds BM25
+        from ``iter_lexical_chunk_pages`` instead, which omits embeddings.
         Record ids are snapshotted first, then embeddings are read in id
         batches so collections larger than SQLite's variable limit still
-        return every live snapshot record. Chunks added after the snapshot
+        return every live snapshot record. The returned sequence still holds
+        every hydrated chunk in memory. Chunks added after the snapshot
         are omitted. Snapshot ids deleted before their batch read are omitted
         after a confirming ids-only read. A still-present id missing from its
         batch is retried, covering a delete-then-upsert replacement that
@@ -1519,6 +1523,59 @@ class ChromaVectorStore:
                 returns an unrequested id, or a snapshot id is still present
                 after a bounded retry but was never returned.
         """
+        return tuple(
+            item
+            for page in self._iter_hydrate_pages(include_embeddings=True)
+            for item in page
+        )
+
+    def list_lexical_chunks(self) -> Sequence[EmbeddedChunk]:
+        """Return every stored chunk for lexical indexing, without embeddings.
+
+        Empty collections yield an empty sequence. Record ids are snapshotted
+        first, then documents and metadata are read in id batches. Embeddings
+        are omitted; each returned chunk carries a placeholder vector so
+        ``EmbeddedChunk`` stays valid. The returned sequence still holds
+        every hydrated chunk in memory. Prefer ``iter_lexical_chunk_pages``
+        for BM25 cold-start hydrate.
+
+        Returns:
+            Sequence[EmbeddedChunk]: Snapshot chunks that are still stored,
+            each with a placeholder vector, in snapshot order.
+
+        Raises:
+            ChromaStoreError: If the collection cannot be read, a hydrate
+                page is incomplete, a record id is duplicated, a batch
+                returns an unrequested id, or a snapshot id is still present
+                after a bounded retry but was never returned.
+        """
+        return tuple(
+            item
+            for page in self.iter_lexical_chunk_pages()
+            for item in page
+        )
+
+    def iter_lexical_chunk_pages(self) -> Iterator[tuple[EmbeddedChunk, ...]]:
+        """Yield stored chunks for lexical indexing in bounded pages.
+
+        Each page holds at most ``_LIST_EMBEDDED_PAGE_SIZE`` chunks. Pages
+        contain documents and metadata only. Embeddings are not requested
+        from Chroma, so hydrate peak memory stays proportional to one page
+        plus the caller-retained corpus.
+
+        Yields:
+            tuple[EmbeddedChunk, ...]: One hydrate page in snapshot order.
+
+        Raises:
+            ChromaStoreError: If the collection cannot be read, a hydrate
+                page is incomplete, a record id is duplicated, a batch
+                returns an unrequested id, or a snapshot id is still present
+                after a bounded retry but was never returned.
+        """
+        yield from self._iter_hydrate_pages(include_embeddings=False)
+
+    def _snapshot_hydrate_ids(self) -> list[str]:
+        """Return unique snapshot record ids for a lexical hydrate read."""
         try:
             snapshot = self._collection.get(include=[])
         except (ChromaError, ValueError) as exc:
@@ -1527,8 +1584,6 @@ class ChromaVectorStore:
                 f"lexical hydrate: {exc}"
             ) from exc
         raw_ids = snapshot.get("ids") or []
-        if not raw_ids:
-            return ()
         snapshot_ids: list[str] = []
         seen_snapshot: set[str] = set()
         for record_id in raw_ids:
@@ -1540,12 +1595,24 @@ class ChromaVectorStore:
                 )
             seen_snapshot.add(record_key)
             snapshot_ids.append(record_key)
+        return snapshot_ids
 
-        embedded: list[EmbeddedChunk] = []
+    def _iter_hydrate_pages(
+        self, *, include_embeddings: bool
+    ) -> Iterator[tuple[EmbeddedChunk, ...]]:
+        """Yield hydrate pages, optionally including stored embeddings."""
+        snapshot_ids = self._snapshot_hydrate_ids()
+        if not snapshot_ids:
+            return
         seen: set[str] = set()
+        hydrate = (
+            self._hydrate_embedded_records
+            if include_embeddings
+            else self._hydrate_lexical_records
+        )
         for start in range(0, len(snapshot_ids), _LIST_EMBEDDED_PAGE_SIZE):
             batch = snapshot_ids[start : start + _LIST_EMBEDDED_PAGE_SIZE]
-            by_id = self._hydrate_embedded_records(batch, seen=seen)
+            by_id = hydrate(batch, seen=seen)
             missing = [record_id for record_id in batch if record_id not in by_id]
             retries = 0
             while missing:
@@ -1558,21 +1625,21 @@ class ChromaVectorStore:
                         f"omitted still-present record id(s) {still_present!r}"
                     )
                 retries += 1
-                by_id.update(
-                    self._hydrate_embedded_records(still_present, seen=seen)
-                )
+                by_id.update(hydrate(still_present, seen=seen))
                 missing = [
                     record_id
                     for record_id in still_present
                     if record_id not in by_id
                 ]
+            page: list[EmbeddedChunk] = []
             for record_id in batch:
                 item = by_id.get(record_id)
                 if item is None:
                     continue
                 seen.add(record_id)
-                embedded.append(item)
-        return tuple(embedded)
+                page.append(item)
+            if page:
+                yield tuple(page)
 
     def _hydrate_embedded_records(
         self,
@@ -1646,6 +1713,69 @@ class ChromaVectorStore:
             chunk = _decode_chunk(record_id, document, metadata)
             vector = _validate_vector(list(embedding), f"record {record_id}")
             by_id[record_key] = EmbeddedChunk(chunk=chunk, vector=vector)
+        return by_id
+
+    def _hydrate_lexical_records(
+        self,
+        record_ids: Sequence[str],
+        *,
+        seen: set[str],
+    ) -> dict[str, EmbeddedChunk]:
+        """Read one hydrate batch of documents and metadata without embeddings.
+
+        Args:
+            record_ids (Sequence[str]): Snapshot ids requested in this read.
+            seen (set[str]): Record ids already accepted from earlier batches.
+
+        Returns:
+            dict[str, EmbeddedChunk]: Hydrated chunks keyed by record id.
+            Missing requested ids are omitted so the caller can retry or skip
+            them.
+
+        Raises:
+            ChromaStoreError: If the collection cannot be read, lengths
+                disagree, a record id is duplicated, or the read returns an
+                unrequested id.
+        """
+        requested = set(record_ids)
+        try:
+            result = self._collection.get(
+                ids=list(record_ids),
+                include=["metadatas", "documents"],
+            )
+        except (ChromaError, ValueError) as exc:
+            raise ChromaStoreError(
+                f"could not read collection {self._collection.name!r} for "
+                f"lexical hydrate: {exc}"
+            ) from exc
+        ids = result.get("ids") or []
+        documents = result.get("documents") or []
+        metadatas = result.get("metadatas") or []
+        if not (len(documents) == len(ids) and len(metadatas) == len(ids)):
+            raise ChromaStoreError(
+                f"collection {self._collection.name!r}: hydrate get() returned "
+                f"mismatched lengths ids={len(ids)} documents={len(documents)} "
+                f"metadatas={len(metadatas)}"
+            )
+        by_id: dict[str, EmbeddedChunk] = {}
+        for record_id, document, metadata in zip(
+            ids, documents, metadatas, strict=True
+        ):
+            record_key = str(record_id)
+            if record_key in seen or record_key in by_id:
+                raise ChromaStoreError(
+                    f"collection {self._collection.name!r}: lexical hydrate "
+                    f"returned duplicate record id {record_key!r}"
+                )
+            if record_key not in requested:
+                raise ChromaStoreError(
+                    f"collection {self._collection.name!r}: lexical hydrate "
+                    f"returned unrequested record id {record_key!r}"
+                )
+            chunk = _decode_chunk(record_id, document, metadata)
+            by_id[record_key] = EmbeddedChunk(
+                chunk=chunk, vector=_LEXICAL_PLACEHOLDER_VECTOR
+            )
         return by_id
 
     def _snapshot_ids_still_present(self, record_ids: Sequence[str]) -> list[str]:

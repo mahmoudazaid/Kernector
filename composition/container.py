@@ -448,7 +448,9 @@ def build_vector_store(
         # Vector-only hybrid endpoint: no BM25 hydrate.
         return chroma
     lexical = Bm25LexicalIndex()
-    lexical.upsert(chroma.list_embedded_chunks())
+    for page in chroma.iter_lexical_chunk_pages():
+        lexical.ingest(page)
+    lexical.rebuild()
     return DualWriteVectorStore(chroma, lexical)
 
 
