@@ -35,6 +35,8 @@ const EDITION_LABEL: Record<JiraOAuthAppEdition, string> = {
   data_center: "Jira Data Center",
 };
 
+const EDITIONS = ["cloud", "data_center"] as const;
+
 type Draft = {
   client_id: string;
   redirect_uri: string;
@@ -49,6 +51,29 @@ function draftFromCard(card: JiraOAuthAppCard | undefined): Draft {
     frontend_redirect: card?.frontend_redirect ?? "",
     client_secret: "",
   };
+}
+
+function oauthStatus(card: JiraOAuthAppCard | undefined): {
+  label: string;
+  className: string;
+} {
+  if (card?.complete) {
+    return { label: "Complete", className: "kern-source-status" };
+  }
+  if (card?.credential_status === "active") {
+    return {
+      label: "Incomplete",
+      className: "kern-source-status is-setup",
+    };
+  }
+  return {
+    label: "Not configured",
+    className: "kern-source-status is-muted",
+  };
+}
+
+function fieldId(edition: JiraOAuthAppEdition, field: string): string {
+  return `jira-oauth-${edition}-${field}`;
 }
 
 export function JiraOAuthAppsPanel({
@@ -107,9 +132,12 @@ export function JiraOAuthAppsPanel({
 
   if (!allowed) {
     return (
-      <p className="kern-muted" role="status">
-        System Admin permission is required to manage Jira OAuth applications.
-      </p>
+      <div className="kern-settings">
+        <h1>Jira OAuth applications</h1>
+        <p className="kern-settings-lead" role="status">
+          System Admin permission is required to manage Jira OAuth applications.
+        </p>
+      </div>
     );
   }
 
@@ -121,6 +149,17 @@ export function JiraOAuthAppsPanel({
         </div>
       </div>
     );
+  }
+
+  function updateDraft(
+    edition: JiraOAuthAppEdition,
+    field: keyof Draft,
+    value: string,
+  ) {
+    setDrafts((prev) => ({
+      ...prev,
+      [edition]: { ...prev[edition], [field]: value },
+    }));
   }
 
   async function onSave(
@@ -170,128 +209,109 @@ export function JiraOAuthAppsPanel({
   }
 
   return (
-    <div className="kern-stack">
-      <header className="kern-stack kern-stack--tight">
-        <h1 className="kern-page-title">Jira OAuth applications</h1>
-        <p className="kern-muted">
-          Deployment-scoped Atlassian app credentials for Cloud and Data Center.
-          Secrets are write-only; existing secrets are kept when the secret field
-          is left blank.
-        </p>
-      </header>
+    <div className="kern-settings">
+      <h1>Jira OAuth applications</h1>
+      <p className="kern-settings-lead">
+        Deployment-scoped Atlassian app credentials for Cloud and Data Center.
+        Secrets are write-only; existing secrets are kept when the secret field
+        is left blank.
+      </p>
       {error ? (
-        <p className="kern-form-error" role="alert">
-          {error}
-        </p>
+        <div className="kern-settings-callout kern-settings-callout--error">
+          <div role="alert">{error}</div>
+        </div>
       ) : null}
-      {(["cloud", "data_center"] as const).map((edition) => {
+      {EDITIONS.map((edition) => {
         const card = cards?.find((c) => c.edition === edition);
         const draft = drafts[edition];
+        const status = oauthStatus(card);
+        const clientId = fieldId(edition, "client-id");
+        const redirectUri = fieldId(edition, "redirect-uri");
+        const frontendRedirect = fieldId(edition, "frontend-redirect");
+        const clientSecret = fieldId(edition, "client-secret");
         return (
-          <section
+          <fieldset
             key={edition}
-            className="kern-stack kern-stack--tight"
-            aria-labelledby={`jira-oauth-${edition}-heading`}
+            className="kern-settings-fieldset"
           >
-            <h2 id={`jira-oauth-${edition}-heading`}>
-              {EDITION_LABEL[edition]}
-            </h2>
-            <p className="kern-muted">
-              Status:{" "}
-              {card?.complete
-                ? "Complete"
-                : card?.credential_status === "active"
-                  ? "Incomplete"
-                  : "Not configured"}
-              {card?.credential_key_hint
-                ? ` · secret hint …${card.credential_key_hint}`
-                : ""}
+            <legend>{EDITION_LABEL[edition]}</legend>
+            <p>
+              <span className={status.className}>{status.label}</span>
             </p>
+            {card?.credential_key_hint ? (
+              <p className="kern-settings-hint">
+                Secret hint …{card.credential_key_hint}
+              </p>
+            ) : null}
             <form
-              className="kern-stack"
+              className="kern-settings-stack"
               onSubmit={(event) => void onSave(event, edition)}
             >
-              <label className="kern-field">
-                <span>Client ID</span>
+              <div className="kern-settings-field">
+                <label htmlFor={clientId}>Client ID</label>
                 <input
-                  className="kern-input"
+                  id={clientId}
+                  className="kern-settings-input"
                   value={draft.client_id}
                   onChange={(event) =>
-                    setDrafts((prev) => ({
-                      ...prev,
-                      [edition]: {
-                        ...prev[edition],
-                        client_id: event.target.value,
-                      },
-                    }))
+                    updateDraft(edition, "client_id", event.target.value)
                   }
                   required
                   autoComplete="off"
                 />
-              </label>
-              <label className="kern-field">
-                <span>Redirect URI</span>
+              </div>
+              <div className="kern-settings-field">
+                <label htmlFor={redirectUri}>Redirect URI</label>
                 <input
-                  className="kern-input"
+                  id={redirectUri}
+                  className="kern-settings-input"
                   value={draft.redirect_uri}
                   onChange={(event) =>
-                    setDrafts((prev) => ({
-                      ...prev,
-                      [edition]: {
-                        ...prev[edition],
-                        redirect_uri: event.target.value,
-                      },
-                    }))
+                    updateDraft(edition, "redirect_uri", event.target.value)
                   }
                   required
                   autoComplete="off"
                 />
-              </label>
-              <label className="kern-field">
-                <span>Frontend redirect</span>
+              </div>
+              <div className="kern-settings-field">
+                <label htmlFor={frontendRedirect}>Frontend redirect</label>
                 <input
-                  className="kern-input"
+                  id={frontendRedirect}
+                  className="kern-settings-input"
                   value={draft.frontend_redirect}
                   onChange={(event) =>
-                    setDrafts((prev) => ({
-                      ...prev,
-                      [edition]: {
-                        ...prev[edition],
-                        frontend_redirect: event.target.value,
-                      },
-                    }))
+                    updateDraft(
+                      edition,
+                      "frontend_redirect",
+                      event.target.value,
+                    )
                   }
                   required
                   autoComplete="off"
                 />
-              </label>
-              <label className="kern-field">
-                <span>
+              </div>
+              <div className="kern-settings-field">
+                <label htmlFor={clientSecret}>
                   Client secret
                   {card?.complete ? " (leave blank to keep)" : ""}
-                </span>
+                </label>
                 <input
-                  className="kern-input"
+                  id={clientSecret}
+                  className="kern-settings-input"
                   type="password"
                   value={draft.client_secret}
                   onChange={(event) =>
-                    setDrafts((prev) => ({
-                      ...prev,
-                      [edition]: {
-                        ...prev[edition],
-                        client_secret: event.target.value,
-                      },
-                    }))
+                    updateDraft(edition, "client_secret", event.target.value)
                   }
                   autoComplete="new-password"
                   required={!card?.complete}
                 />
-              </label>
+              </div>
               <Button type="submit" disabled={saving === edition}>
                 {saving === edition ? "Saving…" : "Save"}
               </Button>
             </form>
-          </section>
+          </fieldset>
         );
       })}
     </div>
