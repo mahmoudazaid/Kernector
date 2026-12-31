@@ -83,6 +83,29 @@ def test_selection_policy_module_has_no_team_role_names() -> None:
     assert not (literals & TEAM_ROLE_TOKENS)
 
 
+_FORBIDDEN_CORE_LITERALS = (
+    "technology_profile",
+    "architecture_profile",
+    "derivedsection",
+    "component_type",
+)
+
+
+def test_project_core_has_no_component_type_or_derived_section_literals() -> None:
+    roots = (
+        REPO_ROOT / "domain" / "project",
+        REPO_ROOT / "application" / "project",
+    )
+    offenders: list[str] = []
+    for root in roots:
+        for path in sorted(root.rglob("*.py")):
+            haystack = path.read_text(encoding="utf-8").casefold()
+            for token in _FORBIDDEN_CORE_LITERALS:
+                if token in haystack:
+                    offenders.append(f"{path.relative_to(REPO_ROOT)}:{token}")
+    assert offenders == []
+
+
 def test_pack_selection_policies_have_no_team_role_names() -> None:
     pack_policies = (
         REPO_ROOT

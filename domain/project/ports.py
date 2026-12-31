@@ -143,7 +143,8 @@ class SourceScopeResolver(Protocol):
 
     Optional capability: ``scan_identity_cache()`` may return a context manager
     that scopes expensive identity-store reads to one assemble scan. Callers
-    such as ``collect_project_descriptor_signals`` discover it via ``getattr``;
+    such as ``collect_project_descriptor_signals`` and the dependency scan
+    discover it via ``getattr``;
     resolvers that omit it stay store-fresh on every ``scopes_for`` call.
     """
 
