@@ -32,7 +32,7 @@ from application.relationship.list import (
 )
 from domain.artifact.models import ArtifactDescriptor, ArtifactRef
 from domain.artifact.ports import ArtifactIndex
-from domain.knowledge import CatalogStatus, ChunkPage, SourceReference
+from domain.knowledge import CatalogDocument, CatalogStatus, ChunkPage, SourceReference
 from domain.ports import DocumentCatalog
 from domain.project.access import ProjectAccessCaller
 from domain.project.context_bundle import (
@@ -90,6 +90,8 @@ from domain.relationship.models import (
 
 _KNOWN_SECTION_WEIGHTS = frozenset(DEFAULT_SECTION_WEIGHTS)
 _DEFAULT_RETRIEVAL_LIMIT = 8
+# Bound dependency budget citations so one well-supported pair stays cheap.
+_DEPENDENCY_CITATION_ID_LIMIT = 8
 # Core-owned assertion labels only (ADR 0011 §3: pack labels stay opaque).
 _CORE_ASSERTION_RANK: Mapping[str, int] = {
     "related": 0,
@@ -123,6 +125,70 @@ class SourceChunkReader(Protocol):
         limit: int | None = None,
         offset: int = 0,
     ) -> ChunkPage: ...
+
+
+@dataclass
+class _DependencyLookupCache:
+    """Per-request memo of dependency port reads.
+
+    Args:
+        assembler (AssembleProjectContext): Use case that owns the ports.
+    """
+
+    assembler: AssembleProjectContext
+    descriptors: dict[SourceReference, ArtifactDescriptor | None] = field(
+        default_factory=dict
+    )
+    associations: dict[
+        tuple[SourceReference, str], tuple[SourceAssociation, ...]
+    ] = field(default_factory=dict)
+    live_ids: dict[SourceReference, tuple[str, ...]] = field(
+        default_factory=dict
+    )
+    catalog_documents: dict[SourceReference, CatalogDocument | None] = field(
+        default_factory=dict
+    )
+
+    def descriptor(
+        self, reference: SourceReference
+    ) -> ArtifactDescriptor | None:
+        """Return the indexed descriptor for *reference*, once per request."""
+        if reference not in self.descriptors:
+            self.descriptors[reference] = self.assembler._index.get(reference)
+        return self.descriptors[reference]
+
+    def associations_for(
+        self, reference: SourceReference, project_id: str
+    ) -> tuple[SourceAssociation, ...]:
+        """Return project associations for *reference*, once per request."""
+        key = (reference, project_id)
+        if key not in self.associations:
+            self.associations[key] = self.assembler._associations_for(
+                reference, project_id
+            )
+        return self.associations[key]
+
+    def component_ids(
+        self, reference: SourceReference
+    ) -> tuple[str, ...]:
+        """Return live component ids for *reference*, once per request."""
+        if self.assembler._component_ids_for is None:
+            return ()
+        if reference not in self.live_ids:
+            self.live_ids[reference] = self.assembler._component_ids_for(
+                reference
+            )
+        return self.live_ids[reference]
+
+    def catalog_document(
+        self, reference: SourceReference
+    ) -> CatalogDocument | None:
+        """Return the catalog document for *reference*, once per request."""
+        if reference not in self.catalog_documents:
+            self.catalog_documents[reference] = self.assembler._catalog.get(
+                reference
+            )
+        return self.catalog_documents[reference]
 
 
 @dataclass(frozen=True, slots=True)
@@ -416,7 +482,7 @@ class AssembleProjectContext:
 
         component_dependencies, used, truncated = self._apply_component_dependencies(
             request,
-            excluded=excluded,
+            policy=policy,
             used=used,
             truncated=truncated,
         )
@@ -1659,23 +1725,28 @@ class AssembleProjectContext:
         self,
         request: AssembleProjectContextRequest,
         *,
-        excluded: _ExclusionTally,
+        policy: ContextSelectionPolicy | None,
         used: int,
         truncated: list[str],
     ) -> tuple[tuple[ComponentDependency, ...], int, list[str]]:
-        candidates = self._collect_component_dependencies(request, excluded)
+        candidates = self._collect_component_dependencies(
+            request, policy=policy
+        )
         if not candidates:
             return (), used, truncated
         remaining = request.token_budget - used
         kept: list[ComponentDependency] = []
         section_used = 0
+        skipped = False
         for item in candidates:
             cost = self._token_counter.count(self._dependency_citation(item))
             if section_used + cost > remaining:
-                truncated = [*truncated, SECTION_COMPONENT_DEPENDENCIES]
-                break
+                skipped = True
+                continue
             kept.append(item)
             section_used += cost
+        if skipped:
+            truncated = [*truncated, SECTION_COMPONENT_DEPENDENCIES]
         used += section_used
         truncated = list(dict.fromkeys(truncated))
         return tuple(kept), used, truncated
@@ -1683,7 +1754,8 @@ class AssembleProjectContext:
     def _collect_component_dependencies(
         self,
         request: AssembleProjectContextRequest,
-        excluded: _ExclusionTally,
+        *,
+        policy: ContextSelectionPolicy | None,
     ) -> tuple[ComponentDependency, ...]:
         if (
             self._list_project_relationships is None
@@ -1692,26 +1764,39 @@ class AssembleProjectContext:
         ):
             return ()
         project_id = request.project_id
+        if self._associations_for_project is not None:
+            self._associations_for_project(project_id)
         components = {
             component.component_id: component
             for component in self._components_for_project(project_id)
         }
+        cache = _DependencyLookupCache(self)
+        narrow = frozenset(request.contexts)
         grouped: dict[tuple[str, str, str], set[str]] = {}
         for edge in self._list_project_relationships(project_id):
             if edge.project_id != project_id:
                 continue
             classified = self._dependency_class(edge, request.include_inferred)
             if classified is None:
-                self._count_ineligible_dependency(edge, excluded)
                 continue
             if edge.needs_reconfirmation:
                 continue
-            if not self._dependency_endpoints_visible(edge, project_id, excluded):
+            if not self._dependency_endpoints_visible(
+                edge,
+                project_id,
+                cache,
+                policy=policy,
+                narrow=narrow,
+            ):
                 continue
-            if not self._dependency_evidence_visible(edge, project_id):
+            if not self._dependency_evidence_visible(edge, project_id, cache):
                 continue
-            from_ids = self._effective_component_ids(edge.subject, components)
-            to_ids = self._effective_component_ids(edge.object, components)
+            from_ids = self._effective_component_ids(
+                edge.subject, components, cache
+            )
+            to_ids = self._effective_component_ids(
+                edge.object, components, cache
+            )
             if not from_ids or not to_ids:
                 continue
             for from_id in from_ids:
@@ -1758,57 +1843,85 @@ class AssembleProjectContext:
             return DEPENDENCY_INFERRED
         return None
 
-    def _count_ineligible_dependency(
-        self, edge: Relationship, excluded: _ExclusionTally
-    ) -> None:
-        if edge.verification == VERIFICATION_REJECTED:
-            return
-        if edge.freshness == FRESHNESS_STALE:
-            excluded.add_for_relationship(edge.relationship_id, EXCLUDED_STALE)
-            return
-        if edge.freshness == FRESHNESS_REMOVED:
-            excluded.add_for_relationship(edge.relationship_id, EXCLUDED_REMOVED)
-            return
-        if edge.freshness != FRESHNESS_CURRENT:
-            excluded.add_for_relationship(
-                edge.relationship_id, EXCLUDED_NON_CURRENT
-            )
-
     def _dependency_endpoints_visible(
         self,
         edge: Relationship,
         project_id: str,
-        excluded: _ExclusionTally,
+        cache: _DependencyLookupCache,
+        *,
+        policy: ContextSelectionPolicy | None,
+        narrow: frozenset[str],
     ) -> bool:
         for endpoint in (edge.subject, edge.object):
-            if isinstance(endpoint, UnresolvedKey):
-                excluded.add_for_relationship(
-                    edge.relationship_id, EXCLUDED_UNRESOLVED
-                )
-                return False
             if not isinstance(endpoint, ArtifactRef):
-                excluded.add_for_relationship(
-                    edge.relationship_id, EXCLUDED_UNRESOLVED
-                )
                 return False
-            descriptor = self._index.get(endpoint.reference)
+            descriptor = cache.descriptor(endpoint.reference)
             if descriptor is None:
-                excluded.add_for_relationship(
-                    edge.relationship_id, EXCLUDED_UNRESOLVED
-                )
                 return False
-            if not self._associations_for(endpoint.reference, project_id):
-                excluded.add_for_relationship(
-                    edge.relationship_id, EXCLUDED_CROSS_PROJECT
-                )
+            if descriptor.diagnostic == "unsupported":
+                return False
+            if not cache.associations_for(endpoint.reference, project_id):
+                return False
+            if not self._dependency_is_current(
+                cache, endpoint.reference, descriptor.revision
+            ):
+                return False
+            if not self._dependency_endpoint_allowed(
+                descriptor, policy=policy, narrow=narrow
+            ):
                 return False
         return True
 
+    def _dependency_is_current(
+        self,
+        cache: _DependencyLookupCache,
+        reference: SourceReference,
+        revision: str,
+    ) -> bool:
+        document = cache.catalog_document(reference)
+        if document is None:
+            return True
+        if document.status is not CatalogStatus.READY:
+            return False
+        if revision and document.revision and revision != document.revision:
+            return False
+        descriptor = cache.descriptor(reference)
+        if (
+            descriptor is not None
+            and document.revision
+            and descriptor.revision != document.revision
+        ):
+            return False
+        return True
+
+    def _dependency_endpoint_allowed(
+        self,
+        descriptor: ArtifactDescriptor,
+        *,
+        policy: ContextSelectionPolicy | None,
+        narrow: frozenset[str],
+    ) -> bool:
+        if policy is None and not narrow:
+            return True
+        for assignment in descriptor.contexts:
+            context = assignment.context
+            if narrow and context not in narrow:
+                continue
+            if policy is None:
+                return True
+            roles = policy.roles_for(context)
+            if roles:
+                return True
+        return False
+
     def _dependency_evidence_visible(
-        self, edge: Relationship, project_id: str
+        self,
+        edge: Relationship,
+        project_id: str,
+        cache: _DependencyLookupCache,
     ) -> bool:
         if not any(
-            self._associations_for(item.source, project_id)
+            cache.associations_for(item.source, project_id)
             for item in edge.evidence
         ):
             return False
@@ -1816,7 +1929,7 @@ class AssembleProjectContext:
             item
             for item in edge.evidence
             if not _is_invalidated_revision(item.revision)
-            and self._associations_for(item.source, project_id)
+            and cache.associations_for(item.source, project_id)
         )
         if (
             not live
@@ -1830,13 +1943,14 @@ class AssembleProjectContext:
         self,
         endpoint: ArtifactRef | UnresolvedKey,
         components: Mapping[str, ProjectComponent],
+        cache: _DependencyLookupCache,
     ) -> tuple[str, ...]:
         if not isinstance(endpoint, ArtifactRef):
             return ()
-        descriptor = self._index.get(endpoint.reference)
+        descriptor = cache.descriptor(endpoint.reference)
         if descriptor is None or self._component_ids_for is None:
             return ()
-        live = set(self._component_ids_for(endpoint.reference))
+        live = set(cache.component_ids(endpoint.reference))
         return tuple(
             component_id
             for component_id in descriptor.component_ids
@@ -1845,11 +1959,18 @@ class AssembleProjectContext:
 
     def _dependency_citation(self, item: ComponentDependency) -> str:
         cited = ""
+        shown = 0
         for relationship_id in item.relationship_ids:
+            if shown >= _DEPENDENCY_CITATION_ID_LIMIT:
+                break
             if cited:
                 cited = f"{cited},{relationship_id}"
             else:
                 cited = relationship_id
-        return (
+            shown += 1
+        citation = (
             f"{item.from_name}->{item.to_name} {item.verification} {cited}"
         )
+        if len(item.relationship_ids) > _DEPENDENCY_CITATION_ID_LIMIT:
+            citation = f"{citation} +{len(item.relationship_ids)}"
+        return citation

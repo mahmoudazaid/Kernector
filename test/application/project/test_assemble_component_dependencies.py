@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 
 import yaml
@@ -31,7 +31,13 @@ from domain.knowledge import (
     SourceReference,
 )
 from domain.project.access import ProjectAccessCaller
+from domain.project.context_outcomes import ContextOutcome
 from domain.project.errors import ProjectAccessDeniedError
+from domain.project.selection_policy import (
+    ContextRoleBudget,
+    ContextSelectionPolicy,
+    ContextSelectionPolicyRegistry,
+)
 from domain.project.models import (
     AssociationState,
     COMPONENT_REASON_ASSOCIATION_DEFAULT,
@@ -95,18 +101,23 @@ def _component_id_for_label(label: str) -> str:
     }[label]
 
 
-def _catalog_doc(reference: SourceReference) -> CatalogDocument:
+def _catalog_doc(
+    reference: SourceReference,
+    *,
+    revision: str = "r1",
+    status: CatalogStatus = CatalogStatus.READY,
+) -> CatalogDocument:
     return CatalogDocument(
         reference=reference,
         file_name=reference.source_id,
         title=reference.source_id,
         content_format="text",
-        status=CatalogStatus.READY,
+        status=status,
         created_at=_NOW,
         updated_at=_NOW,
         chunk_count=1,
         error=None,
-        revision="r1",
+        revision=revision,
     )
 
 
@@ -320,7 +331,11 @@ class _LiveIds:
         return self.ids.get(reference, ())
 
 
-def _ac14_world(*, read_ok: bool = True) -> tuple[
+def _ac14_world(
+    *,
+    read_ok: bool = True,
+    policies: ContextSelectionPolicyRegistry | None = None,
+) -> tuple[
     AssembleProjectContext,
     _ProjectRels,
     _Components,
@@ -444,6 +459,7 @@ def _ac14_world(*, read_ok: bool = True) -> tuple[
             else ()
         ),
         max_input_length=100,
+        policies=policies,
         list_project_relationships=project_rels,
         components_for_project=components,
         component_ids_for=live_ids,
@@ -832,3 +848,290 @@ def test_grouping_keeps_direction_and_deduplicates_citations() -> None:
         for item in bundle.component_dependencies
     ]
     assert names == sorted(names)
+
+
+def _wrap_associations(use_case: AssembleProjectContext) -> dict[str, int]:
+    inner = use_case._associations_for
+    counts = {"calls": 0}
+
+    def wrapped(reference: SourceReference, project_id: str):
+        counts["calls"] += 1
+        return inner(reference, project_id)
+
+    use_case._associations_for = wrapped
+    return counts
+
+
+def test_dependency_port_calls_follow_distinct_references_not_edges() -> None:
+    def _run(extra_edges: int) -> tuple[int, int, int, int]:
+        use_case, project_rels, components, live_ids, *_rest = _ac14_world()
+        extras = tuple(
+            _relationship(
+                relationship_id=f"rel_extra_{index:04d}",
+                project_id=_PROJECT,
+                subject=ArtifactRef(_ORDERS_TS),
+                obj=ArtifactRef(_OPENAPI, part_key="cancelOrder"),
+                evidence_source=_ORDERS_TS,
+            )
+            for index in range(extra_edges)
+        )
+        project_rels.rows = (*project_rels.rows, *extras)
+        assoc_counts = _wrap_associations(use_case)
+        bundle = use_case.execute(_request_budget(10_000))
+        assert bundle.component_dependencies
+        return (
+            live_ids.calls,
+            assoc_counts["calls"],
+            components.calls,
+            project_rels.calls,
+        )
+
+    baseline_live, baseline_assoc, baseline_components, baseline_rels = _run(0)
+    extra_live, extra_assoc, extra_components, extra_rels = _run(40)
+    assert baseline_live == extra_live == 2
+    assert baseline_assoc == extra_assoc
+    assert baseline_components == extra_components == 1
+    assert baseline_rels == extra_rels == 1
+
+
+def test_project_scan_does_not_inflate_request_excluded_counts() -> None:
+    use_case, project_rels, _components, live_ids, _r, _ret, index = (
+        _ac14_world()
+    )
+    other = SourceReference(
+        "github:acme/proj-web/lib/api/other.ts", "github"
+    )
+    index.upsert(
+        _descriptor(
+            other,
+            "lib/api/other.ts",
+            kind=ArtifactKind.CODE_FILE,
+            component_ids=(_WEB_ID,),
+        )
+    )
+    live_ids.ids[other] = (_WEB_ID,)
+    use_case._catalog.upsert(_catalog_doc(other))
+    stale = tuple(
+        _relationship(
+            relationship_id=f"rel_stale_{index_no:02d}",
+            project_id=_PROJECT,
+            subject=ArtifactRef(other),
+            obj=ArtifactRef(_ORDERS_TS),
+            evidence_source=other if index_no < 20 else _PAY_TSX,
+            freshness=FRESHNESS_STALE,
+        )
+        for index_no in range(40)
+    )
+    unresolved = tuple(
+        _relationship(
+            relationship_id=f"rel_unresolved_{index_no:02d}",
+            project_id=_PROJECT,
+            subject=ArtifactRef(_ORDERS_TS),
+            obj=UnresolvedKey(f"PAY-{index_no}"),
+            evidence_source=_ORDERS_TS,
+        )
+        for index_no in range(40)
+    )
+    project_rels.rows = (*project_rels.rows, *stale, *unresolved)
+    bundle = use_case.execute(_request_budget(10_000))
+    assert bundle.excluded.reasons == {}
+    assert bundle.trace.counts["excluded"] == 0
+    match = [
+        item
+        for item in bundle.component_dependencies
+        if item.from_name == "proj-web" and item.to_name == "proj-orders"
+    ]
+    assert match
+
+
+def test_non_current_or_unsupported_endpoints_omit_verified_dependencies() -> None:
+    use_case, *_rest, index = _ac14_world()
+    use_case._catalog.upsert(_catalog_doc(_ORDERS_TS, revision="r2"))
+    bundle = use_case.execute(_request_budget(10_000))
+    assert bundle.component_dependencies == ()
+
+    use_case, *_rest, index = _ac14_world()
+    use_case._catalog.upsert(
+        _catalog_doc(_ORDERS_TS, status=CatalogStatus.FAILED)
+    )
+    bundle = use_case.execute(_request_budget(10_000))
+    assert bundle.component_dependencies == ()
+
+    use_case, *_rest, index = _ac14_world()
+    index.descriptors[_OPENAPI] = replace(
+        index.descriptors[_OPENAPI], diagnostic="unsupported"
+    )
+    bundle = use_case.execute(_request_budget(10_000))
+    assert bundle.component_dependencies == ()
+
+
+def _lab_policy(*, exclude_api_contract: bool) -> ContextSelectionPolicy:
+    return ContextSelectionPolicy(
+        purpose="lab_deps",
+        contexts={
+            "business": ContextRoleBudget(("behaviour",)),
+            "frontend": ContextRoleBudget(("behaviour", "implementation")),
+            "api_contract": ContextRoleBudget(
+                () if exclude_api_contract else ("behaviour",)
+            ),
+        },
+    )
+
+
+def test_purpose_policy_and_contexts_gate_component_dependencies() -> None:
+    excluded_policy = _lab_policy(exclude_api_contract=True)
+    use_case, *_rest = _ac14_world(
+        policies=ContextSelectionPolicyRegistry.from_policies(
+            (excluded_policy,)
+        )
+    )
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id=_PROJECT,
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            query="cancel order",
+            token_budget=10_000,
+            purpose="lab_deps",
+        )
+    )
+    assert (
+        bundle.context_status["api_contract"].status
+        is ContextOutcome.EXCLUDED_BY_PURPOSE
+    )
+    assert bundle.component_dependencies == ()
+
+    included_policy = _lab_policy(exclude_api_contract=False)
+    use_case, *_rest = _ac14_world(
+        policies=ContextSelectionPolicyRegistry.from_policies(
+            (included_policy,)
+        )
+    )
+    narrowed = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id=_PROJECT,
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            query="cancel order",
+            token_budget=10_000,
+            purpose="lab_deps",
+            contexts=("business",),
+        )
+    )
+    assert narrowed.component_dependencies == ()
+
+
+def test_many_citations_still_return_dependency_under_default_budget() -> None:
+    use_case, project_rels, *_rest = _ac14_world()
+    extras = tuple(
+        _relationship(
+            relationship_id=f"rel_{index:032d}",
+            project_id=_PROJECT,
+            subject=ArtifactRef(_ORDERS_TS),
+            obj=ArtifactRef(_OPENAPI, part_key="cancelOrder"),
+            evidence_source=_ORDERS_TS,
+        )
+        for index in range(600)
+    )
+    project_rels.rows = (*project_rels.rows, *extras)
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id=_PROJECT,
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            query="cancel order",
+        )
+    )
+    match = [
+        item
+        for item in bundle.component_dependencies
+        if item.from_name == "proj-web" and item.to_name == "proj-orders"
+    ]
+    assert match
+    assert len(match[0].relationship_ids) == 601
+    assert bundle.trace.budget_used <= bundle.trace.budget_limit
+
+
+def test_budget_keeps_later_fitting_dependency_after_a_skip() -> None:
+    use_case, project_rels, components, live_ids, _r, _ret, index = (
+        _ac14_world()
+    )
+    long_ref = SourceReference("github:acme/long/file.ts", "github")
+    short_from = SourceReference("github:acme/short-from/file.ts", "github")
+    short_to = SourceReference("github:acme/short-to/file.ts", "github")
+    long_id = "cmp_long"
+    short_from_id = "cmp_short_from"
+    short_to_id = "cmp_short_to"
+    index.upsert(
+        _descriptor(
+            long_ref,
+            "file.ts",
+            kind=ArtifactKind.CODE_FILE,
+            component_ids=(long_id,),
+        )
+    )
+    index.upsert(
+        _descriptor(
+            short_from,
+            "file.ts",
+            kind=ArtifactKind.CODE_FILE,
+            component_ids=(short_from_id,),
+        )
+    )
+    index.upsert(
+        _descriptor(
+            short_to,
+            "file.ts",
+            kind=ArtifactKind.CODE_FILE,
+            component_ids=(short_to_id,),
+        )
+    )
+    live_ids.ids[long_ref] = (long_id,)
+    live_ids.ids[short_from] = (short_from_id,)
+    live_ids.ids[short_to] = (short_to_id,)
+    for reference in (long_ref, short_from, short_to):
+        use_case._catalog.upsert(_catalog_doc(reference))
+    components.by_project[_PROJECT] = (
+        *components.by_project[_PROJECT],
+        _component(
+            long_id,
+            _PROJECT,
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "acme/long",
+        ),
+        _component(short_from_id, _PROJECT, "y", "acme/short-from"),
+        _component(short_to_id, _PROJECT, "z", "acme/short-to"),
+    )
+    long_edge = _relationship(
+        relationship_id="rel_long_pair",
+        project_id=_PROJECT,
+        subject=ArtifactRef(long_ref),
+        obj=ArtifactRef(short_to),
+        evidence_source=long_ref,
+    )
+    short_edge = _relationship(
+        relationship_id="rel_short_pair",
+        project_id=_PROJECT,
+        subject=ArtifactRef(short_from),
+        obj=ArtifactRef(short_to),
+        evidence_source=short_from,
+    )
+    project_rels.rows = tuple(
+        row for row in project_rels.rows if row.project_id != _PROJECT
+    )
+    evidence_only = use_case.execute(_request_budget(10_000))
+    long_cost = CharacterTokenCounter().count(
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa->z verified rel_long_pair"
+    )
+    short_cost = CharacterTokenCounter().count("y->z verified rel_short_pair")
+    assert long_cost > short_cost
+    project_rels.rows = (*project_rels.rows, long_edge, short_edge)
+    tight_budget = evidence_only.trace.budget_used + short_cost
+    bundle = use_case.execute(_request_budget(tight_budget))
+    names = {
+        (item.from_name, item.to_name) for item in bundle.component_dependencies
+    }
+    assert ("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "z") not in names
+    assert ("y", "z") in names
+    assert "component_dependencies" in bundle.trace.truncated_sections
+    assert bundle.trace.budget_used <= bundle.trace.budget_limit
