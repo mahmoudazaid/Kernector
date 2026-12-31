@@ -26,7 +26,9 @@ def _store(root: Path, workspace_id: str) -> DualWriteVectorStore:
     path = workspace_chroma_persist_path(root, workspace_id)
     chroma = ChromaVectorStore(ChromaSettings(persist_path=path, collection=COLLECTION))
     lexical = Bm25LexicalIndex()
-    lexical.upsert(chroma.list_embedded_chunks())
+    for page in chroma.iter_lexical_chunk_pages():
+        lexical.ingest(page)
+    lexical.rebuild()
     return DualWriteVectorStore(chroma, lexical)
 
 

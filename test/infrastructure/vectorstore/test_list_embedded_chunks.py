@@ -169,12 +169,67 @@ def test_hybrid_lexical_hydration_indexes_paged_embedded_chunks(
 
     reader = _store(persist)
     lexical = Bm25LexicalIndex()
-    lexical.upsert(reader.list_embedded_chunks())
+    for page in reader.iter_lexical_chunk_pages():
+        lexical.ingest(page)
+    lexical.rebuild()
     hits = lexical.search("ERR-4021", 5)
 
     assert reader.count() == 501
     assert len(hits) >= 1
     assert hits[0].chunk.source_id == "needle"
+
+
+def test_iter_lexical_chunk_pages_omits_embeddings_and_bounds_page_size(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store = _store(tmp_path / "chroma")
+    expected = 501
+    store.upsert(
+        [_embedded(f"page-{index}", f"page body {index}") for index in range(expected)]
+    )
+    includes: list[object] = []
+    real_get = store._collection.get
+
+    def tracking_get(**kwargs: object) -> object:
+        includes.append(kwargs.get("include"))
+        return real_get(**kwargs)
+
+    monkeypatch.setattr(store._collection, "get", tracking_get)
+
+    pages = list(store.iter_lexical_chunk_pages())
+    listed = [item for page in pages for item in page]
+
+    assert len(listed) == expected
+    assert all(len(page) <= _LIST_EMBEDDED_PAGE_SIZE for page in pages)
+    assert all(tuple(item.vector) == (0.0,) for item in listed)
+    assert all(item.chunk.content.startswith("page body ") for item in listed)
+    hydrate_includes = [item for item in includes if item not in ([], None)]
+    assert hydrate_includes
+    assert all("embeddings" not in (include or []) for include in hydrate_includes)
+
+
+def test_list_lexical_chunks_returns_every_record_above_sqlite_variable_limit(
+    tmp_path: Path,
+) -> None:
+    store = _store(tmp_path / "chroma")
+    expected = _sqlite_variable_limit() + 1
+    batch_size = 500
+    for start in range(0, expected, batch_size):
+        store.upsert(
+            [
+                _embedded(f"lex-{index}", f"lex body {index}")
+                for index in range(start, min(start + batch_size, expected))
+            ]
+        )
+
+    listed = store.list_lexical_chunks()
+    source_ids = [item.chunk.source_id for item in listed]
+
+    assert store.count() == expected
+    assert len(listed) == expected
+    assert set(source_ids) == {f"lex-{index}" for index in range(expected)}
+    assert all(tuple(item.vector) == (0.0,) for item in listed)
 
 
 def test_list_embedded_chunks_keeps_live_chunks_when_write_lands_between_batches(
