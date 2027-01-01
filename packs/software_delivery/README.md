@@ -676,7 +676,8 @@ contributes these tools only when composition supplies a workspace-bound
 - Errors: `validation_error`, `not_found` (unknown and other-workspace drafts
   are identical), `version_conflict`, `evidence_changed`,
   `source_not_connected`, `insufficient_evidence`, `unsupported_source` (no
-  registered provider accepts the `locator`), otherwise `internal_error`. When
+  registered provider accepts the `locator`), `missing_configuration` (no AI
+  chat model is configured), otherwise `internal_error`. When
   the chosen provider rejects a `locator` another registered provider accepts,
   the result is `validation_error` with the fixed message "Another connected
   provider accepts this locator; retry with that provider" and no hint.

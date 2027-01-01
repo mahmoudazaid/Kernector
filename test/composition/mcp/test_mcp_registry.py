@@ -249,6 +249,36 @@ def test_neutral_tool_errors_translate_to_allowlisted_safe_codes(
     assert json.loads(result.text) == result.structured
 
 
+def test_missing_configuration_failures_keep_distinct_safe_messages() -> None:
+    """Tracker config and a missing chat model share a code, not a message."""
+    from domain.errors import (
+        ToolMissingChatModelError,
+        ToolMissingConfigurationError,
+    )
+
+    cases = (
+        (
+            ToolMissingConfigurationError(_SECRET),
+            "The provider is not configured for this workspace",
+        ),
+        (
+            ToolMissingChatModelError(_SECRET),
+            "No active AI model profile is configured for this workspace",
+        ),
+    )
+    for error, message in cases:
+        tool = _RaisingTool(error)
+        caller = McpCallerContext("ws", "default", "prj_test", frozenset({tool.name}))
+        result = _registry_for(tool).invoke_authorized(caller, tool.name, {})
+
+        assert result.is_error
+        assert result.code == "missing_configuration"
+        assert result.structured is not None
+        assert result.structured == {"code": "missing_configuration", "message": message}
+        assert _SECRET not in result.text
+        assert json.loads(result.text) == result.structured
+
+
 def test_source_not_connected_carries_the_legacy_github_alias() -> None:
     from domain.errors import ToolSourceNotConnectedError
 
@@ -683,6 +713,53 @@ def test_cross_workspace_draft_is_identical_to_unknown_draft(
     assert cross.code == "not_found"
     assert cross.text == unknown.text
     assert draft_id not in cross.text
+
+
+def test_wired_test_design_start_reports_missing_chat_model(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A missing workspace chat profile is missing_configuration, not tracker config (#771)."""
+    import composition.container as container
+    from composition.mcp.wiring import build_mcp_tool_registry
+    from domain.providers.errors import ProfileNotFoundError
+    from test.composition.test_design.test_design_fakes import (
+        ISSUE_LOCATOR,
+        build_fake_facade,
+        settings_with_pack,
+    )
+
+    def _missing_profile() -> object:
+        raise ProfileNotFoundError("profile not found")
+
+    settings = settings_with_pack(pack_on=True, workspace_id="ws-a")
+    facade = build_fake_facade(tmp_path, workspace_id="ws-a")
+    facade._build_chat_model = _missing_profile  # type: ignore[method-assign]
+    monkeypatch.setattr(
+        container,
+        "build_test_design_facade",
+        lambda active, **_kw: facade,
+    )
+    registry = build_mcp_tool_registry(settings, retrieve=_StubRetrieve())
+    caller = McpCallerContext(
+        "ws-a", "default", "prj_test", frozenset(_TEST_DESIGN_TOOLS)
+    )
+
+    result = registry.invoke_authorized(
+        caller,
+        "software_delivery.test_design_start",
+        {"issue_locator": ISSUE_LOCATOR},
+    )
+
+    assert result.is_error
+    assert result.code == "missing_configuration"
+    assert result.structured is not None
+    assert result.structured["code"] == "missing_configuration"
+    assert (
+        result.structured["message"]
+        == "No active AI model profile is configured for this workspace"
+    )
+    assert "The provider is not configured for this workspace" not in result.text
+    assert "profile not found" not in result.text
 
 
 def test_build_mcp_tools_contributes_test_design_only_with_binding() -> None:

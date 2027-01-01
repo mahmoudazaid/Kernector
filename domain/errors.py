@@ -154,6 +154,10 @@ class ToolMissingConfigurationError(ToolFailureError):
     """The workspace has no usable provider connection or selection."""
 
 
+class ToolMissingChatModelError(ToolFailureError):
+    """The workspace has no active AI model profile for chat."""
+
+
 class ToolPermissionDeniedError(ToolFailureError):
     """The caller, project, or provider credentials are not authorized."""
 
