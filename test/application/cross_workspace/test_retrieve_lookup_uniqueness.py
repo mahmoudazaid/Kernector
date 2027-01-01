@@ -5,10 +5,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+import pytest
+
 from application.artifact.lookup import LookupArtifacts
 from application.contracts import RetrieveRequest
 from application.cross_workspace.retrieve import CrossWorkspaceRewriteAndRetrieve
 from application.retrieve_knowledge import RetrieveKnowledge
+from application.sync.vector_store_consistency import (
+    VectorStoreOutOfSync,
+    require_sources_vector_sync,
+)
 from domain.artifact.models import ArtifactDescriptor
 from domain.auth.models import WorkspaceMembership
 from domain.auth.principal import Principal
@@ -162,6 +168,8 @@ def _workspace_retrieve(
     extra_chunks: tuple[DocumentChunk, ...] = (),
     indexed_chunks: bool = True,
     project_map: dict[str, tuple[str, ...]] | None = None,
+    out_of_sync_ids: frozenset[str] = frozenset(),
+    verify_hit_sources: bool = False,
 ) -> RetrieveKnowledge:
     store = InMemoryVectorStore()
     catalog = InMemoryDocumentCatalog()
@@ -170,7 +178,10 @@ def _workspace_retrieve(
     index = _Index(*descriptors)
     for descriptor in descriptors:
         catalog.upsert(_catalog_row(descriptor))
-        if indexed_chunks:
+        if (
+            indexed_chunks
+            and descriptor.reference.source_id not in out_of_sync_ids
+        ):
             chunk = DocumentChunk(
                 metadata=SourceMetadata(
                     descriptor.reference,
@@ -188,6 +199,9 @@ def _workspace_retrieve(
         return mapping.get(reference.source_id, (_READABLE,))
 
     lookup = LookupArtifacts(index, catalog, project_ids_for=project_ids_for)
+    verify = None
+    if verify_hit_sources:
+        verify = lambda refs: require_sources_vector_sync(catalog, store, refs)
     return RetrieveKnowledge(
         StubEmbeddingModel(),
         store,
@@ -195,6 +209,7 @@ def _workspace_retrieve(
         artifact_lookup=lookup,
         project_ids_for=project_ids_for,
         descriptor_for=index.get,
+        verify_hit_sources=verify,
     )
 
 
@@ -202,6 +217,8 @@ def _orchestrator(
     retrieves: dict[str, RetrieveKnowledge],
     *,
     readable: tuple[str, ...] = (_READABLE,),
+    rewritten: str = _QUERY,
+    retrieve_for_workspace=None,
 ) -> CrossWorkspaceRewriteAndRetrieve:
     principal = Principal(user_id="usr_a", username="alice")
     memberships = _MemMemberships(
@@ -215,12 +232,13 @@ def _orchestrator(
             for workspace_id in retrieves
         ]
     )
+    factory = retrieve_for_workspace or (lambda ws: retrieves[ws])
     return CrossWorkspaceRewriteAndRetrieve(
-        _Rewriter(_QUERY),
+        _Rewriter(rewritten),
         memberships=memberships,
         principal=principal,
         policy_for_workspace=lambda _ws: _FixedPolicy(readable),
-        retrieve_for_workspace=lambda ws: retrieves[ws],
+        retrieve_for_workspace=factory,
         hybrid_alpha=0.5,
         hybrid_enabled=False,
         max_input_length=10_000,
@@ -278,3 +296,123 @@ def test_unreadable_duplicate_basename_does_not_block_readable_pin() -> None:
 
     assert readable.reference.source_id in source_ids
     assert unreadable.reference.source_id not in source_ids
+
+
+def test_out_of_sync_ambiguous_readme_does_not_fail_refunds_answer() -> None:
+    readmes = tuple(
+        _describe(f"p{index:02d}/README.md", owner="acme", repo="shopnova")
+        for index in range(8)
+    )
+    broken = readmes[0].reference.source_id
+    retrieve = _workspace_retrieve(
+        *readmes,
+        extra_chunks=(_refunds_chunk("acme", "shopnova"),),
+        indexed_chunks=True,
+        out_of_sync_ids=frozenset({broken}),
+        verify_hit_sources=True,
+    )
+
+    result = _orchestrator({"ws_shopnova": retrieve}).execute(
+        RetrieveRequest(query=_QUERY, retrieval_limit=5)
+    )
+    source_ids = {hit.chunk.source_id for hit in result.hits}
+
+    assert "acme/shopnova:docs/refunds.md" in source_ids
+    assert broken not in source_ids
+
+
+def test_unique_pinned_out_of_sync_file_still_raises() -> None:
+    api = _describe("shopnova/api.py", owner="acme", repo="r")
+    retrieve = _workspace_retrieve(
+        api,
+        indexed_chunks=True,
+        out_of_sync_ids=frozenset({api.reference.source_id}),
+        verify_hit_sources=True,
+    )
+    query = "explain shopnova/api.py"
+
+    with pytest.raises(VectorStoreOutOfSync):
+        _orchestrator({"ws_r": retrieve}, rewritten=query).execute(
+            RetrieveRequest(query=query, retrieval_limit=5)
+        )
+
+
+def test_retrieve_factory_runs_once_per_workspace_with_many_exact_hits() -> None:
+    readmes = tuple(
+        _describe(f"p{index:02d}/README.md", owner="acme", repo="shopnova")
+        for index in range(20)
+    )
+    retrieve = _workspace_retrieve(
+        *readmes,
+        extra_chunks=(_refunds_chunk("acme", "shopnova"),),
+        indexed_chunks=False,
+    )
+    calls = {"count": 0}
+
+    def factory(workspace_id: str) -> RetrieveKnowledge:
+        calls["count"] += 1
+        return retrieve if workspace_id == "ws_shopnova" else retrieve
+
+    _orchestrator(
+        {"ws_shopnova": retrieve},
+        retrieve_for_workspace=factory,
+    ).execute(RetrieveRequest(query=_QUERY, retrieval_limit=5))
+
+    assert calls["count"] == 1
+
+
+def test_same_file_in_two_workspaces_keeps_unique_path_pin() -> None:
+    api = _describe("shopnova/api.py", owner="acme", repo="r")
+    retrieves = {
+        "ws_a": _workspace_retrieve(api, indexed_chunks=False),
+        "ws_b": _workspace_retrieve(api, indexed_chunks=False),
+    }
+
+    for query in (
+        "explain shopnova/api.py",
+        "explain acme/r:shopnova/api.py",
+    ):
+        result = _orchestrator(retrieves, rewritten=query).execute(
+            RetrieveRequest(query=query, retrieval_limit=5)
+        )
+        source_ids = [hit.chunk.source_id for hit in result.hits]
+        assert source_ids == [api.reference.source_id]
+
+
+def test_same_path_in_two_repositories_stays_ambiguous() -> None:
+    first = _describe("shopnova/api.py", owner="acme", repo="r")
+    second = _describe("shopnova/api.py", owner="acme", repo="other")
+    retrieves = {
+        "ws_r": _workspace_retrieve(
+            first,
+            extra_chunks=(_refunds_chunk("acme", "r"),),
+            indexed_chunks=False,
+        ),
+        "ws_other": _workspace_retrieve(second, indexed_chunks=False),
+    }
+    query = "explain shopnova/api.py"
+
+    result = _orchestrator(retrieves, rewritten=query).execute(
+        RetrieveRequest(query=query, retrieval_limit=5)
+    )
+    source_ids = {hit.chunk.source_id for hit in result.hits}
+
+    assert first.reference.source_id not in source_ids
+    assert second.reference.source_id not in source_ids
+    assert "acme/r:docs/refunds.md" in source_ids
+
+
+def test_copies_of_one_file_do_not_fill_every_slot() -> None:
+    api = _describe("shopnova/api.py", owner="acme", repo="r")
+    retrieves = {
+        "ws_a": _workspace_retrieve(api, indexed_chunks=False),
+        "ws_b": _workspace_retrieve(api, indexed_chunks=False),
+    }
+    query = "explain shopnova/api.py"
+
+    result = _orchestrator(retrieves, rewritten=query).execute(
+        RetrieveRequest(query=query, retrieval_limit=2)
+    )
+
+    assert len(result.hits) == 1
+    assert result.hits[0].chunk.source_id == api.reference.source_id

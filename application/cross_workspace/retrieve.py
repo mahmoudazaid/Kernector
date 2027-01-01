@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from threading import Lock
 
 from application.contracts import RetrieveRequest, RewriteRetrieveResponse
 from application.cross_workspace.eligibility import (
@@ -203,6 +204,30 @@ def _merge_exact_hybrid(
     return tuple(merged)
 
 
+def _collapse_exact_source_copies(
+    hits: Sequence[ScoredChunk],
+) -> tuple[ScoredChunk, ...]:
+    """Keep the first pinned copy of each ``(source_type, source_id)``.
+
+    Args:
+        hits (Sequence[ScoredChunk]): Pinned exact hits, possibly duplicated
+            across workspaces.
+
+    Returns:
+        tuple[ScoredChunk, ...]: One hit per source identity, in input order.
+    """
+    kept: list[ScoredChunk] = []
+    seen: set[tuple[str, str]] = set()
+    for hit in hits:
+        reference = hit.chunk.reference
+        key = (str(reference.source_type), reference.source_id)
+        if key in seen:
+            continue
+        seen.add(key)
+        kept.append(hit)
+    return tuple(kept)
+
+
 def _tie_break_sort(hits: Sequence[ScoredChunk]) -> tuple[ScoredChunk, ...]:
     """Deterministic order: score desc, then workspace/source/chunk identity."""
     return tuple(
@@ -334,7 +359,14 @@ class CrossWorkspaceRewriteAndRetrieve:
             contexts=request.contexts,
             identifiers=request.identifiers,
         )
-        channel_results = self._fan_out(eligible, retrieve_request)
+        retrieve_cache: dict[str, RetrieveKnowledge] = {}
+        retrieve_lock = Lock()
+        channel_results = self._fan_out(
+            eligible,
+            retrieve_request,
+            retrieve_cache=retrieve_cache,
+            retrieve_lock=retrieve_lock,
+        )
 
         exact_pool: list[ScoredChunk] = []
         vector_pool: list[ScoredChunk] = []
@@ -345,8 +377,19 @@ class CrossWorkspaceRewriteAndRetrieve:
             vector_pool.extend(vector)
             lexical_pool.extend(lexical)
 
-        exact_pool = list(
-            self._pin_pooled_exact(tuple(exact_pool), retrieve_request)
+        pinned_exact, pinning_applied = self._pin_pooled_exact(
+            tuple(exact_pool),
+            retrieve_request,
+            retrieve_cache=retrieve_cache,
+            retrieve_lock=retrieve_lock,
+        )
+        # Check every pinned copy before collapsing so an out-of-sync duplicate
+        # of a unique source still fails closed.
+        self._assert_pinned_exact_consistent(pinned_exact, retrieve_cache)
+        exact_pool = (
+            list(_collapse_exact_source_copies(pinned_exact))
+            if pinning_applied
+            else list(pinned_exact)
         )
         hybrid = self._fuse_semantic(vector_pool, lexical_pool, request.retrieval_limit)
         merged = _merge_exact_hybrid(exact_pool, hybrid, request.retrieval_limit)
@@ -381,10 +424,42 @@ class CrossWorkspaceRewriteAndRetrieve:
             )
         return rewritten
 
+    def _cached_retrieve(
+        self,
+        workspace_id: str,
+        retrieve_cache: dict[str, RetrieveKnowledge],
+        retrieve_lock: Lock,
+    ) -> RetrieveKnowledge:
+        """Return the request-scoped retrieve stack for *workspace_id*.
+
+        Args:
+            workspace_id (str): Eligible workspace identifier.
+            retrieve_cache (dict[str, RetrieveKnowledge]): Stacks built this
+                request.
+            retrieve_lock (Lock): Guards concurrent first-build in the fan-out.
+
+        Returns:
+            RetrieveKnowledge: Retrieve instance reused for this workspace.
+        """
+        with retrieve_lock:
+            cached = retrieve_cache.get(workspace_id)
+            if cached is not None:
+                return cached
+        retrieve = self._retrieve_for_workspace(workspace_id)
+        with retrieve_lock:
+            existing = retrieve_cache.get(workspace_id)
+            if existing is not None:
+                return existing
+            retrieve_cache[workspace_id] = retrieve
+            return retrieve
+
     def _fan_out(
         self,
         eligible: Sequence[EligibleWorkspace],
         request: RetrieveRequest,
+        *,
+        retrieve_cache: dict[str, RetrieveKnowledge],
+        retrieve_lock: Lock,
     ) -> list[
         tuple[
             EligibleWorkspace,
@@ -406,7 +481,13 @@ class CrossWorkspaceRewriteAndRetrieve:
         ] = {}
         with ThreadPoolExecutor(max_workers=workers) as pool:
             futures = {
-                pool.submit(self._retrieve_one, workspace, request): index
+                pool.submit(
+                    self._retrieve_one,
+                    workspace,
+                    request,
+                    retrieve_cache,
+                    retrieve_lock,
+                ): index
                 for index, workspace in enumerate(eligible)
             }
             for future in as_completed(futures):
@@ -428,13 +509,17 @@ class CrossWorkspaceRewriteAndRetrieve:
         self,
         workspace: EligibleWorkspace,
         request: RetrieveRequest,
+        retrieve_cache: dict[str, RetrieveKnowledge],
+        retrieve_lock: Lock,
     ) -> tuple[
         tuple[ScoredChunk, ...],
         tuple[ScoredChunk, ...],
         tuple[ScoredChunk, ...],
     ]:
         try:
-            retrieve = self._retrieve_for_workspace(workspace.workspace_id)
+            retrieve = self._cached_retrieve(
+                workspace.workspace_id, retrieve_cache, retrieve_lock
+            )
             raw = retrieve.raw_retrieve_candidates(
                 request, workspace_id=workspace.workspace_id
             )
@@ -467,8 +552,9 @@ class CrossWorkspaceRewriteAndRetrieve:
             project_ids_for=project_ids_for,
         )
         # Hit-scoped consistency after ACL so unreadable projects never trip
-        # VectorStoreOutOfSync for Chat/MCP (#574).
-        retrieve.assert_hit_sources_consistent((*exact, *vector, *lexical))
+        # VectorStoreOutOfSync for Chat/MCP (#574). Unpinned exact aliases are
+        # checked after pooled uniqueness decides which exact hits are kept.
+        retrieve.assert_hit_sources_consistent((*vector, *lexical))
         ws = workspace.workspace_id
         return (
             tuple(stamp_workspace_id(hit, ws) for hit in exact),
@@ -480,37 +566,74 @@ class CrossWorkspaceRewriteAndRetrieve:
         self,
         exact: Sequence[ScoredChunk],
         request: RetrieveRequest,
-    ) -> tuple[ScoredChunk, ...]:
+        *,
+        retrieve_cache: dict[str, RetrieveKnowledge],
+        retrieve_lock: Lock,
+    ) -> tuple[tuple[ScoredChunk, ...], bool]:
         """Pin authorized exact hits after pooling, using pooled uniqueness.
 
         Fake retrieves without ``descriptor_for`` keep canned exact hits so
         existing orchestrator tests remain valid. Production composition wires
-        ``descriptor_for``.
+        ``descriptor_for``. Retrieve stacks are reused from this request's
+        cache so composition factories run once per eligible workspace.
+        Copies of one identity stay uncollapsed here so consistency can still
+        inspect every pinned workspace copy.
 
         Args:
             exact (Sequence[ScoredChunk]): ACL-filtered exact hits pooled
                 across eligible workspaces.
             request (RetrieveRequest): Rewritten retrieval request.
+            retrieve_cache (dict[str, RetrieveKnowledge]): Stacks built this
+                request.
+            retrieve_lock (Lock): Guards retrieve cache access.
 
         Returns:
-            tuple[ScoredChunk, ...]: Hits that should seed exact pins.
+            tuple[tuple[ScoredChunk, ...], bool]: Pinned hits and whether
+                descriptor-backed pinning ran. ``False`` means canned exact
+                hits were returned unchanged.
         """
         if not exact:
-            return ()
+            return ((), False)
         resolved: list[tuple[ScoredChunk, ArtifactDescriptor]] = []
         for hit in exact:
             workspace_id = workspace_id_from_hit(hit)
             if not workspace_id:
-                return tuple(exact)
-            retrieve = self._retrieve_for_workspace(workspace_id)
+                return (tuple(exact), False)
+            retrieve = self._cached_retrieve(
+                workspace_id, retrieve_cache, retrieve_lock
+            )
             descriptor_for = getattr(retrieve, "descriptor_for", None)
             if not callable(descriptor_for):
-                return tuple(exact)
+                return (tuple(exact), False)
             descriptor = descriptor_for(hit.chunk.reference)
             if descriptor is None:
                 continue
             resolved.append((hit, descriptor))
-        return pin_authorized_exact_hits(tuple(resolved), request)
+        return (pin_authorized_exact_hits(tuple(resolved), request), True)
+
+    def _assert_pinned_exact_consistent(
+        self,
+        hits: Sequence[ScoredChunk],
+        retrieve_cache: dict[str, RetrieveKnowledge],
+    ) -> None:
+        """Fail closed for pinned exact sources after pooled uniqueness.
+
+        Args:
+            hits (Sequence[ScoredChunk]): Exact hits that survived pooled pin.
+            retrieve_cache (dict[str, RetrieveKnowledge]): Stacks built this
+                request, keyed by workspace id.
+        """
+        grouped: dict[str, list[ScoredChunk]] = {}
+        for hit in hits:
+            workspace_id = workspace_id_from_hit(hit)
+            if not workspace_id:
+                continue
+            grouped.setdefault(workspace_id, []).append(hit)
+        for workspace_id, workspace_hits in grouped.items():
+            retrieve = retrieve_cache.get(workspace_id)
+            if retrieve is None:
+                continue
+            retrieve.assert_hit_sources_consistent(workspace_hits)
 
     def _fuse_semantic(
         self,

@@ -143,8 +143,9 @@ def _pinnable_descriptors(
 
     Identifier hits always pin. Query tokens that match a uniqueness-claim key
     (issue keys, operation ids, ``METHOD /path``) pin every match. Lookup-only
-    filename and path aliases pin only when the alias is unique among
-    *descriptors*.
+    filename and path aliases pin only when the alias is unique among distinct
+    ``(source_type, source_id)`` identities. Copies of the same identity in
+    more than one workspace count as one match.
 
     Args:
         descriptors (Sequence[ArtifactDescriptor]): Authorized exact matches.
@@ -155,11 +156,13 @@ def _pinnable_descriptors(
         frozenset[tuple[str, str]]: Pinned ``(source_type, source_id)`` keys.
     """
     lookup_only_counts = {
-        key: sum(
-            1
-            for descriptor in descriptors
-            if key in _lookup_only_aliases(descriptor)
-            and _descriptor_matches_lookup_key(descriptor, key)
+        key: len(
+            {
+                _source_key(descriptor.reference)
+                for descriptor in descriptors
+                if key in _lookup_only_aliases(descriptor)
+                and _descriptor_matches_lookup_key(descriptor, key)
+            }
         )
         for key in keys
     }
