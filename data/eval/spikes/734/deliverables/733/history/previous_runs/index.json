@@ -1,5 +1,5 @@
 {
-  "current_run_id": "733-t153u-20261226T150000Z",
+  "current_run_id": "733-t269u-20270101T195100Z",
   "note": "Historical snapshots are preserved. Current metrics are not substituted with historical scores.",
   "runs": [
     {
@@ -61,6 +61,22 @@
     {
       "path": "history/previous_runs/733-t177u-prearchive-20261229T161951Z",
       "run_id": "733-t177u-prearchive-20261229T161951Z"
+    },
+    {
+      "path": "history/previous_runs/733-t185u-prearchive-20261230T094758Z",
+      "run_id": "733-t185u-prearchive-20261230T094758Z"
+    },
+    {
+      "path": "history/previous_runs/733-t190u-prearchive-20261230T110725Z",
+      "run_id": "733-t190u-prearchive-20261230T110725Z"
+    },
+    {
+      "path": "history/previous_runs/733-t191u-prearchive-20261230T113213Z",
+      "run_id": "733-t191u-prearchive-20261230T113213Z"
+    },
+    {
+      "path": "history/previous_runs/733-t269u-prearchive-20270101T195100Z",
+      "run_id": "733-t269u-prearchive-20270101T195100Z"
     }
   ]
 }

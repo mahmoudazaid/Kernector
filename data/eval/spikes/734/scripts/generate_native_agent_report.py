@@ -19,7 +19,7 @@ RUN_DIR = DELIVERABLE / "runs" / "exploratory" / "t193u"
 CANONICAL = DELIVERABLE / "comparative_dashboard.html"
 OUT = DELIVERABLE / "native_agent_comparative_dashboard.html"
 CANONICAL_SHA256 = (
-    "5377eb832b6ca0620b1573960e3abf9a711fa0a5240b7ae0ecfcd98580e6791d"
+    "477226ceb87f4ba4e60cd6af2a31c40424819acbf4abf8a3b05f9afcbaeb0b2c"
 )
 GRAPHIFY_CLI_NEEDLE = ".venv/bin/graphify"
 OASDIFF_NO_BREAKING_NEEDLE = "No breaking changes"

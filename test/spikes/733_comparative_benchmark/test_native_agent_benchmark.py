@@ -25,7 +25,7 @@ from run_t193u_native_agent_benchmark import (  # noqa: E402
 HTML = OUT / "native_agent_comparative_dashboard.html"
 CANONICAL = OUT / "comparative_dashboard.html"
 CANONICAL_SHA256 = (
-    "5377eb832b6ca0620b1573960e3abf9a711fa0a5240b7ae0ecfcd98580e6791d"
+    "477226ceb87f4ba4e60cd6af2a31c40424819acbf4abf8a3b05f9afcbaeb0b2c"
 )
 SECTIONS = (
     "1. Executive Summary",

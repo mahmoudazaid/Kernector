@@ -1,0 +1,14 @@
+{
+  "archived_at": "2027-01-01T19:51:00+00:00",
+  "note": "t269u prearchive of t191u canonical dashboard and dirty native-agent dashboard before owner-review consolidation.",
+  "files": {
+    "canonical": {
+      "path": "history/previous_runs/733-t269u-prearchive-20270101T195100Z/comparative_dashboard.html",
+      "sha256": "5377eb832b6ca0620b1573960e3abf9a711fa0a5240b7ae0ecfcd98580e6791d"
+    },
+    "native": {
+      "path": "history/previous_runs/733-t269u-prearchive-20270101T195100Z/native_agent_comparative_dashboard.html",
+      "sha256": "9a44506ff79ce3ab13d34d1dbc4d0d477110ebe6ad907e41e5521e8744bd5044"
+    }
+  }
+}

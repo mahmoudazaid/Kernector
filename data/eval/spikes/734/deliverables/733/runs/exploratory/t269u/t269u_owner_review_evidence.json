@@ -1,0 +1,177 @@
+{
+  "run_id": "733-t269u-20270101T195100Z",
+  "issue": 733,
+  "acceptance_grade": false,
+  "ground_truth_approval_status": "draft",
+  "eligible_core": 0,
+  "owner_decisions": {
+    "prs_merged": [
+      "#768",
+      "#770",
+      "#772"
+    ],
+    "deferred": [
+      "#677",
+      "#690"
+    ],
+    "no_new_production_features": true,
+    "unsupported_capabilities_are_evaluation_limitations": true
+  },
+  "phase1": {
+    "branch": "feat/733-comparative-benchmark",
+    "head": "12e726ff700c7a8efafd96ba97edd9655c5148a0",
+    "contains_origin_main": "2c6016330e1b011ab5cba509aa739497e22a9a28",
+    "docker_healthy": true,
+    "oom_killed": false,
+    "volumes_preserved": true,
+    "xray_cloud_authenticate_http": 200,
+    "xray_token_present": true,
+    "xray_graphql_getTests_total": 0,
+    "canonical_corpus_items": 589,
+    "original_types": {
+      "test": 303,
+      "test_plan": 2,
+      "test_execution": 1
+    },
+    "original_plan_execution_keys": {
+      "SHN-595": "live SHN-397",
+      "SHN-663": "live SHN-276",
+      "SHN-627": "live SHN-421"
+    },
+    "live_jira_types_after_remap": {
+      "Epic": 12,
+      "Story": 169,
+      "Bug": 55,
+      "Task": 350,
+      "Sub-task": 3
+    },
+    "original_key_map": "589/589 titles and original types match corpus",
+    "live_unique_issuelinks": {
+      "Test": 295,
+      "Relates": 96,
+      "Blocks": 2,
+      "Duplicate": 2,
+      "total": 395
+    },
+    "xray_containment_not_live_issuelinks": true,
+    "jira_resync": {
+      "unchanged": 589,
+      "failed": 0,
+      "last_synced_at": "2027-01-01T19:34:34.146432+00:00"
+    },
+    "github_resync": {
+      "unchanged": 51,
+      "failed": 0,
+      "last_synced_at": "2027-01-01T19:34:46.350675+00:00"
+    },
+    "hybrid_rag": {
+      "shopnova_hits": 8,
+      "local_isolation_hits": 0,
+      "code_identifier": "mahmoudazaid/ShopNova:playwright/capture_phase2.py",
+      "code_score": 1.0,
+      "openapi_top": "mahmoudazaid/ShopNova:openapi.yaml",
+      "citations_valid": "8/8 retrieve-level"
+    },
+    "chat_ask": "evaluation limitation: workspace_ai_profiles=0; no profile fabricated",
+    "mcp_tools": 19,
+    "mcp_search_knowledge": "tool_unavailable (#677 deferred)",
+    "openapi_paths": 95,
+    "chroma_embeddings": 57047
+  },
+  "phase2": {
+    "rerun_policy": "only affected, incomplete, or previously blocked configs whose prerequisites are now satisfied",
+    "full_n1_n6_rerun": false,
+    "reason_not_rerun_n": "historical exploratory scores exist; MCP search_knowledge still unavailable; no new chat profile",
+    "config_d_runtime_remesure": {
+      "finding_count": 2,
+      "elapsed_ms": 1280,
+      "historical_overlay_elapsed_ms": 652,
+      "shopnova_applicable_pairs": 0,
+      "private_applicable_pairs": 0,
+      "p_r_f1": null,
+      "overlay_D_json_preserved": true
+    },
+    "graphify_retrieval_probe": {
+      "case_id": "SHN-187",
+      "ok": true,
+      "hit_count": 127,
+      "dropped_hit_count": 100,
+      "elapsed_ms": 19626.6,
+      "graphs_with_hits": [
+        "erpnext_source",
+        "frappe_source",
+        "shopnova_source"
+      ],
+      "note": "retrieval probe, not a new acceptance impact F1"
+    },
+    "mcp": {
+      "xray_target": "success SHN Cloud",
+      "test_design_start": "missing_configuration",
+      "search_knowledge": "tool_unavailable"
+    },
+    "competitors": {
+      "claude_code": "2.1.358; kernector and atlassian MCP Connected",
+      "cursor_agent": "2026.12.29-c9d2c23; kernector and atlassian ready; jira disabled",
+      "F1_rovo": "Home HTTP 200; no Chat launcher; twg/rovo CLIs absent; blocked_no_access"
+    },
+    "n4_n6": "partially supported where #677 search_knowledge is required",
+    "config_g": "live adapter remains unwired; not simulated; no new harness",
+    "private_dataset": "kept separate; bodies omitted; no competitor upload",
+    "attachment_dependent_scenarios": "excluded; #690 deferred",
+    "askknowledge_abc_eh": "not remesured; missing workspace AI profile",
+    "native_scores_historical_exploratory": {
+      "N1": {
+        "impact_f1": 0.917,
+        "file_pair_f1": 0.315,
+        "latency_ms": 41850,
+        "cost_usd": 0.385
+      },
+      "N2": {
+        "impact_f1": 0.85,
+        "file_pair_f1": 0.276,
+        "latency_ms": 64937,
+        "cost_usd": 0.489
+      },
+      "N3": {
+        "impact_f1": 0.917,
+        "file_pair_f1": 0.277,
+        "latency_ms": 45866,
+        "cost_usd": 0.438
+      },
+      "N4": {
+        "impact_f1": 0.917,
+        "file_pair_f1": 0.326,
+        "latency_ms": 37564,
+        "cost_usd": 0.354,
+        "partial": true
+      },
+      "N5": {
+        "impact_f1": 0.51,
+        "file_pair_f1": 0.245,
+        "latency_ms": 169428,
+        "cost_usd": null
+      },
+      "N6": {
+        "impact_f1": 0.476,
+        "file_pair_f1": 0.203,
+        "latency_ms": 142157,
+        "cost_usd": null,
+        "partial": true
+      },
+      "K0": {
+        "impact_f1": 0.792,
+        "latency_ms": 5211
+      },
+      "K1": {
+        "impact_f1": 0.558,
+        "latency_ms": 6030
+      }
+    }
+  },
+  "recommendation": {
+    "ready_for_owner_review": true,
+    "technical_acceptance": false,
+    "close_as_exploratory_spike": false,
+    "disposition": "REMAIN OPEN under original acceptance criteria"
+  }
+}
