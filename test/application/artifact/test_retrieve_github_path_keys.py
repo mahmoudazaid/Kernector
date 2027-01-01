@@ -311,3 +311,105 @@ def test_duplicate_basename_path_keys_stay_project_scoped() -> None:
     assert [hit.chunk.source_id for hit in by_path.hits] == [
         "acme/shopnova:shopnova/scripts/seed_phase2.py"
     ]
+
+
+def test_unique_basename_query_token_pins_ahead_of_hybrid() -> None:
+    sre = _describe("sre_list.js")
+    decoy = DocumentChunk(
+        metadata=SourceMetadata(
+            SourceReference("acme/shopnova:unrelated.py", SourceType.GITHUB),
+            title="unrelated.py",
+        ),
+        index=0,
+        content="sre_list.js inventory helpers",
+    )
+    retrieve = _retrieve(sre, extra_chunks=(decoy,))
+
+    response = retrieve.execute(
+        RetrieveRequest(
+            query="list SRE inventory sre_list.js",
+            retrieval_limit=2,
+            project_id=_SHOPNOVA,
+        )
+    )
+
+    assert response.hits
+    assert response.hits[0].chunk.source_id == "acme/shopnova:sre_list.js"
+
+
+def _refunds_chunk() -> DocumentChunk:
+    return DocumentChunk(
+        metadata=SourceMetadata(
+            SourceReference("acme/shopnova:docs/refunds.md", SourceType.GITHUB),
+            title="refunds.md",
+        ),
+        index=3,
+        content="Refunds are described in the refunds policy.",
+    )
+
+
+def _retrieve_with_refunds_first(
+    *descriptors: ArtifactDescriptor,
+) -> RetrieveKnowledge:
+    store = InMemoryVectorStore()
+    catalog = InMemoryDocumentCatalog()
+    refunds = _refunds_chunk()
+    store.upsert([EmbeddedChunk(chunk=refunds, vector=vector_for(refunds.content))])
+    for descriptor in descriptors:
+        catalog.upsert(_catalog_row(descriptor))
+        chunk = _chunk(descriptor, f"body of {descriptor.reference.source_id}")
+        store.upsert([EmbeddedChunk(chunk=chunk, vector=vector_for(chunk.content))])
+    lookup = LookupArtifacts(
+        _Index(*descriptors),
+        catalog,
+        project_ids_for=_project_ids,
+    )
+    return RetrieveKnowledge(
+        StubEmbeddingModel(),
+        store,
+        max_input_length=10_000,
+        artifact_lookup=lookup,
+        project_ids_for=_project_ids,
+    )
+
+
+def test_ambiguous_basename_in_query_does_not_displace_hybrid() -> None:
+    readmes = tuple(_describe(f"pkg{index:02d}/README.md") for index in range(8))
+    retrieve = _retrieve_with_refunds_first(*readmes)
+    request = RetrieveRequest(
+        query="how does README.md describe refunds",
+        retrieval_limit=5,
+        project_id=_SHOPNOVA,
+    )
+
+    raw = retrieve.raw_retrieve_candidates(request, workspace_id="ws_shopnova")
+    response = retrieve.execute(request)
+
+    assert raw.exact == ()
+    assert response.hits
+    assert response.hits[0].chunk.source_id == "acme/shopnova:docs/refunds.md"
+    readme_sources = {
+        hit.chunk.source_id
+        for hit in response.hits
+        if hit.chunk.source_id.endswith("/README.md")
+        or hit.chunk.source_id.endswith(":README.md")
+    }
+    assert len(readme_sources) < 5
+
+
+def test_identifier_readme_still_returns_same_named_files() -> None:
+    readmes = tuple(_describe(f"pkg{index:02d}/README.md") for index in range(8))
+    retrieve = _retrieve(*readmes)
+
+    response = retrieve.execute(
+        RetrieveRequest(
+            query="",
+            retrieval_limit=8,
+            project_id=_SHOPNOVA,
+            identifiers=("README.md",),
+        )
+    )
+
+    assert {hit.chunk.source_id for hit in response.hits} == {
+        descriptor.reference.source_id for descriptor in readmes
+    }

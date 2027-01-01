@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from application.artifact.lookup import LookupArtifacts
+from application.artifact.lookup import ArtifactLookupMatch, LookupArtifacts
 from application.contracts import RetrieveRequest, RetrieveResponse
 from application.errors import ApplicationValidationError
 from application.hybrid_fusion import fuse_hybrid_scores, normalize_scores
@@ -46,6 +46,71 @@ def _source_key(reference: SourceReference) -> tuple[str, str]:
 
 def _is_exact_pin_stub(hit: ScoredChunk) -> bool:
     return hit.chunk.metadata.extra.get(_EXACT_PIN_STUB_FLAG) == "1"
+
+
+def _identifier_keys(request: RetrieveRequest) -> frozenset[str]:
+    """Return stripped identifier keys from *request*."""
+    return frozenset(
+        key.strip()
+        for key in request.identifiers
+        if isinstance(key, str) and key.strip()
+    )
+
+
+def _descriptor_matches_lookup_key(
+    descriptor: ArtifactDescriptor, key: str
+) -> bool:
+    """True when *descriptor* claims *key* via external keys or parts."""
+    if key in descriptor.external_keys:
+        return True
+    for part in descriptor.parts:
+        if part.part_key == key:
+            return True
+        if part.operation_id is not None and part.operation_id == key:
+            return True
+    return False
+
+
+def _pinnable_exact_matches(
+    matches: Sequence[ArtifactLookupMatch],
+    keys: Sequence[str],
+    identifier_keys: frozenset[str],
+) -> tuple[ArtifactLookupMatch, ...]:
+    """Keep exact matches that are identifier hits or unique query-token hits.
+
+    Query tokens that match more than one artifact must not pin those sources
+    ahead of hybrid evidence. Explicit ``identifiers`` still return every
+    matching artifact, including duplicate basenames.
+
+    Args:
+        matches (Sequence[ArtifactLookupMatch]): Lookup matches for *keys*.
+        keys (Sequence[str]): Lookup keys used for this request.
+        identifier_keys (frozenset[str]): Keys supplied as identifiers.
+
+    Returns:
+        tuple[ArtifactLookupMatch, ...]: Matches that should seed exact pins.
+    """
+    key_counts = {
+        key: sum(
+            1
+            for match in matches
+            if _descriptor_matches_lookup_key(match.descriptor, key)
+        )
+        for key in keys
+    }
+    pinned: list[ArtifactLookupMatch] = []
+    for match in matches:
+        matching_keys = [
+            key
+            for key in keys
+            if _descriptor_matches_lookup_key(match.descriptor, key)
+        ]
+        if any(key in identifier_keys for key in matching_keys):
+            pinned.append(match)
+            continue
+        if any(key_counts[key] == 1 for key in matching_keys):
+            pinned.append(match)
+    return tuple(pinned)
 
 
 def _candidate_limit(retrieval_limit: int) -> int:
@@ -269,6 +334,9 @@ class RetrieveKnowledge:
             keys,
             project_id=request.project_id,
             contexts=request.contexts,
+        )
+        matches = _pinnable_exact_matches(
+            matches, keys, _identifier_keys(request)
         )
         hits: list[ScoredChunk] = []
         for match in matches:
