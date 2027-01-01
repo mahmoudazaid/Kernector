@@ -69,7 +69,11 @@ def test_repo_file_defaults_to_code_file() -> None:
 
     assert descriptor is not None
     assert descriptor.kind == ArtifactKind.CODE_FILE
-    assert descriptor.external_keys == ()
+    assert descriptor.external_keys == (
+        "orders/cancel.py",
+        "cancel.py",
+        "acme/proj-orders:orders/cancel.py",
+    )
     assert descriptor.revision == "sha-file"
 
 
@@ -140,6 +144,62 @@ def test_test_support_globs() -> None:
 
     assert descriptor is not None
     assert descriptor.kind == ArtifactKind.TEST_SUPPORT
+
+
+def test_root_filename_is_not_duplicated_in_external_keys() -> None:
+    extractor = GitHubArtifactDescriptorExtractor()
+
+    descriptor = extractor.describe(_file_document("requirements.txt"))
+
+    assert descriptor is not None
+    assert descriptor.external_keys == (
+        "requirements.txt",
+        "acme/proj-orders:requirements.txt",
+    )
+
+
+def test_duplicate_basename_files_keep_unique_path_and_source_id_keys() -> None:
+    extractor = GitHubArtifactDescriptorExtractor()
+
+    scripts = extractor.describe(_file_document("scripts/seed_phase2.py"))
+    shopnova = extractor.describe(_file_document("shopnova/scripts/seed_phase2.py"))
+
+    assert scripts is not None
+    assert shopnova is not None
+    assert "scripts/seed_phase2.py" in scripts.external_keys
+    assert "shopnova/scripts/seed_phase2.py" in shopnova.external_keys
+    assert "acme/proj-orders:scripts/seed_phase2.py" in scripts.external_keys
+    assert "acme/proj-orders:shopnova/scripts/seed_phase2.py" in shopnova.external_keys
+    assert scripts.external_keys != shopnova.external_keys
+
+
+def test_openapi_file_keeps_operation_keys_and_adds_path_identity() -> None:
+    extractor = GitHubArtifactDescriptorExtractor()
+    spec = """
+openapi: 3.0.3
+info:
+  title: Orders
+  version: 1.0.0
+paths:
+  /orders/{orderId}/cancel:
+    post:
+      operationId: cancelOrder
+      summary: Cancel an unpaid order
+      responses:
+        "200":
+          description: cancelled
+"""
+    document = _file_document("api/openapi.yaml")
+    document = type(document)(document.metadata, spec)
+
+    descriptor = extractor.describe(document)
+
+    assert descriptor is not None
+    assert "cancelOrder" in descriptor.external_keys
+    assert "POST /orders/{orderId}/cancel" in descriptor.external_keys
+    assert "api/openapi.yaml" in descriptor.external_keys
+    assert "openapi.yaml" in descriptor.external_keys
+    assert "acme/proj-orders:api/openapi.yaml" in descriptor.external_keys
 
 
 def test_github_issue_is_work_item_with_owner_repo_number_key() -> None:
