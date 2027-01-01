@@ -13,8 +13,10 @@ from application.errors import (
     ConfigurationError,
     MissingProviderCredentialsError,
     OllamaNotConfiguredError,
+    SourceNotConnectedError,
+    SourceReauthorizationRequiredError,
 )
-from domain.errors import UnknownProviderError
+from domain.errors import ToolSourceNotConnectedError, UnknownProviderError
 from domain.providers import require_provider_purpose
 from application.ingest_knowledge import IngestKnowledge
 from application.invoke_tool import InvokeTool
@@ -1501,6 +1503,9 @@ def _xray_tool_collaborators(
     When process Xray knobs are configured, returns a lazy importer that resolves
     Hub edition/site authorization on each destination call (#569). Registration
     must not require Hub to already be connected.
+
+    Missing Hub Jira credentials and Cloud Xray grants are mapped to
+    ``ToolSourceNotConnectedError`` so MCP reports ``source_not_connected`` (#769).
     """
     if (
         "software-delivery" not in settings.domain_tools.enabled_packs
@@ -1524,21 +1529,45 @@ def _xray_tool_collaborators(
             from composition.xray_export.destination import authorize_xray_destination
             from composition.xray_export.wiring import build_xray_importer
 
-            authorize_xray_destination(
-                settings,
-                workspace_id=resolved_workspace,
-                project_key=project_key,
-                caller_project_keys=frozenset({project_key}),
-            )
-            importer = build_xray_importer(
-                settings, workspace_id=resolved_workspace
-            )
+            try:
+                authorize_xray_destination(
+                    settings,
+                    workspace_id=resolved_workspace,
+                    project_key=project_key,
+                    caller_project_keys=frozenset({project_key}),
+                )
+                importer = build_xray_importer(
+                    settings, workspace_id=resolved_workspace
+                )
+            except (
+                SourceNotConnectedError,
+                SourceReauthorizationRequiredError,
+            ) as exc:
+                raise ToolSourceNotConnectedError(
+                    ToolSourceNotConnectedError.__doc__ or type(exc).__name__
+                ) from exc
             if importer is None:
                 raise ConfigurationError("Xray is not configured")
             return importer
 
         def __getattr__(self, name: str):
-            return getattr(self._client(), name)
+            client = self._client()
+            attr = getattr(client, name)
+            if not callable(attr):
+                return attr
+
+            def _mapped(*args: object, **kwargs: object):
+                try:
+                    return attr(*args, **kwargs)
+                except (
+                    SourceNotConnectedError,
+                    SourceReauthorizationRequiredError,
+                ) as exc:
+                    raise ToolSourceNotConnectedError(
+                        ToolSourceNotConnectedError.__doc__ or type(exc).__name__
+                    ) from exc
+
+            return _mapped
 
     def load_draft(draft_id: str):
         from composition.test_design.store import VersionedTestCoverageDraftRepository

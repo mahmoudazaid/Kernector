@@ -20,7 +20,7 @@ _T = TypeVar("_T")
 
 
 def call_xray(call: Callable[[], _T]) -> _T:
-    """Run ``call``; auth errors propagate, everything else becomes ``ToolFailureError``."""
+    """Run ``call``; auth and ``ToolFailureError`` propagate, other failures map."""
     try:
         return call()
     except ConnectorAuthError:
@@ -30,5 +30,7 @@ def call_xray(call: Callable[[], _T]) -> _T:
         raise ToolFailureError(f"{MSG_REQUIRED_FIELDS}: {names}") from exc
     except ConnectorUnavailableError as exc:
         raise ToolFailureError(MSG_XRAY_UNAVAILABLE) from exc
+    except ToolFailureError:
+        raise
     except Exception as exc:  # noqa: BLE001 - map connector and unexpected failures
         raise ToolFailureError(MSG_XRAY_FAILED) from exc
