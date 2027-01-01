@@ -168,6 +168,7 @@ class ArtifactDescriptor:
     title: str | None = None
     url: str | None = None
     diagnostic: str | None = None
+    lookup_only_keys: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.reference, SourceReference):
@@ -198,6 +199,20 @@ class ArtifactDescriptor:
             _require_key(key, "external_key")
         if len(set(self.external_keys)) != len(self.external_keys):
             raise ArtifactInputError("external_keys must not repeat")
+        if not isinstance(self.lookup_only_keys, tuple):
+            raise ArtifactInputError(
+                "lookup_only_keys must be a tuple, got "
+                f"{type(self.lookup_only_keys).__name__}"
+            )
+        for key in self.lookup_only_keys:
+            _require_key(key, "lookup_only_key")
+        if len(set(self.lookup_only_keys)) != len(self.lookup_only_keys):
+            raise ArtifactInputError("lookup_only_keys must not repeat")
+        unknown = set(self.lookup_only_keys) - set(self.external_keys)
+        if unknown:
+            raise ArtifactInputError(
+                "lookup_only_keys must be a subset of external_keys"
+            )
         if not isinstance(self.parts, tuple) or not all(
             isinstance(item, ArtifactPart) for item in self.parts
         ):

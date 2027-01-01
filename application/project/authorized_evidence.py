@@ -22,6 +22,7 @@ class ScopedArtifact:
     contexts: tuple[str, ...]
     diagnostic: str | None = None
     referenced_operation_ids: tuple[str, ...] = ()
+    lookup_only_keys: tuple[str, ...] = ()
 
     def declares_operations(self) -> bool:
         """True when this artifact publishes operation parts (contract body)."""

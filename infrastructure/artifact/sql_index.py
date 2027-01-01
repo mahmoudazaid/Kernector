@@ -43,6 +43,97 @@ def _parts_json(parts: tuple[ArtifactPart, ...]) -> str:
     )
 
 
+def _part_claim_keys(parts: tuple[ArtifactPart, ...]) -> frozenset[str]:
+    """Return part keys and operation ids that claim uniqueness.
+
+    Args:
+        parts (tuple[ArtifactPart, ...]): Stored artifact parts.
+
+    Returns:
+        frozenset[str]: Claim keys present on *parts*.
+    """
+    claims: set[str] = set()
+    for part in parts:
+        if part.part_key:
+            claims.add(part.part_key)
+        if part.operation_id:
+            claims.add(part.operation_id)
+    return frozenset(claims)
+
+
+def _inferred_lookup_only_keys(
+    source_type: str,
+    source_id: str,
+    external_keys: tuple[str, ...],
+    parts: tuple[ArtifactPart, ...],
+) -> tuple[str, ...]:
+    """Infer lookup-only file aliases for pre-change GitHub rows.
+
+    Pre-change descriptors stored path, basename, and source-id aliases in
+    ``external_keys`` without a separate marker. Inference requires a GitHub
+    file identity of the form ``owner/repo:path`` so Jira
+    ``cloud/PROJ:PROJ-123`` rows and issue ``issue:node-1`` rows stay claims.
+
+    Args:
+        source_type (str): Stored source type token.
+        source_id (str): Stored source identity.
+        external_keys (tuple[str, ...]): Stored lookup keys.
+        parts (tuple[ArtifactPart, ...]): Stored parts used as uniqueness claims.
+
+    Returns:
+        tuple[str, ...]: Inferred lookup-only aliases present in *external_keys*.
+    """
+    if source_type != "github":
+        return ()
+    separator = source_id.find(":")
+    if separator <= 0:
+        return ()
+    repository = source_id[:separator]
+    path = source_id[separator + 1 :]
+    if "/" not in repository or not path:
+        return ()
+    aliases = {source_id, path}
+    basename = path.rsplit("/", 1)[-1]
+    if basename:
+        aliases.add(basename)
+    claims = _part_claim_keys(parts)
+    return tuple(
+        key
+        for key in external_keys
+        if key in aliases and key not in claims
+    )
+
+
+def _lookup_only_keys_from_row(
+    row: sqlite3.Row,
+    external_keys: tuple[str, ...],
+    parts: tuple[ArtifactPart, ...],
+) -> tuple[str, ...]:
+    """Load stored lookup-only keys, inferring them for pre-change GitHub rows.
+
+    Args:
+        row (sqlite3.Row): Descriptor row, including ``lookup_only_keys_json``
+            after migration 031.
+        external_keys (tuple[str, ...]): Stored lookup keys.
+        parts (tuple[ArtifactPart, ...]): Stored parts used as uniqueness claims.
+
+    Returns:
+        tuple[str, ...]: Lookup-only aliases for the loaded descriptor.
+    """
+    raw = "[]"
+    if "lookup_only_keys_json" in row.keys():
+        raw = row["lookup_only_keys_json"] or "[]"
+    stored = tuple(json.loads(raw))
+    if stored:
+        return stored
+    return _inferred_lookup_only_keys(
+        row["source_type"],
+        row["source_id"],
+        external_keys,
+        parts,
+    )
+
+
 def _descriptor_from_row(row: sqlite3.Row) -> ArtifactDescriptor:
     contexts = tuple(
         ContextAssignment(item["context"], item["reason"])
@@ -58,17 +149,19 @@ def _descriptor_from_row(row: sqlite3.Row) -> ArtifactDescriptor:
         )
         for item in json.loads(row["parts_json"])
     )
+    external_keys = tuple(json.loads(row["external_keys_json"]))
     return ArtifactDescriptor(
         reference=SourceReference(row["source_id"], row["source_type"]),
         revision=row["revision"],
         kind=row["kind"],
         contexts=contexts,
         component_ids=tuple(json.loads(row["component_ids_json"])),
-        external_keys=tuple(json.loads(row["external_keys_json"])),
+        external_keys=external_keys,
         parts=parts,
         title=row["title"],
         url=row["url"],
         diagnostic=row["diagnostic"],
+        lookup_only_keys=_lookup_only_keys_from_row(row, external_keys, parts),
     )
 
 
@@ -89,8 +182,9 @@ class SqlArtifactIndex:
                 INSERT INTO artifact_descriptors (
                     workspace_id, source_type, source_id, revision, kind,
                     title, url, diagnostic, contexts_json, component_ids_json,
-                    parts_json, external_keys_json, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    parts_json, external_keys_json, lookup_only_keys_json,
+                    updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(workspace_id, source_type, source_id) DO UPDATE SET
                     revision = excluded.revision,
                     kind = excluded.kind,
@@ -101,6 +195,7 @@ class SqlArtifactIndex:
                     component_ids_json = excluded.component_ids_json,
                     parts_json = excluded.parts_json,
                     external_keys_json = excluded.external_keys_json,
+                    lookup_only_keys_json = excluded.lookup_only_keys_json,
                     updated_at = excluded.updated_at
                 """,
                 (
@@ -116,6 +211,7 @@ class SqlArtifactIndex:
                     json.dumps(list(descriptor.component_ids)),
                     _parts_json(descriptor.parts),
                     json.dumps(list(descriptor.external_keys)),
+                    json.dumps(list(descriptor.lookup_only_keys)),
                     _now(),
                 ),
             )

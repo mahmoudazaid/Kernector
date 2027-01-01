@@ -9,6 +9,7 @@ from application.project.authorized_evidence import (
 )
 from application.project.detect_structural_conflicts import detect_structural_conflicts
 from domain.artifact.models import ArtifactPart
+from domain.knowledge import SourceType
 from domain.project.conflicts import (
     DETECTION_STRUCTURAL,
     KIND_DUPLICATE_KEY,
@@ -35,6 +36,7 @@ def _artifact(
     diagnostic: str | None = None,
     referenced_operation_ids: tuple[str, ...] = (),
     source_type: str = "jira",
+    lookup_only_keys: tuple[str, ...] = (),
 ) -> ScopedArtifact:
     return ScopedArtifact(
         source_type=source_type,
@@ -45,6 +47,7 @@ def _artifact(
         contexts=contexts,
         diagnostic=diagnostic,
         referenced_operation_ids=referenced_operation_ids,
+        lookup_only_keys=lookup_only_keys,
     )
 
 
@@ -65,6 +68,174 @@ def test_duplicate_external_key() -> None:
     assert len(conflict.sides) == 2
     ids = {side.source_id for side in conflict.sides}
     assert ids == {"jira:A", "jira:B"}
+
+
+def test_shared_github_basename_is_not_duplicate_key() -> None:
+    scope = AuthorizedEvidenceScope(
+        artifacts=(
+            _artifact(
+                "acme/shopnova:billing/__init__.py",
+                keys=(
+                    "billing/__init__.py",
+                    "__init__.py",
+                    "acme/shopnova:billing/__init__.py",
+                ),
+                lookup_only_keys=(
+                    "billing/__init__.py",
+                    "__init__.py",
+                    "acme/shopnova:billing/__init__.py",
+                ),
+                source_type=SourceType.GITHUB,
+            ),
+            _artifact(
+                "acme/shopnova:orders/__init__.py",
+                keys=(
+                    "orders/__init__.py",
+                    "__init__.py",
+                    "acme/shopnova:orders/__init__.py",
+                ),
+                lookup_only_keys=(
+                    "orders/__init__.py",
+                    "__init__.py",
+                    "acme/shopnova:orders/__init__.py",
+                ),
+                source_type=SourceType.GITHUB,
+            ),
+        ),
+        relationships=(),
+        context_outcomes={"business": ContextOutcome.AVAILABLE},
+    )
+    assert detect_structural_conflicts(scope) == ()
+
+
+def test_same_github_path_across_repos_is_not_duplicate_key() -> None:
+    scope = AuthorizedEvidenceScope(
+        artifacts=(
+            _artifact(
+                "acme/alpha:README.md",
+                keys=("README.md", "acme/alpha:README.md"),
+                lookup_only_keys=("README.md", "acme/alpha:README.md"),
+                source_type=SourceType.GITHUB,
+            ),
+            _artifact(
+                "acme/beta:README.md",
+                keys=("README.md", "acme/beta:README.md"),
+                lookup_only_keys=("README.md", "acme/beta:README.md"),
+                source_type=SourceType.GITHUB,
+            ),
+        ),
+        relationships=(),
+        context_outcomes={"business": ContextOutcome.AVAILABLE},
+    )
+    assert detect_structural_conflicts(scope) == ()
+
+
+def test_shared_lookup_only_basename_is_not_duplicate_key() -> None:
+    scope = AuthorizedEvidenceScope(
+        artifacts=(
+            _artifact(
+                "jira:alpha",
+                keys=("README.md",),
+                lookup_only_keys=("README.md",),
+                source_type="jira",
+            ),
+            _artifact(
+                "jira:beta",
+                keys=("README.md",),
+                lookup_only_keys=("README.md",),
+                source_type="jira",
+            ),
+        ),
+        relationships=(),
+        context_outcomes={"business": ContextOutcome.AVAILABLE},
+    )
+    assert detect_structural_conflicts(scope) == ()
+
+
+def test_duplicate_github_issue_key_still_conflicts() -> None:
+    scope = AuthorizedEvidenceScope(
+        artifacts=(
+            _artifact(
+                "issue:node-1",
+                keys=("acme/shopnova#42",),
+                source_type=SourceType.GITHUB,
+            ),
+            _artifact(
+                "issue:node-2",
+                keys=("acme/shopnova#42",),
+                source_type=SourceType.GITHUB,
+            ),
+        ),
+        relationships=(),
+        context_outcomes={"business": ContextOutcome.AVAILABLE},
+    )
+    conflicts = detect_structural_conflicts(scope)
+    assert len(conflicts) == 1
+    assert conflicts[0].kind == KIND_DUPLICATE_KEY
+    ids = {side.source_id for side in conflicts[0].sides}
+    assert ids == {"issue:node-1", "issue:node-2"}
+
+
+def test_duplicate_openapi_operation_id_still_conflicts() -> None:
+    first = _artifact(
+        "acme/shopnova:services/orders/openapi.yaml",
+        keys=(
+            "cancelOrder",
+            "POST /orders/{id}/cancel",
+            "services/orders/openapi.yaml",
+            "openapi.yaml",
+            "acme/shopnova:services/orders/openapi.yaml",
+        ),
+        parts=(
+            ArtifactPart(
+                kind="operation",
+                part_key="post:/orders/{id}/cancel",
+                operation_id="cancelOrder",
+            ),
+        ),
+        lookup_only_keys=(
+            "services/orders/openapi.yaml",
+            "openapi.yaml",
+            "acme/shopnova:services/orders/openapi.yaml",
+        ),
+        source_type=SourceType.GITHUB,
+    )
+    second = _artifact(
+        "acme/shopnova:services/billing/openapi.yaml",
+        keys=(
+            "cancelOrder",
+            "POST /invoices/{id}/cancel",
+            "services/billing/openapi.yaml",
+            "openapi.yaml",
+            "acme/shopnova:services/billing/openapi.yaml",
+        ),
+        parts=(
+            ArtifactPart(
+                kind="operation",
+                part_key="post:/invoices/{id}/cancel",
+                operation_id="cancelOrder",
+            ),
+        ),
+        lookup_only_keys=(
+            "services/billing/openapi.yaml",
+            "openapi.yaml",
+            "acme/shopnova:services/billing/openapi.yaml",
+        ),
+        source_type=SourceType.GITHUB,
+    )
+    scope = AuthorizedEvidenceScope(
+        artifacts=(first, second),
+        relationships=(),
+        context_outcomes={"business": ContextOutcome.AVAILABLE},
+    )
+    conflicts = detect_structural_conflicts(scope)
+    duplicate = [c for c in conflicts if c.kind == KIND_DUPLICATE_KEY]
+    assert duplicate
+    locators = {side.locator for conflict in duplicate for side in conflict.sides}
+    assert "external_key:cancelOrder" in locators or any(
+        locator.startswith("operation_id:cancelOrder") for locator in locators
+    )
+    assert "external_key:openapi.yaml" not in locators
 
 
 def test_unresolved_reference_gated_on_available_contract() -> None:
