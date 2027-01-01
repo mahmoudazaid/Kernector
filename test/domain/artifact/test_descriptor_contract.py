@@ -95,6 +95,31 @@ def test_descriptor_rejects_duplicate_external_keys() -> None:
         _descriptor(external_keys=("PROJ-123", "PROJ-123"))
 
 
+def test_descriptor_accepts_lookup_only_subset() -> None:
+    descriptor = _descriptor(
+        external_keys=("orders/cancel.py", "cancel.py"),
+        lookup_only_keys=("orders/cancel.py", "cancel.py"),
+    )
+
+    assert descriptor.lookup_only_keys == ("orders/cancel.py", "cancel.py")
+
+
+def test_descriptor_rejects_duplicate_lookup_only_keys() -> None:
+    with pytest.raises(ArtifactInputError):
+        _descriptor(
+            external_keys=("cancel.py",),
+            lookup_only_keys=("cancel.py", "cancel.py"),
+        )
+
+
+def test_descriptor_rejects_lookup_only_key_not_in_external_keys() -> None:
+    with pytest.raises(ArtifactInputError):
+        _descriptor(
+            external_keys=("cancel.py",),
+            lookup_only_keys=("orders/cancel.py",),
+        )
+
+
 def test_descriptor_rejects_duplicate_component_ids() -> None:
     with pytest.raises(ArtifactInputError):
         _descriptor(component_ids=("cmp_a", "cmp_a"))

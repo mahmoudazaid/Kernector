@@ -14,7 +14,6 @@ from application.project.authorized_evidence import (
     contract_is_authoritative,
     current_contract_operation_ids,
 )
-from domain.knowledge import SourceType
 from domain.project.conflicts import (
     DETECTION_STRUCTURAL,
     KIND_DUPLICATE_KEY,
@@ -62,35 +61,28 @@ def _side_from_evidence(edge: ScopedRelationship, *, kind_prefix: str) -> Confli
     )
 
 
-def _github_file_lookup_aliases(artifact: ScopedArtifact) -> frozenset[str]:
-    """Return GitHub file lookup aliases that are not uniqueness claims.
+def _lookup_only_aliases(artifact: ScopedArtifact) -> frozenset[str]:
+    """Return lookup-only aliases that are not uniqueness claims.
 
-    Path, distinct basename, and ``owner/repo:path`` stay in ``external_keys``
-    for exact lookup. Duplicate current anchors still apply to issue keys,
-    Jira keys, OpenAPI operation ids, and ``METHOD /path`` claims.
+    Path, basename, and source-id aliases stay in ``external_keys`` for exact
+    lookup. Duplicate current anchors still apply to issue keys, Jira keys,
+    OpenAPI operation ids, and ``METHOD /path`` claims.
 
     Args:
         artifact (ScopedArtifact): Authorized evidence row.
 
     Returns:
-        frozenset[str]: File identity aliases, or empty when the row is not a
-        GitHub file source.
+        frozenset[str]: Lookup-only keys, excluding keys also claimed as parts.
     """
-    if artifact.source_type != SourceType.GITHUB:
-        return frozenset()
-    source_id = artifact.source_id
-    separator = source_id.find(":")
-    if separator <= 0:
-        return frozenset()
-    repository = source_id[:separator]
-    path = source_id[separator + 1 :]
-    if "/" not in repository or not path:
-        return frozenset()
-    aliases = {source_id, path}
-    basename = path.rsplit("/", 1)[-1]
-    if basename:
-        aliases.add(basename)
-    return frozenset(aliases)
+    claim_keys = {
+        part.part_key for part in artifact.parts if part.part_key
+    }
+    claim_keys.update(
+        part.operation_id for part in artifact.parts if part.operation_id
+    )
+    return frozenset(
+        key for key in artifact.lookup_only_keys if key not in claim_keys
+    )
 
 
 def _duplicate_key_conflicts(
@@ -105,7 +97,7 @@ def _duplicate_key_conflicts(
     by_key: dict[str, list[ScopedArtifact]] = defaultdict(list)
     by_operation: dict[str, list[ScopedArtifact]] = defaultdict(list)
     for artifact in artifacts:
-        aliases = _github_file_lookup_aliases(artifact)
+        aliases = _lookup_only_aliases(artifact)
         for key in artifact.external_keys:
             if key in aliases:
                 continue

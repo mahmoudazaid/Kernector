@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 
 from application.project.authorized_evidence import (
     AuthorizedEvidenceScope,
@@ -60,6 +61,7 @@ class ConflictScopeBuilder:
             contexts=contexts,
             diagnostic=descriptor.diagnostic,
             referenced_operation_ids=tuple(sorted(existing_refs)),
+            lookup_only_keys=descriptor.lookup_only_keys,
         )
         self._artifacts[key] = scoped
 
@@ -79,14 +81,8 @@ class ConflictScopeBuilder:
         refs.add(operation_id)
         existing = self._artifacts.get(key)
         if existing is not None and not existing.declares_operations():
-            self._artifacts[key] = ScopedArtifact(
-                source_type=existing.source_type,
-                source_id=existing.source_id,
-                revision=existing.revision,
-                external_keys=existing.external_keys,
-                parts=existing.parts,
-                contexts=existing.contexts,
-                diagnostic=existing.diagnostic,
+            self._artifacts[key] = replace(
+                existing,
                 referenced_operation_ids=tuple(sorted(refs)),
             )
 
@@ -200,14 +196,8 @@ class ConflictScopeBuilder:
             artifact = self._artifacts[key]
             refs = self._referenced.get(key, set())
             if refs and not artifact.declares_operations():
-                artifact = ScopedArtifact(
-                    source_type=artifact.source_type,
-                    source_id=artifact.source_id,
-                    revision=artifact.revision,
-                    external_keys=artifact.external_keys,
-                    parts=artifact.parts,
-                    contexts=artifact.contexts,
-                    diagnostic=artifact.diagnostic,
+                artifact = replace(
+                    artifact,
                     referenced_operation_ids=tuple(sorted(refs)),
                 )
             artifacts.append(artifact)

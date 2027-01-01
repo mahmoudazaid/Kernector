@@ -158,6 +158,7 @@ def _retrieve(
         max_input_length=10_000,
         artifact_lookup=lookup,
         project_ids_for=_project_ids,
+        descriptor_for=_Index(*descriptors).get,
     )
 
 
@@ -370,6 +371,7 @@ def _retrieve_with_refunds_first(
         max_input_length=10_000,
         artifact_lookup=lookup,
         project_ids_for=_project_ids,
+        descriptor_for=_Index(*descriptors).get,
     )
 
 
@@ -385,7 +387,9 @@ def test_ambiguous_basename_in_query_does_not_displace_hybrid() -> None:
     raw = retrieve.raw_retrieve_candidates(request, workspace_id="ws_shopnova")
     response = retrieve.execute(request)
 
-    assert raw.exact == ()
+    assert {hit.chunk.source_id for hit in raw.exact} == {
+        descriptor.reference.source_id for descriptor in readmes
+    }
     assert response.hits
     assert response.hits[0].chunk.source_id == "acme/shopnova:docs/refunds.md"
     readme_sources = {
@@ -412,4 +416,79 @@ def test_identifier_readme_still_returns_same_named_files() -> None:
 
     assert {hit.chunk.source_id for hit in response.hits} == {
         descriptor.reference.source_id for descriptor in readmes
+    }
+
+
+def _openapi_document(path: str) -> SourceDocument:
+    spec = """
+openapi: 3.0.3
+info:
+  title: Orders
+  version: 1.0.0
+paths:
+  /orders/{orderId}/cancel:
+    post:
+      operationId: cancelOrder
+      summary: Cancel an unpaid order
+      responses:
+        "200":
+          description: cancelled
+"""
+    document = _file_document(path)
+    return type(document)(document.metadata, spec)
+
+
+def test_shared_operation_id_in_query_pins_every_match() -> None:
+    v1 = GitHubArtifactDescriptorExtractor().describe(
+        _openapi_document("api/v1/openapi.yaml")
+    )
+    v2 = GitHubArtifactDescriptorExtractor().describe(
+        _openapi_document("api/v2/openapi.yaml")
+    )
+    assert v1 is not None
+    assert v2 is not None
+    retrieve = _retrieve_with_refunds_first(v1, v2)
+
+    response = retrieve.execute(
+        RetrieveRequest(
+            query="what does cancelOrder do",
+            retrieval_limit=5,
+            project_id=_SHOPNOVA,
+        )
+    )
+
+    assert {hit.chunk.source_id for hit in response.hits[:2]} == {
+        v1.reference.source_id,
+        v2.reference.source_id,
+    }
+
+
+def test_shared_jira_key_in_query_pins_every_match() -> None:
+    first = ArtifactDescriptor(
+        reference=SourceReference("cloud-a/PROJ:PROJ-7", SourceType.JIRA),
+        revision="r1",
+        kind="story",
+        external_keys=("PROJ-7",),
+        title="PROJ-7",
+    )
+    second = ArtifactDescriptor(
+        reference=SourceReference("cloud-b/PROJ:PROJ-7", SourceType.JIRA),
+        revision="r1",
+        kind="story",
+        external_keys=("PROJ-7",),
+        title="PROJ-7",
+    )
+    retrieve = _retrieve_with_refunds_first(first, second)
+
+    response = retrieve.execute(
+        RetrieveRequest(
+            query="show PROJ-7",
+            retrieval_limit=5,
+            project_id=_SHOPNOVA,
+        )
+    )
+
+    assert {hit.chunk.source_id for hit in response.hits[:2]} == {
+        first.reference.source_id,
+        second.reference.source_id,
     }

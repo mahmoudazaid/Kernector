@@ -74,6 +74,7 @@ def test_repo_file_defaults_to_code_file() -> None:
         "cancel.py",
         "acme/proj-orders:orders/cancel.py",
     )
+    assert descriptor.lookup_only_keys == descriptor.external_keys
     assert descriptor.revision == "sha-file"
 
 
@@ -156,6 +157,7 @@ def test_root_filename_is_not_duplicated_in_external_keys() -> None:
         "requirements.txt",
         "acme/proj-orders:requirements.txt",
     )
+    assert descriptor.lookup_only_keys == descriptor.external_keys
 
 
 def test_duplicate_basename_files_keep_unique_path_and_source_id_keys() -> None:
@@ -200,6 +202,13 @@ paths:
     assert "api/openapi.yaml" in descriptor.external_keys
     assert "openapi.yaml" in descriptor.external_keys
     assert "acme/proj-orders:api/openapi.yaml" in descriptor.external_keys
+    assert descriptor.lookup_only_keys == (
+        "api/openapi.yaml",
+        "openapi.yaml",
+        "acme/proj-orders:api/openapi.yaml",
+    )
+    assert "cancelOrder" not in descriptor.lookup_only_keys
+    assert "POST /orders/{orderId}/cancel" not in descriptor.lookup_only_keys
 
 
 def test_github_issue_is_work_item_with_owner_repo_number_key() -> None:
@@ -210,4 +219,5 @@ def test_github_issue_is_work_item_with_owner_repo_number_key() -> None:
     assert descriptor is not None
     assert descriptor.kind == ArtifactKind.WORK_ITEM
     assert descriptor.external_keys == ("acme/proj-orders#7",)
+    assert descriptor.lookup_only_keys == ()
     assert descriptor.revision == "2026-02-01T00:00:00Z"

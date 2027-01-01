@@ -71,16 +71,128 @@ def _descriptor_matches_lookup_key(
     return False
 
 
+def lookup_keys_for_request(request: RetrieveRequest) -> tuple[str, ...]:
+    """Return identifier and query-token lookup keys for *request*.
+
+    Args:
+        request (RetrieveRequest): Retrieval request.
+
+    Returns:
+        tuple[str, ...]: Ordered unique lookup keys.
+    """
+    keys = list(request.identifiers)
+    if request.query:
+        for token in request.query.replace(",", " ").split():
+            stripped = token.strip()
+            if stripped and stripped not in keys:
+                keys.append(stripped)
+    return tuple(keys)
+
+
+def identifier_keys_for_request(request: RetrieveRequest) -> frozenset[str]:
+    """Return stripped identifier keys from *request*.
+
+    Args:
+        request (RetrieveRequest): Retrieval request.
+
+    Returns:
+        frozenset[str]: Identifier keys.
+    """
+    return _identifier_keys(request)
+
+
+def _part_claim_keys(descriptor: ArtifactDescriptor) -> frozenset[str]:
+    """Return part keys and operation ids that claim uniqueness.
+
+    Args:
+        descriptor (ArtifactDescriptor): Artifact descriptor.
+
+    Returns:
+        frozenset[str]: Claim keys present on *descriptor*.
+    """
+    claims: set[str] = set()
+    for part in descriptor.parts:
+        if part.part_key:
+            claims.add(part.part_key)
+        if part.operation_id:
+            claims.add(part.operation_id)
+    return frozenset(claims)
+
+
+def _lookup_only_aliases(descriptor: ArtifactDescriptor) -> frozenset[str]:
+    """Return lookup-only aliases that are not uniqueness claims.
+
+    Args:
+        descriptor (ArtifactDescriptor): Artifact descriptor.
+
+    Returns:
+        frozenset[str]: Lookup-only keys, excluding keys also claimed as parts.
+    """
+    claims = _part_claim_keys(descriptor)
+    return frozenset(
+        key for key in descriptor.lookup_only_keys if key not in claims
+    )
+
+
+def _pinnable_descriptors(
+    descriptors: Sequence[ArtifactDescriptor],
+    keys: Sequence[str],
+    identifier_keys: frozenset[str],
+) -> frozenset[tuple[str, str]]:
+    """Return source identities that should seed exact pins.
+
+    Identifier hits always pin. Query tokens that match a uniqueness-claim key
+    (issue keys, operation ids, ``METHOD /path``) pin every match. Lookup-only
+    filename and path aliases pin only when the alias is unique among
+    *descriptors*.
+
+    Args:
+        descriptors (Sequence[ArtifactDescriptor]): Authorized exact matches.
+        keys (Sequence[str]): Lookup keys used for this request.
+        identifier_keys (frozenset[str]): Keys supplied as identifiers.
+
+    Returns:
+        frozenset[tuple[str, str]]: Pinned ``(source_type, source_id)`` keys.
+    """
+    lookup_only_counts = {
+        key: sum(
+            1
+            for descriptor in descriptors
+            if key in _lookup_only_aliases(descriptor)
+            and _descriptor_matches_lookup_key(descriptor, key)
+        )
+        for key in keys
+    }
+    pinned: set[tuple[str, str]] = set()
+    for descriptor in descriptors:
+        matching_keys = [
+            key
+            for key in keys
+            if _descriptor_matches_lookup_key(descriptor, key)
+        ]
+        identity = _source_key(descriptor.reference)
+        if any(key in identifier_keys for key in matching_keys):
+            pinned.add(identity)
+            continue
+        aliases = _lookup_only_aliases(descriptor)
+        if any(key not in aliases for key in matching_keys):
+            pinned.add(identity)
+            continue
+        if any(
+            lookup_only_counts.get(key, 0) == 1
+            for key in matching_keys
+            if key in aliases
+        ):
+            pinned.add(identity)
+    return frozenset(pinned)
+
+
 def _pinnable_exact_matches(
     matches: Sequence[ArtifactLookupMatch],
     keys: Sequence[str],
     identifier_keys: frozenset[str],
 ) -> tuple[ArtifactLookupMatch, ...]:
-    """Keep exact matches that are identifier hits or unique query-token hits.
-
-    Query tokens that match more than one artifact must not pin those sources
-    ahead of hybrid evidence. Explicit ``identifiers`` still return every
-    matching artifact, including duplicate basenames.
+    """Keep exact matches that should seed pins for this request.
 
     Args:
         matches (Sequence[ArtifactLookupMatch]): Lookup matches for *keys*.
@@ -90,27 +202,46 @@ def _pinnable_exact_matches(
     Returns:
         tuple[ArtifactLookupMatch, ...]: Matches that should seed exact pins.
     """
-    key_counts = {
-        key: sum(
-            1
-            for match in matches
-            if _descriptor_matches_lookup_key(match.descriptor, key)
-        )
-        for key in keys
-    }
-    pinned: list[ArtifactLookupMatch] = []
-    for match in matches:
-        matching_keys = [
-            key
-            for key in keys
-            if _descriptor_matches_lookup_key(match.descriptor, key)
-        ]
-        if any(key in identifier_keys for key in matching_keys):
-            pinned.append(match)
-            continue
-        if any(key_counts[key] == 1 for key in matching_keys):
-            pinned.append(match)
-    return tuple(pinned)
+    pinned = _pinnable_descriptors(
+        tuple(match.descriptor for match in matches),
+        keys,
+        identifier_keys,
+    )
+    return tuple(
+        match
+        for match in matches
+        if _source_key(match.descriptor.reference) in pinned
+    )
+
+
+def pin_authorized_exact_hits(
+    hits: Sequence[tuple[ScoredChunk, ArtifactDescriptor]],
+    request: RetrieveRequest,
+) -> tuple[ScoredChunk, ...]:
+    """Pin authorized exact hits after pooling across workspaces.
+
+    Args:
+        hits (Sequence[tuple[ScoredChunk, ArtifactDescriptor]]): ACL-filtered
+            exact hits paired with their descriptors.
+        request (RetrieveRequest): Rewritten retrieval request.
+
+    Returns:
+        tuple[ScoredChunk, ...]: Hits that should seed exact pins, in input
+            order.
+    """
+    keys = lookup_keys_for_request(request)
+    if not keys:
+        return tuple(hit for hit, _descriptor in hits)
+    pinned = _pinnable_descriptors(
+        tuple(descriptor for _hit, descriptor in hits),
+        keys,
+        _identifier_keys(request),
+    )
+    return tuple(
+        hit
+        for hit, descriptor in hits
+        if _source_key(descriptor.reference) in pinned
+    )
 
 
 def _candidate_limit(retrieval_limit: int) -> int:
@@ -215,6 +346,11 @@ class RetrieveKnowledge:
         """Project-id resolver for ACL filtering (#497); ``None`` = fail-closed."""
         return self._project_ids_for
 
+    @property
+    def descriptor_for(self) -> DescriptorForSource | None:
+        """Descriptor resolver for pooled exact pinning; ``None`` if unset."""
+        return self._descriptor_for
+
     def execute(self, request: RetrieveRequest) -> RetrieveResponse:
         """Return ranked chunks, with exact identifier hits merged first."""
         if self._pre_retrieve is not None:
@@ -224,7 +360,7 @@ class RetrieveKnowledge:
                 f"query must be at most {self._max_input_length} characters, "
                 f"got {len(request.query)}"
             )
-        exact = self._exact_hits(request)
+        exact = self._exact_hits(request, pin=True)
         if not request.query:
             hits = exact[: request.retrieval_limit]
             self.assert_hit_sources_consistent(hits)
@@ -274,7 +410,7 @@ class RetrieveKnowledge:
                 f"query must be at most {self._max_input_length} characters, "
                 f"got {len(request.query)}"
             )
-        exact = self._exact_hits(request)
+        exact = self._exact_hits(request, pin=False)
         if not request.query:
             return RawRetrieveCandidates(
                 exact=exact,
@@ -324,10 +460,12 @@ class RetrieveKnowledge:
         lexical = self._lexical_search(widened, limit=candidate_limit)
         return (vector, lexical)
 
-    def _exact_hits(self, request: RetrieveRequest) -> tuple[ScoredChunk, ...]:
+    def _exact_hits(
+        self, request: RetrieveRequest, *, pin: bool
+    ) -> tuple[ScoredChunk, ...]:
         if self._artifact_lookup is None:
             return ()
-        keys = self._lookup_keys(request)
+        keys = lookup_keys_for_request(request)
         if not keys:
             return ()
         matches = self._artifact_lookup.execute(
@@ -335,22 +473,14 @@ class RetrieveKnowledge:
             project_id=request.project_id,
             contexts=request.contexts,
         )
-        matches = _pinnable_exact_matches(
-            matches, keys, _identifier_keys(request)
-        )
+        if pin:
+            matches = _pinnable_exact_matches(
+                matches, keys, _identifier_keys(request)
+            )
         hits: list[ScoredChunk] = []
         for match in matches:
             hits.extend(self._chunks_for_match(match.descriptor))
         return tuple(hits)
-
-    def _lookup_keys(self, request: RetrieveRequest) -> tuple[str, ...]:
-        keys = list(request.identifiers)
-        if request.query:
-            for token in request.query.replace(",", " ").split():
-                stripped = token.strip()
-                if stripped and stripped not in keys:
-                    keys.append(stripped)
-        return tuple(keys)
 
     def _chunks_for_match(
         self, descriptor: ArtifactDescriptor

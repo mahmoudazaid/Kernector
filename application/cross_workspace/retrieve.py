@@ -17,9 +17,13 @@ from application.errors import ApplicationValidationError, InputRejectedError
 from application.hybrid_fusion import fuse_hybrid_scores, normalize_scores
 from application.input_safety import reject_unsafe_query
 from application.observability import log_operation
-from application.retrieve_knowledge import RetrieveKnowledge
+from application.retrieve_knowledge import (
+    RetrieveKnowledge,
+    pin_authorized_exact_hits,
+)
 from application.rewrite_and_retrieve import QueryRewriteFailure
 from application.sync.vector_store_consistency import VectorStoreOutOfSync
+from domain.artifact.models import ArtifactDescriptor
 from domain.auth.ports import MembershipStore
 from domain.auth.principal import Principal
 from domain.errors import ProviderError, QueryRewriterError
@@ -341,6 +345,9 @@ class CrossWorkspaceRewriteAndRetrieve:
             vector_pool.extend(vector)
             lexical_pool.extend(lexical)
 
+        exact_pool = list(
+            self._pin_pooled_exact(tuple(exact_pool), retrieve_request)
+        )
         hybrid = self._fuse_semantic(vector_pool, lexical_pool, request.retrieval_limit)
         merged = _merge_exact_hybrid(exact_pool, hybrid, request.retrieval_limit)
         hits = _tie_break_sort(merged)[: request.retrieval_limit]
@@ -468,6 +475,42 @@ class CrossWorkspaceRewriteAndRetrieve:
             tuple(stamp_workspace_id(hit, ws) for hit in vector),
             tuple(stamp_workspace_id(hit, ws) for hit in lexical),
         )
+
+    def _pin_pooled_exact(
+        self,
+        exact: Sequence[ScoredChunk],
+        request: RetrieveRequest,
+    ) -> tuple[ScoredChunk, ...]:
+        """Pin authorized exact hits after pooling, using pooled uniqueness.
+
+        Fake retrieves without ``descriptor_for`` keep canned exact hits so
+        existing orchestrator tests remain valid. Production composition wires
+        ``descriptor_for``.
+
+        Args:
+            exact (Sequence[ScoredChunk]): ACL-filtered exact hits pooled
+                across eligible workspaces.
+            request (RetrieveRequest): Rewritten retrieval request.
+
+        Returns:
+            tuple[ScoredChunk, ...]: Hits that should seed exact pins.
+        """
+        if not exact:
+            return ()
+        resolved: list[tuple[ScoredChunk, ArtifactDescriptor]] = []
+        for hit in exact:
+            workspace_id = workspace_id_from_hit(hit)
+            if not workspace_id:
+                return tuple(exact)
+            retrieve = self._retrieve_for_workspace(workspace_id)
+            descriptor_for = getattr(retrieve, "descriptor_for", None)
+            if not callable(descriptor_for):
+                return tuple(exact)
+            descriptor = descriptor_for(hit.chunk.reference)
+            if descriptor is None:
+                continue
+            resolved.append((hit, descriptor))
+        return pin_authorized_exact_hits(tuple(resolved), request)
 
     def _fuse_semantic(
         self,

@@ -145,13 +145,18 @@ class GitHubArtifactDescriptorExtractor:
         name = PurePosixPath(path.replace("\\", "/")).name.lower()
         if name.startswith("openapi.") or name.startswith("swagger."):
             extraction = extract_openapi_parts(document)
+            identity_keys = _file_identity_keys(document, path)
+            claim_keys = frozenset(extraction.external_keys)
             return ArtifactDescriptor(
                 reference=document.reference,
                 revision=revision,
                 kind=extraction.kind,
                 external_keys=_unique_external_keys(
                     *extraction.external_keys,
-                    *_file_identity_keys(document, path),
+                    *identity_keys,
+                ),
+                lookup_only_keys=tuple(
+                    key for key in identity_keys if key not in claim_keys
                 ),
                 parts=extraction.parts,
                 title=document.metadata.title,
@@ -167,11 +172,13 @@ class GitHubArtifactDescriptorExtractor:
             kind = ArtifactKind.DOCUMENT
         else:
             kind = ArtifactKind.CODE_FILE
+        identity_keys = _file_identity_keys(document, path)
         return ArtifactDescriptor(
             reference=document.reference,
             revision=revision,
             kind=kind,
-            external_keys=_file_identity_keys(document, path),
+            external_keys=identity_keys,
+            lookup_only_keys=identity_keys,
             title=document.metadata.title,
             url=url if isinstance(url, str) and url.strip() else None,
         )

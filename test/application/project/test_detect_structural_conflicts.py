@@ -36,6 +36,7 @@ def _artifact(
     diagnostic: str | None = None,
     referenced_operation_ids: tuple[str, ...] = (),
     source_type: str = "jira",
+    lookup_only_keys: tuple[str, ...] = (),
 ) -> ScopedArtifact:
     return ScopedArtifact(
         source_type=source_type,
@@ -46,6 +47,7 @@ def _artifact(
         contexts=contexts,
         diagnostic=diagnostic,
         referenced_operation_ids=referenced_operation_ids,
+        lookup_only_keys=lookup_only_keys,
     )
 
 
@@ -78,11 +80,21 @@ def test_shared_github_basename_is_not_duplicate_key() -> None:
                     "__init__.py",
                     "acme/shopnova:billing/__init__.py",
                 ),
+                lookup_only_keys=(
+                    "billing/__init__.py",
+                    "__init__.py",
+                    "acme/shopnova:billing/__init__.py",
+                ),
                 source_type=SourceType.GITHUB,
             ),
             _artifact(
                 "acme/shopnova:orders/__init__.py",
                 keys=(
+                    "orders/__init__.py",
+                    "__init__.py",
+                    "acme/shopnova:orders/__init__.py",
+                ),
+                lookup_only_keys=(
                     "orders/__init__.py",
                     "__init__.py",
                     "acme/shopnova:orders/__init__.py",
@@ -102,12 +114,36 @@ def test_same_github_path_across_repos_is_not_duplicate_key() -> None:
             _artifact(
                 "acme/alpha:README.md",
                 keys=("README.md", "acme/alpha:README.md"),
+                lookup_only_keys=("README.md", "acme/alpha:README.md"),
                 source_type=SourceType.GITHUB,
             ),
             _artifact(
                 "acme/beta:README.md",
                 keys=("README.md", "acme/beta:README.md"),
+                lookup_only_keys=("README.md", "acme/beta:README.md"),
                 source_type=SourceType.GITHUB,
+            ),
+        ),
+        relationships=(),
+        context_outcomes={"business": ContextOutcome.AVAILABLE},
+    )
+    assert detect_structural_conflicts(scope) == ()
+
+
+def test_shared_lookup_only_basename_is_not_duplicate_key() -> None:
+    scope = AuthorizedEvidenceScope(
+        artifacts=(
+            _artifact(
+                "jira:alpha",
+                keys=("README.md",),
+                lookup_only_keys=("README.md",),
+                source_type="jira",
+            ),
+            _artifact(
+                "jira:beta",
+                keys=("README.md",),
+                lookup_only_keys=("README.md",),
+                source_type="jira",
             ),
         ),
         relationships=(),
@@ -157,6 +193,11 @@ def test_duplicate_openapi_operation_id_still_conflicts() -> None:
                 operation_id="cancelOrder",
             ),
         ),
+        lookup_only_keys=(
+            "services/orders/openapi.yaml",
+            "openapi.yaml",
+            "acme/shopnova:services/orders/openapi.yaml",
+        ),
         source_type=SourceType.GITHUB,
     )
     second = _artifact(
@@ -174,6 +215,11 @@ def test_duplicate_openapi_operation_id_still_conflicts() -> None:
                 part_key="post:/invoices/{id}/cancel",
                 operation_id="cancelOrder",
             ),
+        ),
+        lookup_only_keys=(
+            "services/billing/openapi.yaml",
+            "openapi.yaml",
+            "acme/shopnova:services/billing/openapi.yaml",
         ),
         source_type=SourceType.GITHUB,
     )
