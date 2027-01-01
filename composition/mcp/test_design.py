@@ -61,7 +61,7 @@ from domain.errors import (
     ToolArgumentValidationError,
     ToolEvidenceChangedError,
     ToolInsufficientEvidenceError,
-    ToolMissingConfigurationError,
+    ToolMissingChatModelError,
     ToolSourceNotConnectedError,
     ToolSourceProviderMismatchError,
     ToolTargetNotFoundError,
@@ -725,7 +725,7 @@ _ERROR_MAP: tuple[tuple[type[BaseException], type[Exception]], ...] = (
     (SourceProviderMismatchError, ToolSourceProviderMismatchError),
     (TestDesignValidationError, ToolArgumentValidationError),
     (VectorStoreOutOfSync, ToolVectorStoreOutOfSyncError),
-    (ProfileNotFoundError, ToolMissingConfigurationError),
+    (ProfileNotFoundError, ToolMissingChatModelError),
 )
 
 

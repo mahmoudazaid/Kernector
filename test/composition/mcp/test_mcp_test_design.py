@@ -23,7 +23,7 @@ from domain.errors import (
     ToolArgumentValidationError,
     ToolEvidenceChangedError,
     ToolInsufficientEvidenceError,
-    ToolMissingConfigurationError,
+    ToolMissingChatModelError,
     ToolSourceNotConnectedError,
     ToolSourceProviderMismatchError,
     ToolTargetNotFoundError,
@@ -195,7 +195,7 @@ def test_missing_chat_profile_maps_to_missing_configuration(tmp_path: Path) -> N
 
     facade._build_chat_model = _missing_profile  # type: ignore[method-assign]
 
-    with pytest.raises(ToolMissingConfigurationError):
+    with pytest.raises(ToolMissingChatModelError):
         workflow.start(provider="github", locator=ISSUE_LOCATOR)
 
 
