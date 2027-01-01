@@ -11,6 +11,7 @@ from domain.errors import (
     ConnectorError,
     ConnectorUnavailableError,
     ToolFailureError,
+    ToolSourceNotConnectedError,
 )
 from domain.test_management.xray import XrayTestCreateSchema
 from domain.tool_approval import ToolApprovalPolicy
@@ -83,6 +84,15 @@ def test_takes_no_arguments(arguments: object) -> None:
 def test_auth_failures_propagate() -> None:
     with pytest.raises(ConnectorAuthError):
         _tool(_Importer(ConnectorAuthError("x"))).run({})
+
+
+def test_source_not_connected_propagates() -> None:
+    error = ToolSourceNotConnectedError("grant missing")
+
+    with pytest.raises(ToolSourceNotConnectedError) as caught:
+        _tool(_Importer(error)).run({})
+
+    assert caught.value is error
 
 
 @pytest.mark.parametrize(

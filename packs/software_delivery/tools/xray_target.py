@@ -77,6 +77,8 @@ class XrayTargetTool:
             raise
         except ConnectorUnavailableError as exc:
             raise ToolFailureError(MSG_XRAY_UNAVAILABLE) from exc
+        except ToolFailureError:
+            raise
         except Exception as exc:  # noqa: BLE001 - missing project, permissions or bad metadata
             raise ToolFailureError(
                 "Could not reach the Xray project for "

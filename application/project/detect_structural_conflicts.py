@@ -61,6 +61,30 @@ def _side_from_evidence(edge: ScopedRelationship, *, kind_prefix: str) -> Confli
     )
 
 
+def _lookup_only_aliases(artifact: ScopedArtifact) -> frozenset[str]:
+    """Return lookup-only aliases that are not uniqueness claims.
+
+    Path, basename, and source-id aliases stay in ``external_keys`` for exact
+    lookup. Duplicate current anchors still apply to issue keys, Jira keys,
+    OpenAPI operation ids, and ``METHOD /path`` claims.
+
+    Args:
+        artifact (ScopedArtifact): Authorized evidence row.
+
+    Returns:
+        frozenset[str]: Lookup-only keys, excluding keys also claimed as parts.
+    """
+    claim_keys = {
+        part.part_key for part in artifact.parts if part.part_key
+    }
+    claim_keys.update(
+        part.operation_id for part in artifact.parts if part.operation_id
+    )
+    return frozenset(
+        key for key in artifact.lookup_only_keys if key not in claim_keys
+    )
+
+
 def _duplicate_key_conflicts(
     scope: AuthorizedEvidenceScope,
 ) -> list[Conflict]:
@@ -73,7 +97,10 @@ def _duplicate_key_conflicts(
     by_key: dict[str, list[ScopedArtifact]] = defaultdict(list)
     by_operation: dict[str, list[ScopedArtifact]] = defaultdict(list)
     for artifact in artifacts:
+        aliases = _lookup_only_aliases(artifact)
         for key in artifact.external_keys:
+            if key in aliases:
+                continue
             by_key[key].append(artifact)
         for part in artifact.parts:
             if part.operation_id:

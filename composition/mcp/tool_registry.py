@@ -23,6 +23,7 @@ from domain.errors import (
     ToolFailureError,
     ToolInsufficientEvidenceError,
     ToolMetadataInsufficientError,
+    ToolMissingChatModelError,
     ToolMissingConfigurationError,
     ToolPermissionDeniedError,
     ToolRateLimitedError,
@@ -120,6 +121,10 @@ _SAFE_FAILURES: Mapping[type[ToolFailureError], tuple[str, str]] = {
     ToolMissingConfigurationError: (
         "missing_configuration",
         "The provider is not configured for this workspace",
+    ),
+    ToolMissingChatModelError: (
+        "missing_configuration",
+        "No active AI model profile is configured for this workspace",
     ),
     ToolPermissionDeniedError: (
         "permission_denied",

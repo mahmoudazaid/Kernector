@@ -1,9 +1,11 @@
 """GitHub repo files and issues → ArtifactDescriptor.
 
-``.md`` / ``.markdown`` files classify as ``DOCUMENT``. Sync skips unchanged
-revisions without rewriting descriptors, so files already indexed as
-``code_file`` keep that kind until a content revision change triggers
-``on_ready`` (re-sync or otherwise bump the connector revision).
+``.md`` / ``.markdown`` files classify as ``DOCUMENT``. File descriptors
+carry lookup keys for the repository path, distinct basename, and
+``SourceReference.source_id`` so exact identifier retrieval can find
+indexed code files. Sync skips unchanged revisions without rewriting
+descriptors, so files already indexed keep prior keys and kind until a
+content revision change triggers ``on_ready``.
 """
 
 from __future__ import annotations
@@ -37,6 +39,61 @@ DEFAULT_TEST_SUPPORT_GLOBS: tuple[str, ...] = (
     "**/steps/**",
     "**/step_definitions/**",
 )
+
+_MAX_KEY_LENGTH = 256
+
+
+def _usable_external_key(value: str) -> str | None:
+    """Return a lookup key when it is non-empty, printable, and within length.
+
+    Args:
+        value (str): Candidate external key.
+
+    Returns:
+        str | None: Stripped key, or ``None`` when it cannot be stored.
+    """
+    stripped = value.strip()
+    if not stripped or len(stripped) > _MAX_KEY_LENGTH:
+        return None
+    if any(ord(char) < 32 or ord(char) == 127 for char in stripped):
+        return None
+    return stripped
+
+
+def _unique_external_keys(*candidates: str) -> tuple[str, ...]:
+    """Deduplicate usable lookup keys while preserving first-seen order.
+
+    Args:
+        *candidates (str): Candidate keys in preference order.
+
+    Returns:
+        tuple[str, ...]: Unique usable keys.
+    """
+    keys: list[str] = []
+    seen: set[str] = set()
+    for candidate in candidates:
+        key = _usable_external_key(candidate)
+        if key is None or key in seen:
+            continue
+        seen.add(key)
+        keys.append(key)
+    return tuple(keys)
+
+
+def _file_identity_keys(document: SourceDocument, path: str) -> tuple[str, ...]:
+    """Build path, distinct basename, and source-id lookup keys for a file.
+
+    Args:
+        document (SourceDocument): Indexed GitHub file document.
+        path (str): Repository-relative file path from connector metadata.
+
+    Returns:
+        tuple[str, ...]: Lookup aliases. Identity remains ``SourceReference``.
+    """
+    posix = path.replace("\\", "/")
+    name = PurePosixPath(posix).name
+    basename = name if name != posix else ""
+    return _unique_external_keys(posix, basename, document.reference.source_id)
 
 
 def _path_matches(path: str, patterns: Sequence[str]) -> bool:
@@ -88,11 +145,19 @@ class GitHubArtifactDescriptorExtractor:
         name = PurePosixPath(path.replace("\\", "/")).name.lower()
         if name.startswith("openapi.") or name.startswith("swagger."):
             extraction = extract_openapi_parts(document)
+            identity_keys = _file_identity_keys(document, path)
+            claim_keys = frozenset(extraction.external_keys)
             return ArtifactDescriptor(
                 reference=document.reference,
                 revision=revision,
                 kind=extraction.kind,
-                external_keys=extraction.external_keys,
+                external_keys=_unique_external_keys(
+                    *extraction.external_keys,
+                    *identity_keys,
+                ),
+                lookup_only_keys=tuple(
+                    key for key in identity_keys if key not in claim_keys
+                ),
                 parts=extraction.parts,
                 title=document.metadata.title,
                 url=url if isinstance(url, str) and url.strip() else None,
@@ -107,11 +172,13 @@ class GitHubArtifactDescriptorExtractor:
             kind = ArtifactKind.DOCUMENT
         else:
             kind = ArtifactKind.CODE_FILE
+        identity_keys = _file_identity_keys(document, path)
         return ArtifactDescriptor(
             reference=document.reference,
             revision=revision,
             kind=kind,
-            external_keys=(),
+            external_keys=identity_keys,
+            lookup_only_keys=identity_keys,
             title=document.metadata.title,
             url=url if isinstance(url, str) and url.strip() else None,
         )

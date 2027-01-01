@@ -49,6 +49,7 @@ def _scope_from_evidence(evidence: dict) -> AuthorizedEvidenceScope:
             referenced_operation_ids=tuple(
                 item.get("referenced_operation_ids", ())
             ),
+            lookup_only_keys=tuple(item.get("lookup_only_keys", ())),
         )
         for item in evidence.get("artifacts", ())
     )
