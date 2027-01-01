@@ -44,7 +44,12 @@ class CreateXrayTestsResult(BaseModel):
 
 
 class _CallerBoundXrayImporter:
-    """Proxy that resolves the workspace importer on every destination call."""
+    """Proxy that resolves the workspace importer on every destination call.
+
+    Missing Hub grants and Jira reauthorization failures are mapped to
+    ``ToolSourceNotConnectedError`` so MCP reports ``source_not_connected``
+    (#769). Chat keeps the application errors for HTTP 409 mapping.
+    """
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
@@ -69,7 +74,36 @@ class _CallerBoundXrayImporter:
 
     def __getattr__(self, name: str) -> Any:
         # Forward XrayTestImporter / XrayIssueLookup / XrayTestUpdater ports.
-        return getattr(self._importer(), name)
+        # Lookup of ``schema`` on the lazy importer calls ``_client()`` immediately.
+        attr = _map_xray_source_errors(lambda: getattr(self._importer(), name))
+        if not callable(attr):
+            return attr
+
+        def _mapped(*args: object, **kwargs: object) -> Any:
+            return _map_xray_source_errors(lambda: attr(*args, **kwargs))
+
+        return _mapped
+
+
+def _map_xray_source_errors(call: Callable[[], Any]) -> Any:
+    """Map disconnected or reauth-required Xray sources to the MCP tool code."""
+    from application.errors import (
+        JiraReauthorizationRequiredError,
+        SourceNotConnectedError,
+        SourceReauthorizationRequiredError,
+    )
+    from domain.errors import ToolSourceNotConnectedError
+
+    try:
+        return call()
+    except (
+        SourceNotConnectedError,
+        SourceReauthorizationRequiredError,
+        JiraReauthorizationRequiredError,
+    ) as exc:
+        raise ToolSourceNotConnectedError(
+            ToolSourceNotConnectedError.__doc__ or type(exc).__name__
+        ) from exc
 
 
 @dataclass(frozen=True, slots=True)
