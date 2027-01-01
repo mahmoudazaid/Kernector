@@ -61,6 +61,7 @@ from domain.errors import (
     ToolArgumentValidationError,
     ToolEvidenceChangedError,
     ToolInsufficientEvidenceError,
+    ToolMissingConfigurationError,
     ToolSourceNotConnectedError,
     ToolSourceProviderMismatchError,
     ToolTargetNotFoundError,
@@ -69,6 +70,7 @@ from domain.errors import (
     ToolVectorStoreOutOfSyncError,
     ToolVersionConflictError,
 )
+from domain.providers.errors import ProfileNotFoundError
 from infrastructure.config import Settings
 from packs.software_delivery.test_design.client_evidence import (
     CLIENT_EVIDENCE_LIMIT_GUIDANCE,
@@ -723,6 +725,7 @@ _ERROR_MAP: tuple[tuple[type[BaseException], type[Exception]], ...] = (
     (SourceProviderMismatchError, ToolSourceProviderMismatchError),
     (TestDesignValidationError, ToolArgumentValidationError),
     (VectorStoreOutOfSync, ToolVectorStoreOutOfSyncError),
+    (ProfileNotFoundError, ToolMissingConfigurationError),
 )
 
 

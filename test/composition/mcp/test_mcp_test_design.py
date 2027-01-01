@@ -23,6 +23,7 @@ from domain.errors import (
     ToolArgumentValidationError,
     ToolEvidenceChangedError,
     ToolInsufficientEvidenceError,
+    ToolMissingConfigurationError,
     ToolSourceNotConnectedError,
     ToolSourceProviderMismatchError,
     ToolTargetNotFoundError,
@@ -30,6 +31,7 @@ from domain.errors import (
     ToolUnsupportedSourceError,
     ToolVersionConflictError,
 )
+from domain.providers.errors import ProfileNotFoundError
 from test.composition.test_design.test_design_fakes import (
     ISSUE_LOCATOR,
     RecordingIssueReader,
@@ -181,6 +183,19 @@ def test_source_grant_errors_map_to_source_not_connected(
     workflow, _facade = _workflow(tmp_path, oauth_preflight=_preflight)
 
     with pytest.raises(ToolSourceNotConnectedError):
+        workflow.start(provider="github", locator=ISSUE_LOCATOR)
+
+
+def test_missing_chat_profile_maps_to_missing_configuration(tmp_path: Path) -> None:
+    """A missing workspace chat profile is a configuration failure (#771)."""
+    workflow, facade = _workflow(tmp_path)
+
+    def _missing_profile() -> object:
+        raise ProfileNotFoundError("profile not found")
+
+    facade._build_chat_model = _missing_profile  # type: ignore[method-assign]
+
+    with pytest.raises(ToolMissingConfigurationError):
         workflow.start(provider="github", locator=ISSUE_LOCATOR)
 
 
