@@ -9,7 +9,11 @@ import pytest
 
 from application.artifact.lookup import LookupArtifacts
 from application.contracts import RetrieveRequest
-from application.cross_workspace.retrieve import CrossWorkspaceRewriteAndRetrieve
+from application.cross_workspace.retrieve import (
+    CrossWorkspaceRetrievalError,
+    CrossWorkspaceRewriteAndRetrieve,
+    workspace_id_from_hit,
+)
 from application.retrieve_knowledge import RetrieveKnowledge
 from application.sync.vector_store_consistency import (
     VectorStoreOutOfSync,
@@ -18,6 +22,7 @@ from application.sync.vector_store_consistency import (
 from domain.artifact.models import ArtifactDescriptor
 from domain.auth.models import WorkspaceMembership
 from domain.auth.principal import Principal
+from domain.errors import VectorStoreError
 from domain.knowledge import (
     CatalogDocument,
     CatalogStatus,
@@ -416,3 +421,87 @@ def test_copies_of_one_file_do_not_fill_every_slot() -> None:
 
     assert len(result.hits) == 1
     assert result.hits[0].chunk.source_id == api.reference.source_id
+
+
+def _issue_descriptor() -> ArtifactDescriptor:
+    return ArtifactDescriptor(
+        reference=SourceReference("cloud/PROJ:PROJ-7", SourceType.JIRA),
+        revision="rev-1",
+        kind="work_item",
+        external_keys=("PROJ-7",),
+        title="PROJ-7",
+    )
+
+
+def test_issue_key_in_two_workspaces_keeps_both_copies() -> None:
+    issue = _issue_descriptor()
+    retrieves = {
+        "ws_a": _workspace_retrieve(issue, indexed_chunks=False),
+        "ws_b": _workspace_retrieve(issue, indexed_chunks=False),
+    }
+    query = "explain PROJ-7"
+
+    result = _orchestrator(retrieves, rewritten=query).execute(
+        RetrieveRequest(query=query, retrieval_limit=5)
+    )
+    workspaces = {
+        workspace_id_from_hit(hit)
+        for hit in result.hits
+        if hit.chunk.source_id == issue.reference.source_id
+    }
+
+    assert workspaces == {"ws_a", "ws_b"}
+
+
+def test_explicit_identifier_in_two_workspaces_keeps_both_copies() -> None:
+    issue = _issue_descriptor()
+    retrieves = {
+        "ws_a": _workspace_retrieve(issue, indexed_chunks=False),
+        "ws_b": _workspace_retrieve(issue, indexed_chunks=False),
+    }
+
+    result = _orchestrator(retrieves, rewritten="").execute(
+        RetrieveRequest(query="", retrieval_limit=5, identifiers=("PROJ-7",))
+    )
+    workspaces = {
+        workspace_id_from_hit(hit)
+        for hit in result.hits
+        if hit.chunk.source_id == issue.reference.source_id
+    }
+
+    assert workspaces == {"ws_a", "ws_b"}
+
+
+def test_pinned_consistency_store_failure_is_retrieval_error() -> None:
+    issue = _issue_descriptor()
+    retrieve = _workspace_retrieve(issue, indexed_chunks=False)
+    original = retrieve.assert_hit_sources_consistent
+
+    def flaky(hits: tuple[object, ...] | list[object]) -> None:
+        if hits:
+            raise VectorStoreError("store down")
+        original(hits)
+
+    retrieve.assert_hit_sources_consistent = flaky  # type: ignore[method-assign]
+    query = "explain PROJ-7"
+
+    with pytest.raises(CrossWorkspaceRetrievalError):
+        _orchestrator({"ws_a": retrieve}, rewritten=query).execute(
+            RetrieveRequest(query=query, retrieval_limit=5)
+        )
+
+
+def test_pooled_pin_catalog_failure_is_retrieval_error() -> None:
+    issue = _issue_descriptor()
+    retrieve = _workspace_retrieve(issue, indexed_chunks=False)
+
+    def boom(_reference: SourceReference) -> ArtifactDescriptor | None:
+        raise RuntimeError("catalog down")
+
+    retrieve._descriptor_for = boom  # type: ignore[method-assign]
+    query = "explain PROJ-7"
+
+    with pytest.raises(CrossWorkspaceRetrievalError):
+        _orchestrator({"ws_a": retrieve}, rewritten=query).execute(
+            RetrieveRequest(query=query, retrieval_limit=5)
+        )

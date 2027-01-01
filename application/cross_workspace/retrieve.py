@@ -20,6 +20,7 @@ from application.input_safety import reject_unsafe_query
 from application.observability import log_operation
 from application.retrieve_knowledge import (
     RetrieveKnowledge,
+    collapse_lookup_only_exact_copies,
     pin_authorized_exact_hits,
 )
 from application.rewrite_and_retrieve import QueryRewriteFailure
@@ -204,30 +205,6 @@ def _merge_exact_hybrid(
     return tuple(merged)
 
 
-def _collapse_exact_source_copies(
-    hits: Sequence[ScoredChunk],
-) -> tuple[ScoredChunk, ...]:
-    """Keep the first pinned copy of each ``(source_type, source_id)``.
-
-    Args:
-        hits (Sequence[ScoredChunk]): Pinned exact hits, possibly duplicated
-            across workspaces.
-
-    Returns:
-        tuple[ScoredChunk, ...]: One hit per source identity, in input order.
-    """
-    kept: list[ScoredChunk] = []
-    seen: set[tuple[str, str]] = set()
-    for hit in hits:
-        reference = hit.chunk.reference
-        key = (str(reference.source_type), reference.source_id)
-        if key in seen:
-            continue
-        seen.add(key)
-        kept.append(hit)
-    return tuple(kept)
-
-
 def _tie_break_sort(hits: Sequence[ScoredChunk]) -> tuple[ScoredChunk, ...]:
     """Deterministic order: score desc, then workspace/source/chunk identity."""
     return tuple(
@@ -377,17 +354,27 @@ class CrossWorkspaceRewriteAndRetrieve:
             vector_pool.extend(vector)
             lexical_pool.extend(lexical)
 
-        pinned_exact, pinning_applied = self._pin_pooled_exact(
-            tuple(exact_pool),
-            retrieve_request,
-            retrieve_cache=retrieve_cache,
-            retrieve_lock=retrieve_lock,
-        )
-        # Check every pinned copy before collapsing so an out-of-sync duplicate
-        # of a unique source still fails closed.
-        self._assert_pinned_exact_consistent(pinned_exact, retrieve_cache)
+        try:
+            pinned_exact, pinning_applied, pinned_pairs = self._pin_pooled_exact(
+                tuple(exact_pool),
+                retrieve_request,
+                retrieve_cache=retrieve_cache,
+                retrieve_lock=retrieve_lock,
+            )
+            # Check every pinned copy before collapsing so an out-of-sync duplicate
+            # of a unique source still fails closed.
+            self._assert_pinned_exact_consistent(pinned_exact, retrieve_cache)
+        except VectorStoreOutOfSync:
+            raise
+        except CrossWorkspaceRetrievalError:
+            raise
+        except Exception as error:
+            raise CrossWorkspaceRetrievalError(
+                "Cross-workspace retrieval failed for an eligible workspace",
+                cause=error,
+            ) from error
         exact_pool = (
-            list(_collapse_exact_source_copies(pinned_exact))
+            list(collapse_lookup_only_exact_copies(pinned_pairs, retrieve_request))
             if pinning_applied
             else list(pinned_exact)
         )
@@ -569,7 +556,11 @@ class CrossWorkspaceRewriteAndRetrieve:
         *,
         retrieve_cache: dict[str, RetrieveKnowledge],
         retrieve_lock: Lock,
-    ) -> tuple[tuple[ScoredChunk, ...], bool]:
+    ) -> tuple[
+        tuple[ScoredChunk, ...],
+        bool,
+        tuple[tuple[ScoredChunk, ArtifactDescriptor], ...],
+    ]:
         """Pin authorized exact hits after pooling, using pooled uniqueness.
 
         Fake retrieves without ``descriptor_for`` keep canned exact hits so
@@ -588,28 +579,33 @@ class CrossWorkspaceRewriteAndRetrieve:
             retrieve_lock (Lock): Guards retrieve cache access.
 
         Returns:
-            tuple[tuple[ScoredChunk, ...], bool]: Pinned hits and whether
-                descriptor-backed pinning ran. ``False`` means canned exact
-                hits were returned unchanged.
+            tuple: Pinned hits, whether descriptor-backed pinning ran, and
+                the pinned hit/descriptor pairs. ``False`` means canned
+                exact hits were returned unchanged.
         """
         if not exact:
-            return ((), False)
+            return ((), False, ())
         resolved: list[tuple[ScoredChunk, ArtifactDescriptor]] = []
         for hit in exact:
             workspace_id = workspace_id_from_hit(hit)
             if not workspace_id:
-                return (tuple(exact), False)
+                return (tuple(exact), False, ())
             retrieve = self._cached_retrieve(
                 workspace_id, retrieve_cache, retrieve_lock
             )
             descriptor_for = getattr(retrieve, "descriptor_for", None)
             if not callable(descriptor_for):
-                return (tuple(exact), False)
+                return (tuple(exact), False, ())
             descriptor = descriptor_for(hit.chunk.reference)
             if descriptor is None:
                 continue
             resolved.append((hit, descriptor))
-        return (pin_authorized_exact_hits(tuple(resolved), request), True)
+        pinned_hits = pin_authorized_exact_hits(tuple(resolved), request)
+        pinned_ids = {id(hit) for hit in pinned_hits}
+        pinned_pairs = tuple(
+            pair for pair in resolved if id(pair[0]) in pinned_ids
+        )
+        return (pinned_hits, True, pinned_pairs)
 
     def _assert_pinned_exact_consistent(
         self,

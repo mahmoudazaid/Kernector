@@ -247,6 +247,74 @@ def pin_authorized_exact_hits(
     )
 
 
+def _pinned_only_via_lookup_only_alias(
+    descriptor: ArtifactDescriptor,
+    keys: Sequence[str],
+    identifier_keys: frozenset[str],
+) -> bool:
+    """True when *descriptor* matched only lookup-only aliases in query text.
+
+    Identifier keys and uniqueness-claim keys (issue keys, operation ids,
+    ``METHOD /path``) are not lookup-only pins.
+
+    Args:
+        descriptor (ArtifactDescriptor): Pinned exact-hit descriptor.
+        keys (Sequence[str]): Lookup keys used for this request.
+        identifier_keys (frozenset[str]): Keys supplied as identifiers.
+
+    Returns:
+        bool: Whether every matching key is a lookup-only alias.
+    """
+    matching_keys = [
+        key
+        for key in keys
+        if _descriptor_matches_lookup_key(descriptor, key)
+    ]
+    if not matching_keys:
+        return False
+    if any(key in identifier_keys for key in matching_keys):
+        return False
+    aliases = _lookup_only_aliases(descriptor)
+    return all(key in aliases for key in matching_keys)
+
+
+def collapse_lookup_only_exact_copies(
+    hits: Sequence[tuple[ScoredChunk, ArtifactDescriptor]],
+    request: RetrieveRequest,
+) -> tuple[ScoredChunk, ...]:
+    """Collapse copies of one identity only when pinned by a lookup-only alias.
+
+    Issue keys, operation ids, and explicit identifiers keep one hit per
+    workspace. Unique filename or path aliases still collapse copies so they
+    do not fill every retrieval slot.
+
+    Args:
+        hits (Sequence[tuple[ScoredChunk, ArtifactDescriptor]]): Pinned exact
+            hits paired with their descriptors, in input order.
+        request (RetrieveRequest): Rewritten retrieval request.
+
+    Returns:
+        tuple[ScoredChunk, ...]: Hits after collapsing lookup-only alias
+            copies, in input order.
+    """
+    keys = lookup_keys_for_request(request)
+    identifier_keys = _identifier_keys(request)
+    if not keys:
+        return tuple(hit for hit, _descriptor in hits)
+    kept: list[ScoredChunk] = []
+    seen_lookup_only: set[tuple[str, str]] = set()
+    for hit, descriptor in hits:
+        if _pinned_only_via_lookup_only_alias(
+            descriptor, keys, identifier_keys
+        ):
+            identity = _source_key(descriptor.reference)
+            if identity in seen_lookup_only:
+                continue
+            seen_lookup_only.add(identity)
+        kept.append(hit)
+    return tuple(kept)
+
+
 def _candidate_limit(retrieval_limit: int) -> int:
     return max(retrieval_limit, retrieval_limit * _HYBRID_CANDIDATE_MULTIPLIER)
 
