@@ -1,0 +1,225 @@
+[
+    {
+      "case_id": "ROUTE-001",
+      "scenario": "Direct response",
+      "workload": "Return a scripted final answer without requesting tools.",
+      "expected_nodes_logical": [
+        "agent"
+      ],
+      "expected_executed_tool_attempts": [],
+      "expected_outcome": "completed",
+      "observability_requirements": [
+        "model input/output",
+        "model duration",
+        "token usage when reported"
+      ],
+      "fixture_policy": "Use identical deterministic scripted model responses and isolated synthetic tools for both vendors; fixture names are proposed test doubles, not production tool names. No external writes."
+    },
+    {
+      "case_id": "ROUTE-002",
+      "scenario": "Single tool call",
+      "workload": "Request one registered read-only fixture tool, then return a final answer.",
+      "expected_nodes_logical": [
+        "agent",
+        "tools",
+        "agent"
+      ],
+      "expected_executed_tool_attempts": [
+        "fixture_read"
+      ],
+      "expected_outcome": "completed",
+      "observability_requirements": [
+        "tool name",
+        "input/output",
+        "duration",
+        "parent trace"
+      ],
+      "fixture_policy": "Use identical deterministic scripted model responses and isolated synthetic tools for both vendors; fixture names are proposed test doubles, not production tool names. No external writes."
+    },
+    {
+      "case_id": "ROUTE-003",
+      "scenario": "Multiple sequential tools",
+      "workload": "Request fixture_read, then fixture_lookup in a separate model turn, then finish.",
+      "expected_nodes_logical": [
+        "agent",
+        "tools",
+        "agent",
+        "tools",
+        "agent"
+      ],
+      "expected_executed_tool_attempts": [
+        "fixture_read",
+        "fixture_lookup"
+      ],
+      "expected_outcome": "completed",
+      "observability_requirements": [
+        "tool order",
+        "parent trace",
+        "individual durations"
+      ],
+      "fixture_policy": "Use identical deterministic scripted model responses and isolated synthetic tools for both vendors; fixture names are proposed test doubles, not production tool names. No external writes."
+    },
+    {
+      "case_id": "ROUTE-004",
+      "scenario": "Repeated tool calls",
+      "workload": "Request fixture_read twice in separate turns, then finish.",
+      "expected_nodes_logical": [
+        "agent",
+        "tools",
+        "agent",
+        "tools",
+        "agent"
+      ],
+      "expected_executed_tool_attempts": [
+        "fixture_read",
+        "fixture_read"
+      ],
+      "expected_outcome": "completed",
+      "observability_requirements": [
+        "distinct call IDs",
+        "call count",
+        "duration per call"
+      ],
+      "fixture_policy": "Use identical deterministic scripted model responses and isolated synthetic tools for both vendors; fixture names are proposed test doubles, not production tool names. No external writes."
+    },
+    {
+      "case_id": "ROUTE-005",
+      "scenario": "Tool execution failure",
+      "workload": "Request fixture_fail configured to raise ToolFailureError.",
+      "expected_nodes_logical": [
+        "agent",
+        "tools"
+      ],
+      "expected_executed_tool_attempts": [
+        "fixture_fail"
+      ],
+      "expected_outcome": "error",
+      "observability_requirements": [
+        "error type",
+        "failed operation",
+        "trace correlation"
+      ],
+      "fixture_policy": "Use identical deterministic scripted model responses and isolated synthetic tools for both vendors; fixture names are proposed test doubles, not production tool names. No external writes.",
+      "expected_error_handling": "ToolFailureError propagates; no final answer required."
+    },
+    {
+      "case_id": "ROUTE-006",
+      "scenario": "Invalid tool arguments",
+      "workload": "Request fixture_read with arguments that cause ToolArgumentValidationError, then return a final answer.",
+      "expected_nodes_logical": [
+        "agent",
+        "tools",
+        "agent"
+      ],
+      "expected_executed_tool_attempts": [
+        "fixture_read"
+      ],
+      "expected_outcome": "completed",
+      "observability_requirements": [
+        "validation error message",
+        "tool attempt",
+        "model recovery"
+      ],
+      "fixture_policy": "Use identical deterministic scripted model responses and isolated synthetic tools for both vendors; fixture names are proposed test doubles, not production tool names. No external writes.",
+      "expected_error_handling": "ToolArgumentValidationError is converted to a model-facing tool message; do not require a failed root trace."
+    },
+    {
+      "case_id": "ROUTE-007",
+      "scenario": "Human approval pending",
+      "workload": "Request fixture_write configured to require approval; stop at interrupt without a decision.",
+      "expected_nodes_logical": [
+        "agent",
+        "tools"
+      ],
+      "expected_executed_tool_attempts": [],
+      "expected_outcome": "pending_approval",
+      "observability_requirements": [
+        "approval ID",
+        "requested tool",
+        "interrupt",
+        "no tool execution"
+      ],
+      "fixture_policy": "Use identical deterministic scripted model responses and isolated synthetic tools for both vendors; fixture names are proposed test doubles, not production tool names. No external writes.",
+      "approval": {
+        "required": true,
+        "decision": null,
+        "requested_tool": "fixture_write",
+        "require_checkpoint_and_conversation_scope": true,
+        "allow_tools_node_reentry_on_resume": true
+      }
+    },
+    {
+      "case_id": "ROUTE-008",
+      "scenario": "Human approval accepted",
+      "workload": "Request approval-gated fixture_write, interrupt, then resume with approve.",
+      "expected_nodes_logical": [
+        "agent",
+        "tools",
+        "agent"
+      ],
+      "expected_executed_tool_attempts": [
+        "fixture_write"
+      ],
+      "expected_outcome": "completed",
+      "observability_requirements": [
+        "approval decision",
+        "correlation across resume",
+        "one write execution"
+      ],
+      "fixture_policy": "Use identical deterministic scripted model responses and isolated synthetic tools for both vendors; fixture names are proposed test doubles, not production tool names. No external writes.",
+      "approval": {
+        "required": true,
+        "decision": "approve",
+        "requested_tool": "fixture_write",
+        "require_checkpoint_and_conversation_scope": true,
+        "allow_tools_node_reentry_on_resume": true
+      }
+    },
+    {
+      "case_id": "ROUTE-009",
+      "scenario": "Human approval rejected",
+      "workload": "Request approval-gated fixture_write, interrupt, then resume with reject and return a final answer.",
+      "expected_nodes_logical": [
+        "agent",
+        "tools",
+        "agent"
+      ],
+      "expected_executed_tool_attempts": [],
+      "expected_outcome": "completed",
+      "observability_requirements": [
+        "rejection decision",
+        "cancellation message",
+        "no write execution"
+      ],
+      "fixture_policy": "Use identical deterministic scripted model responses and isolated synthetic tools for both vendors; fixture names are proposed test doubles, not production tool names. No external writes.",
+      "approval": {
+        "required": true,
+        "decision": "reject",
+        "requested_tool": "fixture_write",
+        "require_checkpoint_and_conversation_scope": true,
+        "allow_tools_node_reentry_on_resume": true
+      }
+    },
+    {
+      "case_id": "ROUTE-010",
+      "scenario": "Maximum steps reached",
+      "workload": "Set max_steps=1; request fixture_read on first model turn and allow the next agent node to enforce the limit.",
+      "expected_nodes_logical": [
+        "agent",
+        "tools",
+        "agent"
+      ],
+      "expected_executed_tool_attempts": [
+        "fixture_read"
+      ],
+      "expected_outcome": "truncated",
+      "observability_requirements": [
+        "step limit",
+        "termination status",
+        "no second model invocation"
+      ],
+      "fixture_policy": "Use identical deterministic scripted model responses and isolated synthetic tools for both vendors; fixture names are proposed test doubles, not production tool names. No external writes.",
+      "max_steps": 1
+    }
+  ]
+  

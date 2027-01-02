@@ -62,6 +62,8 @@ data/auth/
 # Local scratch output
 .tmp-*
 
+tmp/
+
 # Spike local clones / run scratch (not tracked)
 data/eval/spikes/**/.run/
 docs/spikes/**/poc/**/graphify-out/

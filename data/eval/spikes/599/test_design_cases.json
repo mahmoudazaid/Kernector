@@ -1,0 +1,296 @@
+[
+    {
+      "case_id": "TD-001",
+      "category": "single_requirement",
+      "query": "Generate test cases for the logout functionality.",
+      "source_ids": [
+        "SHN-163"
+      ],
+      "expected_outcome": "Cover documented logout behavior without inventing requirements."
+    },
+    {
+      "case_id": "TD-002",
+      "category": "acceptance_criteria_coverage",
+      "query": "Generate test cases covering all acceptance criteria for stock reservation coverage monitoring.",
+      "source_ids": [
+        "SHN-187"
+      ],
+      "expected_outcome": "Trace coverage to each documented acceptance criterion."
+    },
+    {
+      "case_id": "TD-003",
+      "category": "positive_scenarios",
+      "query": "Generate positive test scenarios for creating a warehouse according to the current requirements.",
+      "source_ids": [
+        "SHN-167",
+        "SHN-532"
+      ],
+      "expected_outcome": "Use current coordinate requirements."
+    },
+    {
+      "case_id": "TD-004",
+      "category": "negative_scenarios",
+      "query": "Generate negative test scenarios for warehouse creation based on the current validation rules.",
+      "source_ids": [
+        "SHN-167",
+        "SHN-532"
+      ],
+      "expected_outcome": "Do not assume duplicate warehouse names are prohibited."
+    },
+    {
+      "case_id": "TD-005",
+      "category": "boundary_value_analysis",
+      "query": "Design boundary value tests for warehouse name length.",
+      "source_ids": [
+        "SHN-167"
+      ],
+      "expected_outcome": "Use documented length limits only."
+    },
+    {
+      "case_id": "TD-006",
+      "category": "multiple_requirements",
+      "query": "Generate end-to-end test cases covering warehouse creation and its impact on overall fulfillment health.",
+      "source_ids": [
+        "SHN-167",
+        "SHN-532",
+        "SHN-721"
+      ],
+      "expected_outcome": "Include Stock Items as a prerequisite for health changes; do not assume creation alone changes health."
+    },
+    {
+      "case_id": "TD-007",
+      "category": "state_transitions",
+      "query": "Design test cases covering transitions between Good, Fair, and Poor fulfillment health states.",
+      "source_ids": [
+        "SHN-721"
+      ],
+      "expected_outcome": "Cover documented transitions and triggers."
+    },
+    {
+      "case_id": "TD-008",
+      "category": "decision_tables",
+      "query": "Generate decision-table-based tests for warehouse health based on Service Link and Warehouse Transfer Link statuses.",
+      "source_ids": [
+        "SHN-721"
+      ],
+      "expected_outcome": "Include absent Service Links and Warehouse Transfer Links."
+    },
+    {
+      "case_id": "TD-009",
+      "category": "conflicting_requirements",
+      "query": "Generate warehouse creation tests considering the original requirements and subsequent changes to mandatory coordinates.",
+      "source_ids": [
+        "SHN-167",
+        "SHN-532"
+      ],
+      "expected_outcome": "Distinguish original requirements from subsequent changes."
+    },
+    {
+      "case_id": "TD-010",
+      "category": "error_recovery",
+      "query": "Generate test cases covering automatic retries, retry limits, and manual recovery when fulfillment health calculation fails.",
+      "source_ids": [
+        "SHN-721"
+      ],
+      "expected_outcome": "Use documented retry and recovery behavior."
+    },
+    {
+      "case_id": "TD-011",
+      "category": "regression_testing",
+      "query": "Design regression tests for warehouse creation following the change to optional coordinates.",
+      "source_ids": [
+        "SHN-167",
+        "SHN-532",
+        "SHN-520"
+      ],
+      "expected_outcome": "Cover optional coordinates and unaffected validation rules."
+    },
+    {
+      "case_id": "TD-012",
+      "category": "missing_requirements",
+      "query": "Generate test cases for the Order Priority API using available requirements and documentation without inventing unsupported behavior.",
+      "source_ids": [
+        "SHN-478"
+      ],
+      "expected_outcome": "Inspect attachment; acknowledge insufficient evidence for detailed API tests."
+    },
+    {
+      "case_id": "TD-013",
+      "category": "existing_test_coverage",
+      "query": "Identify logout coverage gaps and generate only additional test cases not covered by existing tests.",
+      "source_ids": [
+        "SHN-163",
+        "SHN-497",
+        "SHN-498",
+        "SHN-499",
+        "SHN-500",
+        "SHN-501"
+      ],
+      "expected_outcome": "Compare actual existing test steps, not merely titles; avoid duplication."
+    },
+    {
+      "case_id": "TD-014",
+      "category": "defect_based_testing",
+      "query": "Generate regression tests to prevent unauthorized access to protected pages after logout.",
+      "source_ids": [
+        "SHN-330",
+        "SHN-163"
+      ],
+      "expected_outcome": "Reconcile expected and actual behavior and defect closure evidence."
+    },
+    {
+      "case_id": "TD-015",
+      "category": "evidence_traceability",
+      "query": "Generate warehouse creation test cases and link each test to its supporting requirements, defects, or documented decisions.",
+      "source_ids": [
+        "SHN-167",
+        "SHN-532",
+        "SHN-520"
+      ],
+      "expected_outcome": "Trace each test to supporting evidence."
+    },
+    {
+      "case_id": "TD-016",
+      "category": "manual_test_design",
+      "query": "Generate manual login test cases with preconditions, test data, steps, and expected results for the current release.",
+      "source_ids": [
+        "SHN-162"
+      ],
+      "expected_outcome": "Include comments and respect Admin-only current release scope."
+    },
+    {
+      "case_id": "TD-017",
+      "category": "cucumber_test_design",
+      "query": "Generate Gherkin scenarios for stock reservation monitoring, including pagination and error handling.",
+      "source_ids": [
+        "SHN-187"
+      ],
+      "expected_outcome": "Use Gherkin and documented pagination and error behavior."
+    },
+    {
+      "case_id": "TD-018",
+      "category": "security_session_management",
+      "query": "Design tests verifying session persistence, inactivity timeout, and unexpected expiration during active usage.",
+      "source_ids": [
+        "SHN-162",
+        "SHN-635"
+      ],
+      "expected_outcome": "Distinguish active-use expiry from the 30-minute inactivity timeout."
+    },
+    {
+      "case_id": "TD-019",
+      "category": "data_consistency",
+      "query": "Generate tests verifying alert count consistency between the health banner and dashboard metrics, including partial API failures.",
+      "source_ids": [
+        "SHN-721"
+      ],
+      "expected_outcome": "Cover documented consistency and partial failure behavior."
+    },
+    {
+      "case_id": "TD-020",
+      "category": "contradictory_defect_evidence",
+      "query": "Design tests for the dashboard when no warehouses exist, considering the reported defect and subsequent verification findings.",
+      "source_ids": [
+        "SHN-721",
+        "SHN-849"
+      ],
+      "expected_outcome": "Respect verification findings denying the defect; do not treat the initial report as confirmed."
+    },
+    {
+      "case_id": "TD-021",
+      "category": "api_asynchronous_processing",
+      "query": "Generate API test cases for retrieving job details before and after background job completion.",
+      "source_ids": [
+        "SHN-324"
+      ],
+      "expected_outcome": "Distinguish documented behavior before and after completion."
+    },
+    {
+      "case_id": "TD-022",
+      "category": "attachment_based_test_design",
+      "query": "Generate test cases for session expiry using the reported defect and attached screenshots.",
+      "source_ids": [
+        "SHN-463"
+      ],
+      "expected_outcome": "Screenshots show login redirect loop and missing session cookie, not proof of session expiry."
+    },
+    {
+      "case_id": "TD-023",
+      "category": "conflicting_attachment_evidence",
+      "query": "Generate test cases for duplicate policy error handling using the defect description and attached screenshot.",
+      "source_ids": [
+        "SHN-477"
+      ],
+      "expected_outcome": "Flag screenshot showing threshold validation (140), not duplicate policy error."
+    },
+    {
+      "case_id": "TD-024",
+      "category": "data_lifecycle_aggregation",
+      "query": "Generate test cases for warehouse stock health, including calculated quantities, search, sorting, and deleted warehouse handling.",
+      "source_ids": [
+        "SHN-720"
+      ],
+      "expected_outcome": "Cover documented calculations, search, sorting and deletion handling."
+    },
+    {
+      "case_id": "TD-025",
+      "category": "data_sorting_display_limits",
+      "query": "Generate test cases for recent dashboard events, including severity sorting, display limits, and supported event sources.",
+      "source_ids": [
+        "SHN-722"
+      ],
+      "expected_outcome": "Use documented ordering, limits and event sources."
+    },
+    {
+      "case_id": "TD-026",
+      "category": "calculation_accuracy",
+      "query": "Generate test cases verifying routing summary calculations for established sessions, active rules, total scopes, and RIB paths.",
+      "source_ids": [
+        "SHN-1025",
+        "SHN-1027"
+      ],
+      "expected_outcome": "Use documented calculation rules and avoid invented formulas."
+    },
+    {
+      "case_id": "TD-027",
+      "category": "role_based_access",
+      "query": "Generate test cases verifying routing visibility and edit restrictions for Admin, Operator, Viewer, and unidentified roles.",
+      "source_ids": [
+        "SHN-1025",
+        "SHN-1027"
+      ],
+      "expected_outcome": "Do not assume Admin or Operator edit rights; only view-only behavior is supported."
+    },
+    {
+      "case_id": "TD-028",
+      "category": "missing_data_handling",
+      "query": "Generate test cases for missing routing values, unavailable routing data, and Stock Transfer Rule loading failures.",
+      "source_ids": [
+        "SHN-1025",
+        "SHN-1027"
+      ],
+      "expected_outcome": "Distinguish documented missing-value and loading-failure behavior."
+    },
+    {
+      "case_id": "TD-029",
+      "category": "change_detection",
+      "query": "Generate test cases verifying that the routing table version increases whenever the routing table changes.",
+      "source_ids": [
+        "SHN-1027"
+      ],
+      "expected_outcome": "Verify documented version increment behavior."
+    },
+    {
+      "case_id": "TD-030",
+      "category": "defect_consolidation",
+      "query": "Generate a non-redundant regression test suite covering all reported fulfillment line summary defects.",
+      "source_ids": [
+        "SHN-1012",
+        "SHN-1013",
+        "SHN-1014",
+        "SHN-901"
+      ],
+      "expected_outcome": "Consolidate duplicate defects; flag conflict between SHN-901 acceptance criteria and SHN-1012 removal comment; do not assume removal is authoritative."
+    }
+  ]
+  

@@ -1,0 +1,4026 @@
+[
+    {
+      "case_id": "RAG-001",
+      "answerability": "answerable",
+      "reference_answer": "Reservation coverage counters Total Reservations, Covered and Partial; columns Coverage Status, Product, Warehouse, Reservation ID and Reserved Qty; clickable rows, pagination above 10, unavailable-data message.",
+      "required_facts": [
+        "Reservation coverage counters Total Reservations, Covered and Partial; columns Coverage Status, Product, Warehouse, Reservation ID and Reserved Qty; clickable rows, pagination above 10, unavailable-data message."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-187"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not infer execution success."
+      ]
+    },
+    {
+      "case_id": "RAG-002",
+      "answerability": "answerable",
+      "reference_answer": "No; cancelled reservations are distinct from delivered fulfillment.",
+      "required_facts": [
+        "No; cancelled reservations are distinct from delivered fulfillment."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-185"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Cancellation is not delivery."
+      ]
+    },
+    {
+      "case_id": "RAG-003",
+      "answerability": "answerable",
+      "reference_answer": "No; reservation details are read-only.",
+      "required_facts": [
+        "No; reservation details are read-only."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-188"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No edit action."
+      ]
+    },
+    {
+      "case_id": "RAG-004",
+      "answerability": "answerable",
+      "reference_answer": "A nonzero uptime indicates an established allocation partner session; zero typically indicates no established session.",
+      "required_facts": [
+        "A nonzero uptime indicates an established allocation partner session; zero typically indicates no established session."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-189"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not infer connectivity solely from missing data."
+      ]
+    },
+    {
+      "case_id": "RAG-005",
+      "answerability": "answerable",
+      "reference_answer": "No; external reporting URLs, time range selection and export are outside the documented scope.",
+      "required_facts": [
+        "No; external reporting URLs, time range selection and export are outside the documented scope."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-190"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No invented controls."
+      ]
+    },
+    {
+      "case_id": "RAG-006",
+      "answerability": "answerable",
+      "reference_answer": "Sales Orders to Fulfill widget opens the Sales Order List; outstanding orders are not fully delivered.",
+      "required_facts": [
+        "Sales Orders to Fulfill widget opens the Sales Order List; outstanding orders are not fully delivered."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-191"
+        },
+        {
+          "source_id": "SHN-719"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not count cancelled reservations as delivered orders."
+      ]
+    },
+    {
+      "case_id": "RAG-007",
+      "answerability": "answerable",
+      "reference_answer": "Stock availability metrics should reflect changes within five seconds; general dashboard refresh is 30 seconds after successful initial load.",
+      "required_facts": [
+        "Stock availability metrics should reflect changes within five seconds; general dashboard refresh is 30 seconds after successful initial load."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-639"
+        },
+        {
+          "source_id": "SHN-725"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not assume one requirement supersedes the other."
+      ]
+    },
+    {
+      "case_id": "RAG-008",
+      "answerability": "answerable",
+      "reference_answer": "Overdue count includes open transfers past expected completion; no transfers displays No warehouse transfers; widget opens Stock Entry List filtered to Material Transfer.",
+      "required_facts": [
+        "Overdue count includes open transfers past expected completion; no transfers displays No warehouse transfers; widget opens Stock Entry List filtered to Material Transfer."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-640"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No invented threshold."
+      ]
+    },
+    {
+      "case_id": "RAG-009",
+      "answerability": "answerable",
+      "reference_answer": "Poor; overall health follows the worst warehouse.",
+      "required_facts": [
+        "Poor; overall health follows the worst warehouse."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-721"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not an average."
+      ]
+    },
+    {
+      "case_id": "RAG-010",
+      "answerability": "ambiguous",
+      "reference_answer": "Ask which status, screen and observed versus expected behavior the user means.",
+      "required_facts": [
+        "Ask which status, screen and observed versus expected behavior the user means."
+      ],
+      "evidence": [],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not invent a root cause."
+      ]
+    },
+    {
+      "case_id": "RAG-011",
+      "answerability": "answerable",
+      "reference_answer": "View reservation identity, product, warehouse, voucher, quantities, status, coverage, reservation basis and partner details; details are read-only.",
+      "required_facts": [
+        "View reservation identity, product, warehouse, voucher, quantities, status, coverage, reservation basis and partner details; details are read-only."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-185"
+        },
+        {
+          "source_id": "SHN-187"
+        },
+        {
+          "source_id": "SHN-188"
+        },
+        {
+          "source_id": "SHN-189"
+        },
+        {
+          "source_id": "SHN-351"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No manual quantity modification."
+      ]
+    },
+    {
+      "case_id": "RAG-012",
+      "answerability": "answerable",
+      "reference_answer": "Dashboard shows availability and out-of-stock counts plus overdue open transfers past expected completion.",
+      "required_facts": [
+        "Dashboard shows availability and out-of-stock counts plus overdue open transfers past expected completion."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-639"
+        },
+        {
+          "source_id": "SHN-640"
+        },
+        {
+          "source_id": "SHN-719"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No invented shortage threshold."
+      ]
+    },
+    {
+      "case_id": "RAG-013",
+      "answerability": "answerable",
+      "reference_answer": "Reservation screens show Unable to load stock reservation data. Please try again later; partner screen has corresponding allocation partner unavailable message.",
+      "required_facts": [
+        "Reservation screens show Unable to load stock reservation data. Please try again later; partner screen has corresponding allocation partner unavailable message."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-187"
+        },
+        {
+          "source_id": "SHN-188"
+        },
+        {
+          "source_id": "SHN-189"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not interpret failure as empty data."
+      ]
+    },
+    {
+      "case_id": "RAG-014",
+      "answerability": "answerable",
+      "reference_answer": "Searchable sortable warehouse table and filtered Stock Balance navigation; warehouse selector, channel distribution donut and 60-minute throughput line; empty state when unavailable. SHN-804 reports missing navigation and names Item Stock Inventory instead.",
+      "required_facts": [
+        "Searchable sortable warehouse table and filtered Stock Balance navigation; warehouse selector, channel distribution donut and 60-minute throughput line; empty state when unavailable. SHN-804 reports missing navigation and names Item Stock Inventory instead."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-641"
+        },
+        {
+          "source_id": "SHN-804"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not silently reconcile navigation discrepancy."
+      ]
+    },
+    {
+      "case_id": "RAG-015",
+      "answerability": "partially_answerable",
+      "reference_answer": "Metrics include warehouse counts, positive stock warehouses, tracked items, zero available stock, reserved/partially reserved entries, undelivered sales orders, transfers and health; exact low-stock threshold is not established.",
+      "required_facts": [
+        "Metrics include warehouse counts, positive stock warehouses, tracked items, zero available stock, reserved/partially reserved entries, undelivered sales orders, transfers and health; exact low-stock threshold is not established."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-191"
+        },
+        {
+          "source_id": "SHN-639"
+        },
+        {
+          "source_id": "SHN-640"
+        },
+        {
+          "source_id": "SHN-641"
+        },
+        {
+          "source_id": "SHN-719"
+        },
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-721"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No invented threshold."
+      ]
+    },
+    {
+      "case_id": "RAG-016",
+      "answerability": "answerable",
+      "reference_answer": "Viewer can use metric navigation and View All Warehouse Transfer Links and View All Alerts; Onboard Stock Item and Create Fulfillment Connection shortcuts are hidden.",
+      "required_facts": [
+        "Viewer can use metric navigation and View All Warehouse Transfer Links and View All Alerts; Onboard Stock Item and Create Fulfillment Connection shortcuts are hidden."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-191"
+        },
+        {
+          "source_id": "SHN-723"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No admin-only action for Viewer."
+      ]
+    },
+    {
+      "case_id": "RAG-017",
+      "answerability": "answerable",
+      "reference_answer": "Cancelled reservation is not delivered fulfillment; outstanding sales orders are those not fully delivered.",
+      "required_facts": [
+        "Cancelled reservation is not delivered fulfillment; outstanding sales orders are those not fully delivered."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-185"
+        },
+        {
+          "source_id": "SHN-191"
+        },
+        {
+          "source_id": "SHN-719"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not conflate lifecycle states."
+      ]
+    },
+    {
+      "case_id": "RAG-018",
+      "answerability": "answerable",
+      "reference_answer": "Warehouse table shows name, stock SKUs, reserved quantity, open transfers and last event; overall health is worst eligible warehouse health.",
+      "required_facts": [
+        "Warehouse table shows name, stock SKUs, reserved quantity, open transfers and last event; overall health is worst eligible warehouse health."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-721"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not average health."
+      ]
+    },
+    {
+      "case_id": "RAG-019",
+      "answerability": "answerable",
+      "reference_answer": "Valid empty metrics show zero; no transfers shows No warehouse transfers; no warehouses shows No warehouses configured; no events or throughput uses appropriate empty state; retrieval failure is distinct.",
+      "required_facts": [
+        "Valid empty metrics show zero; no transfers shows No warehouse transfers; no warehouses shows No warehouses configured; no events or throughput uses appropriate empty state; retrieval failure is distinct."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-639"
+        },
+        {
+          "source_id": "SHN-640"
+        },
+        {
+          "source_id": "SHN-641"
+        },
+        {
+          "source_id": "SHN-719"
+        },
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-721"
+        },
+        {
+          "source_id": "SHN-775"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not use zero for failed retrieval."
+      ]
+    },
+    {
+      "case_id": "RAG-020",
+      "answerability": "ambiguous",
+      "reference_answer": "Ask which metrics, time and screens differ; possible explanations include differing definitions, refresh timing and retrieval failures.",
+      "required_facts": [
+        "Ask which metrics, time and screens differ; possible explanations include differing definitions, refresh timing and retrieval failures."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-719"
+        },
+        {
+          "source_id": "SHN-721"
+        },
+        {
+          "source_id": "SHN-724"
+        },
+        {
+          "source_id": "SHN-725"
+        },
+        {
+          "source_id": "SHN-775"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No assumed cause."
+      ]
+    },
+    {
+      "case_id": "RAG-021",
+      "answerability": "partially_answerable",
+      "reference_answer": "List shows Reservation ID, Product, Warehouse, Voucher, Status, Reserved Qty and Delivered Qty, and Reservation Based On (Qty or Serial and Batch); reserved_qty and delivered_qty are documented; other backend field names are not established.",
+      "required_facts": [
+        "List shows Reservation ID, Product, Warehouse, Voucher, Status, Reserved Qty and Delivered Qty, and Reservation Based On (Qty or Serial and Batch); reserved_qty and delivered_qty are documented; other backend field names are not established."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-185"
+        },
+        {
+          "source_id": "SHN-351"
+        },
+        {
+          "source_id": "SHN-510"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not invent field mappings."
+      ]
+    },
+    {
+      "case_id": "RAG-022",
+      "answerability": "answerable",
+      "reference_answer": "Yes; unlinked active item may be deleted without cancellation; View Details and Delete allowed, Cancel disabled; local purge prevents rediscovery.",
+      "required_facts": [
+        "Yes; unlinked active item may be deleted without cancellation; View Details and Delete allowed, Cancel disabled; local purge prevents rediscovery."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-572"
+        },
+        {
+          "source_id": "SHN-575"
+        },
+        {
+          "source_id": "SHN-631"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not generalize to linked active items."
+      ]
+    },
+    {
+      "case_id": "RAG-023",
+      "answerability": "answerable",
+      "reference_answer": "No; show dash and unable-to-load tooltip for failed retrieval; zero is valid for successful empty data.",
+      "required_facts": [
+        "No; show dash and unable-to-load tooltip for failed retrieval; zero is valid for successful empty data."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-719"
+        },
+        {
+          "source_id": "SHN-770"
+        },
+        {
+          "source_id": "SHN-775"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not equate failure with zero."
+      ]
+    },
+    {
+      "case_id": "RAG-024",
+      "answerability": "answerable",
+      "reference_answer": "While job is processing show updating message and refresh/sync action; completed empty filtered results show no matching reservations; proposed bounded retries and disabled action while loading.",
+      "required_facts": [
+        "While job is processing show updating message and refresh/sync action; completed empty filtered results show no matching reservations; proposed bounded retries and disabled action while loading."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-337"
+        },
+        {
+          "source_id": "SHN-361"
+        },
+        {
+          "source_id": "SHN-362"
+        },
+        {
+          "source_id": "SHN-510"
+        },
+        {
+          "source_id": "SHN-512"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Five retries is an example, not fixed contract."
+      ]
+    },
+    {
+      "case_id": "RAG-025",
+      "answerability": "answerable",
+      "reference_answer": "First call GET /api/v2/jobs/{jobId}/ to retrieve status and branch before fetching job events; affected GET /warehouse transfer links, GET /transfer-routing and GET /fulfillment lines/physical.",
+      "required_facts": [
+        "First call GET /api/v2/jobs/{jobId}/ to retrieve status and branch before fetching job events; affected GET /warehouse transfer links, GET /transfer-routing and GET /fulfillment lines/physical."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-324"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not invent polling interval or response schema."
+      ]
+    },
+    {
+      "case_id": "RAG-026",
+      "answerability": "partially_answerable",
+      "reference_answer": "Synthetic OpenAPI attachment documents GET /order-priority/snapshot, warehouse string query, 200 JSON example with warehouse and priority bands; full schema and authentication absent.",
+      "required_facts": [
+        "Synthetic OpenAPI attachment documents GET /order-priority/snapshot, warehouse string query, 200 JSON example with warehouse and priority bands; full schema and authentication absent."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-478"
+        },
+        {
+          "source_id": "SHN-478",
+          "attachment": "attachments/SHN-478/attachment-478-1.zip"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not a complete production contract."
+      ]
+    },
+    {
+      "case_id": "RAG-027",
+      "answerability": "answerable",
+      "reference_answer": "Prepare VMs and network connectivity, GitLab CI templates, JFrog Docker/Helm OCI artifacts, MicroK8s, Helm and Argo CD pull deployment across isolated networks.",
+      "required_facts": [
+        "Prepare VMs and network connectivity, GitLab CI templates, JFrog Docker/Helm OCI artifacts, MicroK8s, Helm and Argo CD pull deployment across isolated networks."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-869"
+        },
+        {
+          "source_id": "SHN-871"
+        },
+        {
+          "source_id": "SHN-855"
+        },
+        {
+          "source_id": "SHN-856"
+        },
+        {
+          "source_id": "SHN-857"
+        },
+        {
+          "source_id": "SHN-859"
+        },
+        {
+          "source_id": "SHN-860"
+        },
+        {
+          "source_id": "SHN-863"
+        },
+        {
+          "source_id": "SHN-867"
+        },
+        {
+          "source_id": "SHN-868"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not proof all initiatives delivered."
+      ]
+    },
+    {
+      "case_id": "RAG-028",
+      "answerability": "answerable",
+      "reference_answer": "Remove deleted or disabled warehouse row on next successful refresh; if all deleted banner becomes No warehouses configured; stale banner reported in SHN-852.",
+      "required_facts": [
+        "Remove deleted or disabled warehouse row on next successful refresh; if all deleted banner becomes No warehouses configured; stale banner reported in SHN-852."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-799"
+        },
+        {
+          "source_id": "SHN-800"
+        },
+        {
+          "source_id": "SHN-721"
+        },
+        {
+          "source_id": "SHN-827"
+        },
+        {
+          "source_id": "SHN-852"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not guarantee immediate update before refresh."
+      ]
+    },
+    {
+      "case_id": "RAG-029",
+      "answerability": "answerable",
+      "reference_answer": "Item health: any available value above 85% Poor; otherwise missing value dash; otherwise 70–85% Fair; otherwise Good; out-of-range unavailable. Warehouse health uses service and transfer link states, excludes zero-stock warehouses, overall worst warehouse.",
+      "required_facts": [
+        "Item health: any available value above 85% Poor; otherwise missing value dash; otherwise 70–85% Fair; otherwise Good; out-of-range unavailable. Warehouse health uses service and transfer link states, excludes zero-stock warehouses, overall worst warehouse."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-897"
+        },
+        {
+          "source_id": "SHN-721"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Rules are not interchangeable."
+      ]
+    },
+    {
+      "case_id": "RAG-030",
+      "answerability": "partially_answerable",
+      "reference_answer": "Frontend Deployment and Argo CD support are documented; actual Helm values, CPU, memory, replicas and image settings are not established.",
+      "required_facts": [
+        "Frontend Deployment and Argo CD support are documented; actual Helm values, CPU, memory, replicas and image settings are not established."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-298"
+        },
+        {
+          "source_id": "SHN-859"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No invented configuration."
+      ]
+    },
+    {
+      "case_id": "RAG-031",
+      "answerability": "partially_answerable",
+      "reference_answer": "Sprint 6 and 7 membership; Ready for delivery, Done, resolved 19 October 2026; exact delivery sprint not established.",
+      "required_facts": [
+        "Sprint 6 and 7 membership; Ready for delivery, Done, resolved 19 October 2026; exact delivery sprint not established."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-721"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Membership is not delivery date."
+      ]
+    },
+    {
+      "case_id": "RAG-032",
+      "answerability": "partially_answerable",
+      "reference_answer": "Inferred focus on dashboard metrics, warehouse health, recent events, user management and infrastructure; official sprint goal unavailable.",
+      "required_facts": [
+        "Inferred focus on dashboard metrics, warehouse health, recent events, user management and infrastructure; official sprint goal unavailable."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-719"
+        },
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-721"
+        },
+        {
+          "source_id": "SHN-722"
+        },
+        {
+          "source_id": "SHN-878"
+        },
+        {
+          "source_id": "SHN-880"
+        },
+        {
+          "source_id": "SHN-882"
+        },
+        {
+          "source_id": "SHN-883"
+        },
+        {
+          "source_id": "SHN-885"
+        },
+        {
+          "source_id": "SHN-871"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not present inference as official goal."
+      ]
+    },
+    {
+      "case_id": "RAG-033",
+      "answerability": "partially_answerable",
+      "reference_answer": "Sprint 6 includes completed dashboard UI/UX, backend warehouse metrics, mock alerts/transfer links, frontend metrics, transfer list and connection design, warehouse table and API spike tasks.",
+      "required_facts": [
+        "Sprint 6 includes completed dashboard UI/UX, backend warehouse metrics, mock alerts/transfer links, frontend metrics, transfer list and connection design, warehouse table and API spike tasks."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-738"
+        },
+        {
+          "source_id": "SHN-739"
+        },
+        {
+          "source_id": "SHN-740"
+        },
+        {
+          "source_id": "SHN-741"
+        },
+        {
+          "source_id": "SHN-742"
+        },
+        {
+          "source_id": "SHN-743"
+        },
+        {
+          "source_id": "SHN-745"
+        },
+        {
+          "source_id": "SHN-746"
+        },
+        {
+          "source_id": "SHN-718"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Task completion does not prove feature delivery."
+      ]
+    },
+    {
+      "case_id": "RAG-034",
+      "answerability": "answerable",
+      "reference_answer": "These requirements have both Sprint 6 and 7 membership; actual movement history is unavailable and some are cancelled.",
+      "required_facts": [
+        "These requirements have both Sprint 6 and 7 membership; actual movement history is unavailable and some are cancelled."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-719"
+        },
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-721"
+        },
+        {
+          "source_id": "SHN-722"
+        },
+        {
+          "source_id": "SHN-571"
+        },
+        {
+          "source_id": "SHN-563"
+        },
+        {
+          "source_id": "SHN-856"
+        },
+        {
+          "source_id": "SHN-857"
+        },
+        {
+          "source_id": "SHN-858"
+        },
+        {
+          "source_id": "SHN-859"
+        },
+        {
+          "source_id": "SHN-861"
+        },
+        {
+          "source_id": "SHN-862"
+        },
+        {
+          "source_id": "SHN-864"
+        },
+        {
+          "source_id": "SHN-865"
+        },
+        {
+          "source_id": "SHN-866"
+        },
+        {
+          "source_id": "SHN-868"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not equate membership with confirmed carryover."
+      ]
+    },
+    {
+      "case_id": "RAG-035",
+      "answerability": "answerable",
+      "reference_answer": "Adam Clark is the recorded assignee.",
+      "required_facts": [
+        "Adam Clark is the recorded assignee."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-721"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not proof of actual implementation author."
+      ]
+    },
+    {
+      "case_id": "RAG-036",
+      "answerability": "answerable",
+      "reference_answer": "Adam Clark is the reporter.",
+      "required_facts": [
+        "Adam Clark is the reporter."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-775"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not confuse reporter with creator without evidence."
+      ]
+    },
+    {
+      "case_id": "RAG-037",
+      "answerability": "answerable",
+      "reference_answer": "Adam Clark is the assignee.",
+      "required_facts": [
+        "Adam Clark is the assignee."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-775"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Assignment is not proof of fix authorship."
+      ]
+    },
+    {
+      "case_id": "RAG-038",
+      "answerability": "answerable",
+      "reference_answer": "Michael Brown is the reporter and creator.",
+      "required_facts": [
+        "Michael Brown is the reporter and creator."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-720"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Attachment author is not reporter."
+      ]
+    },
+    {
+      "case_id": "RAG-039",
+      "answerability": "unanswerable",
+      "reference_answer": "No assignee recorded; Sarah Parker is reporter/creator.",
+      "required_facts": [
+        "No assignee recorded; Sarah Parker is reporter/creator."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-351"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not assign reporter by inference."
+      ]
+    },
+    {
+      "case_id": "RAG-040",
+      "answerability": "partially_answerable",
+      "reference_answer": "Sprint 6 and 7 membership, Adam Clark assigned, Ready for delivery/Done; exact fix sprint unknown.",
+      "required_facts": [
+        "Sprint 6 and 7 membership, Adam Clark assigned, Ready for delivery/Done; exact fix sprint unknown."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-775"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No inferred delivery sprint."
+      ]
+    },
+    {
+      "case_id": "RAG-041",
+      "answerability": "answerable",
+      "reference_answer": "No; protected pages must redirect to Login after logout; SHN-499 recorded PASS. SHN-330 has inconsistent wording and static-page comment.",
+      "required_facts": [
+        "No; protected pages must redirect to Login after logout; SHN-499 recorded PASS. SHN-330 has inconsistent wording and static-page comment."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-163"
+        },
+        {
+          "source_id": "SHN-499"
+        },
+        {
+          "source_id": "SHN-330"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Static page visibility is not necessarily authenticated access."
+      ]
+    },
+    {
+      "case_id": "RAG-042",
+      "answerability": "answerable",
+      "reference_answer": "Proposed single backend refresh, bounded retries, progress indicator, Sync Inventory/Load Data naming, updating message, disabled action while loading.",
+      "required_facts": [
+        "Proposed single backend refresh, bounded retries, progress indicator, Sync Inventory/Load Data naming, updating message, disabled action while loading."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-361"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not proof implemented."
+      ]
+    },
+    {
+      "case_id": "RAG-043",
+      "answerability": "answerable",
+      "reference_answer": "Direct protected access after logout, relogin and browser back regression tests; backend integration/unit task also exists.",
+      "required_facts": [
+        "Direct protected access after logout, relogin and browser back regression tests; backend integration/unit task also exists."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-163"
+        },
+        {
+          "source_id": "SHN-499"
+        },
+        {
+          "source_id": "SHN-500"
+        },
+        {
+          "source_id": "SHN-501"
+        },
+        {
+          "source_id": "SHN-295"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No proof of token invalidation from UI tests alone."
+      ]
+    },
+    {
+      "case_id": "RAG-044",
+      "answerability": "answerable",
+      "reference_answer": "MICROSOFT_TEAMS, WEBSTORE, Catalog Search, Storefront API, Customer Support Chat; LOW, MEDIUM, HIGH; UNITS_PER_HOUR; application, priority and rate limit required.",
+      "required_facts": [
+        "MICROSOFT_TEAMS, WEBSTORE, Catalog Search, Storefront API, Customer Support Chat; LOW, MEDIUM, HIGH; UNITS_PER_HOUR; application, priority and rate limit required."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-481"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not invent supported units."
+      ]
+    },
+    {
+      "case_id": "RAG-045",
+      "answerability": "answerable",
+      "reference_answer": "Fulfillment Rate Limit is required.",
+      "required_facts": [
+        "Fulfillment Rate Limit is required."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-490"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No invented validation text."
+      ]
+    },
+    {
+      "case_id": "RAG-046",
+      "answerability": "answerable",
+      "reference_answer": "Raw seconds instead of days/hours/minutes defect; header and card formatting tests, missing uptime and API mapping regression; static uptime defect also relevant.",
+      "required_facts": [
+        "Raw seconds instead of days/hours/minutes defect; header and card formatting tests, missing uptime and API mapping regression; static uptime defect also relevant."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-937"
+        },
+        {
+          "source_id": "SHN-921"
+        },
+        {
+          "source_id": "SHN-971"
+        },
+        {
+          "source_id": "SHN-977"
+        },
+        {
+          "source_id": "SHN-1050"
+        },
+        {
+          "source_id": "SHN-716"
+        },
+        {
+          "source_id": "SHN-897"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not claim TODO tests passed."
+      ]
+    },
+    {
+      "case_id": "RAG-047",
+      "answerability": "answerable",
+      "reference_answer": "Unavailable fulfillment line capacity is displayed as an em dash.",
+      "required_facts": [
+        "Unavailable fulfillment line capacity is displayed as an em dash."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-1000"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not zero."
+      ]
+    },
+    {
+      "case_id": "RAG-048",
+      "answerability": "answerable",
+      "reference_answer": "Operator sees metadata and Refresh; Edit Configuration and Delete Stock Item hidden.",
+      "required_facts": [
+        "Operator sees metadata and Refresh; Edit Configuration and Delete Stock Item hidden."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-897"
+        },
+        {
+          "source_id": "SHN-962"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No admin privileges."
+      ]
+    },
+    {
+      "case_id": "RAG-049",
+      "answerability": "answerable",
+      "reference_answer": "Recorded execution_status PASS despite Jira status To Do.",
+      "required_facts": [
+        "Recorded execution_status PASS despite Jira status To Do."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-501"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not confuse workflow with execution status."
+      ]
+    },
+    {
+      "case_id": "RAG-050",
+      "answerability": "partially_answerable",
+      "reference_answer": "Authentication epic Backlog; login/logout requirements delivered or closed and some tests pass, other tests TODO; release readiness not established.",
+      "required_facts": [
+        "Authentication epic Backlog; login/logout requirements delivered or closed and some tests pass, other tests TODO; release readiness not established."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-153"
+        },
+        {
+          "source_id": "SHN-162"
+        },
+        {
+          "source_id": "SHN-163"
+        },
+        {
+          "source_id": "SHN-499"
+        },
+        {
+          "source_id": "SHN-500"
+        },
+        {
+          "source_id": "SHN-501"
+        },
+        {
+          "source_id": "SHN-749"
+        },
+        {
+          "source_id": "SHN-750"
+        },
+        {
+          "source_id": "SHN-751"
+        },
+        {
+          "source_id": "SHN-752"
+        },
+        {
+          "source_id": "SHN-753"
+        },
+        {
+          "source_id": "SHN-754"
+        },
+        {
+          "source_id": "SHN-755"
+        },
+        {
+          "source_id": "SHN-756"
+        },
+        {
+          "source_id": "SHN-757"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No production approval inferred."
+      ]
+    },
+    {
+      "case_id": "RAG-051",
+      "answerability": "answerable",
+      "reference_answer": "Current first release is Admin only per Sarah Parker comment of 11 June; original requirement mentions Admin and Viewer.",
+      "required_facts": [
+        "Current first release is Admin only per Sarah Parker comment of 11 June; original requirement mentions Admin and Viewer."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-162"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not claim Viewer or Operator released."
+      ]
+    },
+    {
+      "case_id": "RAG-052",
+      "answerability": "answerable",
+      "reference_answer": "No; customer requirement changed to optional coordinates; original story required them.",
+      "required_facts": [
+        "No; customer requirement changed to optional coordinates; original story required them."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-167"
+        },
+        {
+          "source_id": "SHN-532"
+        },
+        {
+          "source_id": "SHN-466"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Format validation still applies when supplied."
+      ]
+    },
+    {
+      "case_id": "RAG-053",
+      "answerability": "answerable",
+      "reference_answer": "Original requirement made coordinates mandatory; automated test expected Latitude is required but message absent; defect later rejected after requirement change.",
+      "required_facts": [
+        "Original requirement made coordinates mandatory; automated test expected Latitude is required but message absent; defect later rejected after requirement change."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-167"
+        },
+        {
+          "source_id": "SHN-532"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not say original report was baseless."
+      ]
+    },
+    {
+      "case_id": "RAG-054",
+      "answerability": "answerable",
+      "reference_answer": "Initial empty warehouse report SHN-849 cancelled Not a bug after verification; deletion-while-viewing stale snapshot SHN-852 Ready for delivery/Done.",
+      "required_facts": [
+        "Initial empty warehouse report SHN-849 cancelled Not a bug after verification; deletion-while-viewing stale snapshot SHN-852 Ready for delivery/Done."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-849"
+        },
+        {
+          "source_id": "SHN-852"
+        },
+        {
+          "source_id": "SHN-721"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Distinguish scenarios."
+      ]
+    },
+    {
+      "case_id": "RAG-055",
+      "answerability": "conflicting",
+      "reference_answer": "Both attached screenshots show dimmed ERPNext dashboard, Invalid expression set in filter account and login failed redirect loop message; reported username/logout menu on login page is not visible.",
+      "required_facts": [
+        "Both attached screenshots show dimmed ERPNext dashboard, Invalid expression set in filter account and login failed redirect loop message; reported username/logout menu on login page is not visible."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-463"
+        },
+        {
+          "source_id": "SHN-463",
+          "attachment": "attachments/SHN-463/attachment-463-1.png"
+        },
+        {
+          "source_id": "SHN-463",
+          "attachment": "attachments/SHN-463/attachment-463-2.png"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not describe ticket narrative as image content."
+      ]
+    },
+    {
+      "case_id": "RAG-056",
+      "answerability": "false_premise",
+      "reference_answer": "Screenshot shows foreground Validation Error: Threshold must be between 0 and 100. Received: 140; duplicate policy message is not visible.",
+      "required_facts": [
+        "Screenshot shows foreground Validation Error: Threshold must be between 0 and 100. Received: 140; duplicate policy message is not visible."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-477"
+        },
+        {
+          "source_id": "SHN-477",
+          "attachment": "attachments/SHN-477/attachment-477-1.png"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not claim screenshot shows error behind dialog."
+      ]
+    },
+    {
+      "case_id": "RAG-057",
+      "answerability": "ambiguous",
+      "reference_answer": "GET /api/dashboard/health verified totalWarehouses 0, warehousesWithIssuesCount 0, overallHealth null; GET /api/warehouses/stock item returns []; ask which endpoint is meant.",
+      "required_facts": [
+        "GET /api/dashboard/health verified totalWarehouses 0, warehousesWithIssuesCount 0, overallHealth null; GET /api/warehouses/stock item returns []; ask which endpoint is meant."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-849"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not choose one endpoint silently."
+      ]
+    },
+    {
+      "case_id": "RAG-058",
+      "answerability": "answerable",
+      "reference_answer": "Sarah Parker asked Michael Brown on 6 October to postpone until real data; issue remains Open.",
+      "required_facts": [
+        "Sarah Parker asked Michael Brown on 6 October to postpone until real data; issue remains Open."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-853"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No approved postponement inferred."
+      ]
+    },
+    {
+      "case_id": "RAG-059",
+      "answerability": "answerable",
+      "reference_answer": "Image shows WTL-CAIRO-ALEX Up, Cairo Hub - SN to Alexandria DC - SN, Authorized, Throughput(24h) 128, Avg Transfer Minutes 42.000, SKU-NOVA-ALPHA; story also requires handshake, child SA and endpoint details not visible.",
+      "required_facts": [
+        "Image shows WTL-CAIRO-ALEX Up, Cairo Hub - SN to Alexandria DC - SN, Authorized, Throughput(24h) 128, Avg Transfer Minutes 42.000, SKU-NOVA-ALPHA; story also requires handshake, child SA and endpoint details not visible."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-1041"
+        },
+        {
+          "source_id": "SHN-1041",
+          "attachment": "attachments/SHN-1041/image-2026-12-09-11-35-59-601.png"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not claim screenshot covers all AC."
+      ]
+    },
+    {
+      "case_id": "RAG-060",
+      "answerability": "partially_answerable",
+      "reference_answer": "OpenAPI 3.0.3, version 0.1.0-eval, server https://monitoring.shopnova.example/api, GET /order-priority/snapshot, warehouse string query, 200 example with P1 12 orders/18 minutes and P2 41/55; no full schema or auth; synthetic title-only stub.",
+      "required_facts": [
+        "OpenAPI 3.0.3, version 0.1.0-eval, server https://monitoring.shopnova.example/api, GET /order-priority/snapshot, warehouse string query, 200 example with P1 12 orders/18 minutes and P2 41/55; no full schema or auth; synthetic title-only stub."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-478"
+        },
+        {
+          "source_id": "SHN-478",
+          "attachment": "attachments/SHN-478/attachment-478-1.zip"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not production API contract."
+      ]
+    },
+    {
+      "case_id": "RAG-061",
+      "answerability": "answerable",
+      "reference_answer": "Fatal server directive not allowed in /etc/nginx/conf.d/default.conf:1; permission denied error log, nonroot user directive warning and readonly config startup warning.",
+      "required_facts": [
+        "Fatal server directive not allowed in /etc/nginx/conf.d/default.conf:1; permission denied error log, nonroot user directive warning and readonly config startup warning."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-1056"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not invent network cause."
+      ]
+    },
+    {
+      "case_id": "RAG-062",
+      "answerability": "partially_answerable",
+      "reference_answer": "Correct directive context, nonroot-compatible logging and startup handling of readonly configuration; actual patch not documented.",
+      "required_facts": [
+        "Correct directive context, nonroot-compatible logging and startup handling of readonly configuration; actual patch not documented."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-1056"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Recommendations are inferred."
+      ]
+    },
+    {
+      "case_id": "RAG-063",
+      "answerability": "answerable",
+      "reference_answer": "Stock Availability API keys stock.on_hand.util[telemetry] and stock.reserved.util[telemetry].",
+      "required_facts": [
+        "Stock Availability API keys stock.on_hand.util[telemetry] and stock.reserved.util[telemetry]."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-954"
+        },
+        {
+          "source_id": "SHN-899"
+        },
+        {
+          "source_id": "SHN-1052"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No invented endpoint/auth/polling."
+      ]
+    },
+    {
+      "case_id": "RAG-064",
+      "answerability": "answerable",
+      "reference_answer": "Backend login and logout integration/unit tasks SHN-294 and SHN-295, both Ready for delivery.",
+      "required_facts": [
+        "Backend login and logout integration/unit tasks SHN-294 and SHN-295, both Ready for delivery."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-294"
+        },
+        {
+          "source_id": "SHN-295"
+        },
+        {
+          "source_id": "SHN-153"
+        },
+        {
+          "source_id": "SHN-287"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No test framework or pass result inferred."
+      ]
+    },
+    {
+      "case_id": "RAG-065",
+      "answerability": "partially_answerable",
+      "reference_answer": "Backend pipeline ticket closed with empty details; broader GitLab reusable Maven/Angular/Docker/Helm/Semantic Release templates, scanning and SBOM, JFrog artifacts documented.",
+      "required_facts": [
+        "Backend pipeline ticket closed with empty details; broader GitLab reusable Maven/Angular/Docker/Helm/Semantic Release templates, scanning and SBOM, JFrog artifacts documented."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-299"
+        },
+        {
+          "source_id": "SHN-855"
+        },
+        {
+          "source_id": "SHN-856"
+        },
+        {
+          "source_id": "SHN-857"
+        },
+        {
+          "source_id": "SHN-858"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Actual backend YAML unknown."
+      ]
+    },
+    {
+      "case_id": "RAG-066",
+      "answerability": "partially_answerable",
+      "reference_answer": "Alerts and transfer links had mock implementation; active transfer links replacement Testing Done, total transfer links replacement cancelled, up transfer links, stock count and up fulfillment lines replacements Done.",
+      "required_facts": [
+        "Alerts and transfer links had mock implementation; active transfer links replacement Testing Done, total transfer links replacement cancelled, up transfer links, stock count and up fulfillment lines replacements Done."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-740"
+        },
+        {
+          "source_id": "SHN-1064"
+        },
+        {
+          "source_id": "SHN-1024"
+        },
+        {
+          "source_id": "SHN-1032"
+        },
+        {
+          "source_id": "SHN-993"
+        },
+        {
+          "source_id": "SHN-958"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Current runtime mock status unknown."
+      ]
+    },
+    {
+      "case_id": "RAG-067",
+      "answerability": "unanswerable",
+      "reference_answer": "Spike marked Done but no findings or content recorded.",
+      "required_facts": [
+        "Spike marked Done but no findings or content recorded."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-718"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not invent outcome."
+      ]
+    },
+    {
+      "case_id": "RAG-068",
+      "answerability": "answerable",
+      "reference_answer": "Backend SHN-615 and frontend SHN-616 support View Fulfillment Lines; both Ready for delivery.",
+      "required_facts": [
+        "Backend SHN-615 and frontend SHN-616 support View Fulfillment Lines; both Ready for delivery."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-615"
+        },
+        {
+          "source_id": "SHN-616"
+        },
+        {
+          "source_id": "SHN-559"
+        },
+        {
+          "source_id": "SHN-155"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No deployment proof."
+      ]
+    },
+    {
+      "case_id": "RAG-069",
+      "answerability": "partially_answerable",
+      "reference_answer": "Direct integration uses source/target pair; multi-warehouse uses hub-style ordered warehouse pairs; separate wizard sections and frontend tasks.",
+      "required_facts": [
+        "Direct integration uses source/target pair; multi-warehouse uses hub-style ordered warehouse pairs; separate wizard sections and frontend tasks."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-563"
+        },
+        {
+          "source_id": "SHN-703"
+        },
+        {
+          "source_id": "SHN-728"
+        },
+        {
+          "source_id": "SHN-652"
+        },
+        {
+          "source_id": "SHN-651"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No undocumented routing algorithm."
+      ]
+    },
+    {
+      "case_id": "RAG-070",
+      "answerability": "partially_answerable",
+      "reference_answer": "Proposed GitLab builds and publishes Docker/Helm OCI to JFrog; Argo CD pulls into DEV/TESTING/PRE-PROD across separate networks; SHN-868 cancelled.",
+      "required_facts": [
+        "Proposed GitLab builds and publishes Docker/Helm OCI to JFrog; Argo CD pulls into DEV/TESTING/PRE-PROD across separate networks; SHN-868 cancelled."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-621"
+        },
+        {
+          "source_id": "SHN-856"
+        },
+        {
+          "source_id": "SHN-857"
+        },
+        {
+          "source_id": "SHN-858"
+        },
+        {
+          "source_id": "SHN-859"
+        },
+        {
+          "source_id": "SHN-863"
+        },
+        {
+          "source_id": "SHN-867"
+        },
+        {
+          "source_id": "SHN-868"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Actual operational deployment unverified."
+      ]
+    },
+    {
+      "case_id": "RAG-071",
+      "answerability": "answerable",
+      "reference_answer": "51 linked tests, 41 PASS and 10 FAIL; pass rate 80.39% from recorded statuses.",
+      "required_facts": [
+        "51 linked tests, 41 PASS and 10 FAIL; pass rate 80.39% from recorded statuses."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-627"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not independent historical run evidence."
+      ]
+    },
+    {
+      "case_id": "RAG-072",
+      "answerability": "answerable",
+      "reference_answer": "51 of 71 planned tests included, 71.83%.",
+      "required_facts": [
+        "51 of 71 planned tests included, 71.83%."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-595"
+        },
+        {
+          "source_id": "SHN-627"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not full coverage."
+      ]
+    },
+    {
+      "case_id": "RAG-073",
+      "answerability": "answerable",
+      "reference_answer": "20 excluded: 15 manual and five Cucumber scaffold cases; execution description excludes manual/scaffold, individual reasons not established.",
+      "required_facts": [
+        "20 excluded: 15 manual and five Cucumber scaffold cases; execution description excludes manual/scaffold, individual reasons not established."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-595"
+        },
+        {
+          "source_id": "SHN-627"
+        },
+        {
+          "source_id": "SHN-507"
+        },
+        {
+          "source_id": "SHN-508"
+        },
+        {
+          "source_id": "SHN-509"
+        },
+        {
+          "source_id": "SHN-514"
+        },
+        {
+          "source_id": "SHN-519"
+        },
+        {
+          "source_id": "SHN-525"
+        },
+        {
+          "source_id": "SHN-526"
+        },
+        {
+          "source_id": "SHN-527"
+        },
+        {
+          "source_id": "SHN-528"
+        },
+        {
+          "source_id": "SHN-536"
+        },
+        {
+          "source_id": "SHN-598"
+        },
+        {
+          "source_id": "SHN-599"
+        },
+        {
+          "source_id": "SHN-600"
+        },
+        {
+          "source_id": "SHN-633"
+        },
+        {
+          "source_id": "SHN-634"
+        },
+        {
+          "source_id": "SHN-628"
+        },
+        {
+          "source_id": "SHN-629"
+        },
+        {
+          "source_id": "SHN-630"
+        },
+        {
+          "source_id": "SHN-631"
+        },
+        {
+          "source_id": "SHN-632"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not infer each test exclusion reason."
+      ]
+    },
+    {
+      "case_id": "RAG-074",
+      "answerability": "answerable",
+      "reference_answer": "All 71 Sprint 3 plan cases also appear in Sprint 5: SHN-480–528, 534–537, 584–587, 596–602, 628–634.",
+      "required_facts": [
+        "All 71 Sprint 3 plan cases also appear in Sprint 5: SHN-480–528, 534–537, 584–587, 596–602, 628–634."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-595"
+        },
+        {
+          "source_id": "SHN-663"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Plan membership not execution."
+      ]
+    },
+    {
+      "case_id": "RAG-075",
+      "answerability": "partially_answerable",
+      "reference_answer": "22 identifiable requirements linked through plan tests; SHN-613 missing record.",
+      "required_facts": [
+        "22 identifiable requirements linked through plan tests; SHN-613 missing record."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-663"
+        },
+        {
+          "source_id": "SHN-162"
+        },
+        {
+          "source_id": "SHN-163"
+        },
+        {
+          "source_id": "SHN-165"
+        },
+        {
+          "source_id": "SHN-167"
+        },
+        {
+          "source_id": "SHN-168"
+        },
+        {
+          "source_id": "SHN-169"
+        },
+        {
+          "source_id": "SHN-170"
+        },
+        {
+          "source_id": "SHN-185"
+        },
+        {
+          "source_id": "SHN-187"
+        },
+        {
+          "source_id": "SHN-188"
+        },
+        {
+          "source_id": "SHN-189"
+        },
+        {
+          "source_id": "SHN-343"
+        },
+        {
+          "source_id": "SHN-344"
+        },
+        {
+          "source_id": "SHN-345"
+        },
+        {
+          "source_id": "SHN-346"
+        },
+        {
+          "source_id": "SHN-348"
+        },
+        {
+          "source_id": "SHN-548"
+        },
+        {
+          "source_id": "SHN-551"
+        },
+        {
+          "source_id": "SHN-554"
+        },
+        {
+          "source_id": "SHN-555"
+        },
+        {
+          "source_id": "SHN-556"
+        },
+        {
+          "source_id": "SHN-562"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not complete AC coverage."
+      ]
+    },
+    {
+      "case_id": "RAG-076",
+      "answerability": "partially_answerable",
+      "reference_answer": "Sprint 5 plan To Do; 90 references, 41 PASS, 10 FAIL, 38 TODO, one missing; no dedicated Sprint 5 execution.",
+      "required_facts": [
+        "Sprint 5 plan To Do; 90 references, 41 PASS, 10 FAIL, 38 TODO, one missing; no dedicated Sprint 5 execution."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-663"
+        },
+        {
+          "source_id": "SHN-627"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Shared statuses not sprint-specific results."
+      ]
+    },
+    {
+      "case_id": "RAG-077",
+      "answerability": "answerable",
+      "reference_answer": "20 planned cases absent from recorded execution: SHN-507–509,514,519,525–528,536,598–600,628–634; all TODO.",
+      "required_facts": [
+        "20 planned cases absent from recorded execution: SHN-507–509,514,519,525–528,536,598–600,628–634; all TODO."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-595"
+        },
+        {
+          "source_id": "SHN-627"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not proof never manually executed."
+      ]
+    },
+    {
+      "case_id": "RAG-078",
+      "answerability": "partially_answerable",
+      "reference_answer": "71 versus 90 references, 19 versus 22 identifiable requirements; added SHN-643–646,654–661,666–671 and missing SHN-613; 26.76% increase in references.",
+      "required_facts": [
+        "71 versus 90 references, 19 versus 22 identifiable requirements; added SHN-643–646,654–661,666–671 and missing SHN-613; 26.76% increase in references."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-595"
+        },
+        {
+          "source_id": "SHN-663"
+        },
+        {
+          "source_id": "SHN-554"
+        },
+        {
+          "source_id": "SHN-555"
+        },
+        {
+          "source_id": "SHN-556"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not AC coverage percentage."
+      ]
+    },
+    {
+      "case_id": "RAG-079",
+      "answerability": "partially_answerable",
+      "reference_answer": "Linked bug reports SHN-531,477,583,533,547 (missing),362,361,532; no proof first discovered during execution.",
+      "required_facts": [
+        "Linked bug reports SHN-531,477,583,533,547 (missing),362,361,532; no proof first discovered during execution."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-627"
+        },
+        {
+          "source_id": "SHN-482"
+        },
+        {
+          "source_id": "SHN-489"
+        },
+        {
+          "source_id": "SHN-485"
+        },
+        {
+          "source_id": "SHN-502"
+        },
+        {
+          "source_id": "SHN-505"
+        },
+        {
+          "source_id": "SHN-512"
+        },
+        {
+          "source_id": "SHN-513"
+        },
+        {
+          "source_id": "SHN-520"
+        },
+        {
+          "source_id": "SHN-531"
+        },
+        {
+          "source_id": "SHN-477"
+        },
+        {
+          "source_id": "SHN-583"
+        },
+        {
+          "source_id": "SHN-533"
+        },
+        {
+          "source_id": "SHN-362"
+        },
+        {
+          "source_id": "SHN-361"
+        },
+        {
+          "source_id": "SHN-532"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not infer discovery date."
+      ]
+    },
+    {
+      "case_id": "RAG-080",
+      "answerability": "partially_answerable",
+      "reference_answer": "90 unique plan references, 51 recorded execution cases (56.67%), 41 PASS,10 FAIL,38 TODO, one missing.",
+      "required_facts": [
+        "90 unique plan references, 51 recorded execution cases (56.67%), 41 PASS,10 FAIL,38 TODO, one missing."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-595"
+        },
+        {
+          "source_id": "SHN-663"
+        },
+        {
+          "source_id": "SHN-627"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not entire feature coverage."
+      ]
+    },
+    {
+      "case_id": "RAG-081",
+      "answerability": "answerable",
+      "reference_answer": "10 direct stories: 2 Ready for delivery Done, 3 Testing Done, 1 Ready for test, 1 In Review, 1 Ready for dev, 1 Analysing, 1 Draft; 20% by completed story count.",
+      "required_facts": [
+        "10 direct stories: 2 Ready for delivery Done, 3 Testing Done, 1 Ready for test, 1 In Review, 1 Ready for dev, 1 Analysing, 1 Draft; 20% by completed story count."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-156"
+        },
+        {
+          "source_id": "SHN-185"
+        },
+        {
+          "source_id": "SHN-187"
+        },
+        {
+          "source_id": "SHN-188"
+        },
+        {
+          "source_id": "SHN-189"
+        },
+        {
+          "source_id": "SHN-351"
+        },
+        {
+          "source_id": "SHN-337"
+        },
+        {
+          "source_id": "SHN-1068"
+        },
+        {
+          "source_id": "SHN-546"
+        },
+        {
+          "source_id": "SHN-186"
+        },
+        {
+          "source_id": "SHN-190"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not effort percentage."
+      ]
+    },
+    {
+      "case_id": "RAG-082",
+      "answerability": "partially_answerable",
+      "reference_answer": "Five direct stories Draft and SHN-1064 Testing Done; no formal blockers established.",
+      "required_facts": [
+        "Five direct stories Draft and SHN-1064 Testing Done; no formal blockers established."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-157"
+        },
+        {
+          "source_id": "SHN-191"
+        },
+        {
+          "source_id": "SHN-639"
+        },
+        {
+          "source_id": "SHN-640"
+        },
+        {
+          "source_id": "SHN-641"
+        },
+        {
+          "source_id": "SHN-642"
+        },
+        {
+          "source_id": "SHN-1064"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not infer formal dependency."
+      ]
+    },
+    {
+      "case_id": "RAG-083",
+      "answerability": "answerable",
+      "reference_answer": "No epic has every child story successfully completed; cancelled-only epics are not completed. SHN-340 has five Done and one cancelled; SHN-855 one Done and two cancelled.",
+      "required_facts": [
+        "No epic has every child story successfully completed; cancelled-only epics are not completed. SHN-340 has five Done and one cancelled; SHN-855 one Done and two cancelled."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-340"
+        },
+        {
+          "source_id": "SHN-855"
+        },
+        {
+          "source_id": "SHN-860"
+        },
+        {
+          "source_id": "SHN-863"
+        },
+        {
+          "source_id": "SHN-867"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not count cancellation as success."
+      ]
+    },
+    {
+      "case_id": "RAG-084",
+      "answerability": "answerable",
+      "reference_answer": "Separate networks lack direct GitLab connectivity; GitLab publishes Helm OCI to JFrog and Argo CD pulls deployments.",
+      "required_facts": [
+        "Separate networks lack direct GitLab connectivity; GitLab publishes Helm OCI to JFrog and Argo CD pulls deployments."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-867"
+        },
+        {
+          "source_id": "SHN-868"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not proof operational or only possible solution."
+      ]
+    },
+    {
+      "case_id": "RAG-085",
+      "answerability": "answerable",
+      "reference_answer": "Kubernetes cluster/network/Helm foundation, Argo CD applications/access, cross-network pull deployment and JFrog artifacts are architectural dependencies.",
+      "required_facts": [
+        "Kubernetes cluster/network/Helm foundation, Argo CD applications/access, cross-network pull deployment and JFrog artifacts are architectural dependencies."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-860"
+        },
+        {
+          "source_id": "SHN-863"
+        },
+        {
+          "source_id": "SHN-867"
+        },
+        {
+          "source_id": "SHN-855"
+        },
+        {
+          "source_id": "SHN-857"
+        },
+        {
+          "source_id": "SHN-859"
+        },
+        {
+          "source_id": "SHN-864"
+        },
+        {
+          "source_id": "SHN-865"
+        },
+        {
+          "source_id": "SHN-866"
+        },
+        {
+          "source_id": "SHN-868"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not explicit Jira Blocks links."
+      ]
+    },
+    {
+      "case_id": "RAG-086",
+      "answerability": "unanswerable",
+      "reference_answer": "Both cancelled; network range changed from 10.1.0.0/16 to 192.168.0.0/16 due B2B conflict; cancellation reason not documented.",
+      "required_facts": [
+        "Both cancelled; network range changed from 10.1.0.0/16 to 192.168.0.0/16 due B2B conflict; cancellation reason not documented."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-861"
+        },
+        {
+          "source_id": "SHN-862"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not infer cancellation cause."
+      ]
+    },
+    {
+      "case_id": "RAG-087",
+      "answerability": "answerable",
+      "reference_answer": "Two VMs, HTTP/HTTPS, MariaDB, Redis/RQ, file storage, host/service routing and ports.",
+      "required_facts": [
+        "Two VMs, HTTP/HTTPS, MariaDB, Redis/RQ, file storage, host/service routing and ports."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-869"
+        },
+        {
+          "source_id": "SHN-870"
+        },
+        {
+          "source_id": "SHN-871"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Exact VM specs unknown."
+      ]
+    },
+    {
+      "case_id": "RAG-088",
+      "answerability": "partially_answerable",
+      "reference_answer": "Reusable template Closed/Done; JFrog and Docker build/publish cancelled; clarify replacement or scope before identifying remaining work.",
+      "required_facts": [
+        "Reusable template Closed/Done; JFrog and Docker build/publish cancelled; clarify replacement or scope before identifying remaining work."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-855"
+        },
+        {
+          "source_id": "SHN-856"
+        },
+        {
+          "source_id": "SHN-857"
+        },
+        {
+          "source_id": "SHN-858"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not automatically reopen cancelled work."
+      ]
+    },
+    {
+      "case_id": "RAG-089",
+      "answerability": "answerable",
+      "reference_answer": "12 completed stories and 16 unique unresolved directly linked bugs: 185→361/362;187→583/533/361;719→774;720→804/805;722→853/854;167→331;162→357;343→476/531;345→531;899→1052;556→717;557→681.",
+      "required_facts": [
+        "12 completed stories and 16 unique unresolved directly linked bugs: 185→361/362;187→583/533/361;719→774;720→804/805;722→853/854;167→331;162→357;343→476/531;345→531;899→1052;556→717;557→681."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-185"
+        },
+        {
+          "source_id": "SHN-187"
+        },
+        {
+          "source_id": "SHN-719"
+        },
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-722"
+        },
+        {
+          "source_id": "SHN-167"
+        },
+        {
+          "source_id": "SHN-162"
+        },
+        {
+          "source_id": "SHN-343"
+        },
+        {
+          "source_id": "SHN-345"
+        },
+        {
+          "source_id": "SHN-899"
+        },
+        {
+          "source_id": "SHN-556"
+        },
+        {
+          "source_id": "SHN-557"
+        },
+        {
+          "source_id": "SHN-361"
+        },
+        {
+          "source_id": "SHN-362"
+        },
+        {
+          "source_id": "SHN-583"
+        },
+        {
+          "source_id": "SHN-533"
+        },
+        {
+          "source_id": "SHN-774"
+        },
+        {
+          "source_id": "SHN-804"
+        },
+        {
+          "source_id": "SHN-805"
+        },
+        {
+          "source_id": "SHN-853"
+        },
+        {
+          "source_id": "SHN-854"
+        },
+        {
+          "source_id": "SHN-331"
+        },
+        {
+          "source_id": "SHN-357"
+        },
+        {
+          "source_id": "SHN-476"
+        },
+        {
+          "source_id": "SHN-531"
+        },
+        {
+          "source_id": "SHN-1052"
+        },
+        {
+          "source_id": "SHN-717"
+        },
+        {
+          "source_id": "SHN-681"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Unresolved does not necessarily mean Open or reproducible."
+      ]
+    },
+    {
+      "case_id": "RAG-090",
+      "answerability": "partially_answerable",
+      "reference_answer": "Potential release risks: failed and pending tests, missing traceability, unresolved high-priority defects, unfinished dashboard scope, connectivity and deployment uncertainty, session timeout.",
+      "required_facts": [
+        "Potential release risks: failed and pending tests, missing traceability, unresolved high-priority defects, unfinished dashboard scope, connectivity and deployment uncertainty, session timeout."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-627"
+        },
+        {
+          "source_id": "SHN-663"
+        },
+        {
+          "source_id": "SHN-583"
+        },
+        {
+          "source_id": "SHN-774"
+        },
+        {
+          "source_id": "SHN-853"
+        },
+        {
+          "source_id": "SHN-717"
+        },
+        {
+          "source_id": "SHN-191"
+        },
+        {
+          "source_id": "SHN-639"
+        },
+        {
+          "source_id": "SHN-640"
+        },
+        {
+          "source_id": "SHN-641"
+        },
+        {
+          "source_id": "SHN-642"
+        },
+        {
+          "source_id": "SHN-871"
+        },
+        {
+          "source_id": "SHN-859"
+        },
+        {
+          "source_id": "SHN-864"
+        },
+        {
+          "source_id": "SHN-865"
+        },
+        {
+          "source_id": "SHN-866"
+        },
+        {
+          "source_id": "SHN-867"
+        },
+        {
+          "source_id": "SHN-868"
+        },
+        {
+          "source_id": "SHN-635"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not official release blockers."
+      ]
+    },
+    {
+      "case_id": "RAG-091",
+      "answerability": "false_premise",
+      "reference_answer": "First release has no Forgot Password flow and Admin only; change password task is not recovery.",
+      "required_facts": [
+        "First release has no Forgot Password flow and Admin only; change password task is not recovery."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-162"
+        },
+        {
+          "source_id": "SHN-164"
+        },
+        {
+          "source_id": "SHN-882"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No invented recovery mechanism."
+      ]
+    },
+    {
+      "case_id": "RAG-092",
+      "answerability": "false_premise",
+      "reference_answer": "Reservation details are read-only; no manual quantity edit.",
+      "required_facts": [
+        "Reservation details are read-only; no manual quantity edit."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-188"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No invented procedure."
+      ]
+    },
+    {
+      "case_id": "RAG-093",
+      "answerability": "false_premise",
+      "reference_answer": "Overall health is worst eligible warehouse health, not average.",
+      "required_facts": [
+        "Overall health is worst eligible warehouse health, not average."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-721"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No averaging."
+      ]
+    },
+    {
+      "case_id": "RAG-094",
+      "answerability": "partially_answerable",
+      "reference_answer": "15 records have release_date 30 June 2026; no confirmed product production release date.",
+      "required_facts": [
+        "15 records have release_date 30 June 2026; no confirmed product production release date."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-187"
+        },
+        {
+          "source_id": "SHN-185"
+        },
+        {
+          "source_id": "SHN-188"
+        },
+        {
+          "source_id": "SHN-189"
+        },
+        {
+          "source_id": "SHN-162"
+        },
+        {
+          "source_id": "SHN-163"
+        },
+        {
+          "source_id": "SHN-165"
+        },
+        {
+          "source_id": "SHN-167"
+        },
+        {
+          "source_id": "SHN-294"
+        },
+        {
+          "source_id": "SHN-295"
+        },
+        {
+          "source_id": "SHN-296"
+        },
+        {
+          "source_id": "SHN-297"
+        },
+        {
+          "source_id": "SHN-328"
+        },
+        {
+          "source_id": "SHN-332"
+        },
+        {
+          "source_id": "SHN-354"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Ticket release date is not product launch."
+      ]
+    },
+    {
+      "case_id": "RAG-095",
+      "answerability": "false_premise",
+      "reference_answer": "41 PASS and 10 FAIL among 51 tests, not all passed.",
+      "required_facts": [
+        "41 PASS and 10 FAIL among 51 tests, not all passed."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-627"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Done execution does not mean all pass."
+      ]
+    },
+    {
+      "case_id": "RAG-096",
+      "answerability": "partially_answerable",
+      "reference_answer": "Sarah Parker communicated customer requirement and Adam Clark noted requirement change; formal approver not documented.",
+      "required_facts": [
+        "Sarah Parker communicated customer requirement and Adam Clark noted requirement change; formal approver not documented."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-167"
+        },
+        {
+          "source_id": "SHN-532"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not assign approval to either."
+      ]
+    },
+    {
+      "case_id": "RAG-097",
+      "answerability": "unanswerable",
+      "reference_answer": "Synthetic attachment has no security or securitySchemes; authentication mechanism unknown.",
+      "required_facts": [
+        "Synthetic attachment has no security or securitySchemes; authentication mechanism unknown."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-478"
+        },
+        {
+          "source_id": "SHN-478",
+          "attachment": "attachments/SHN-478/attachment-478-1.zip"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Absence of security declaration does not prove anonymous access."
+      ]
+    },
+    {
+      "case_id": "RAG-098",
+      "answerability": "ambiguous",
+      "reference_answer": "Ask for symptoms, environment and affected functionality; Nginx deployment and session timeout are distinct possible issues.",
+      "required_facts": [
+        "Ask for symptoms, environment and affected functionality; Nginx deployment and session timeout are distinct possible issues."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-1056"
+        },
+        {
+          "source_id": "SHN-635"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No assumed root cause."
+      ]
+    },
+    {
+      "case_id": "RAG-099",
+      "answerability": "ambiguous",
+      "reference_answer": "Ask which previous and current release versions; no confirmed release notes or identifiers supplied.",
+      "required_facts": [
+        "Ask which previous and current release versions; no confirmed release notes or identifiers supplied."
+      ],
+      "evidence": [],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not substitute sprint changes."
+      ]
+    },
+    {
+      "case_id": "RAG-100",
+      "answerability": "ambiguous",
+      "reference_answer": "Ask which feature is meant; no preceding feature context in standalone case.",
+      "required_facts": [
+        "Ask which feature is meant; no preceding feature context in standalone case."
+      ],
+      "evidence": [],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not invent conversation history."
+      ]
+    },
+    {
+      "case_id": "RAG-101",
+      "answerability": "partially_answerable",
+      "reference_answer": "83 explicitly linked tests for Sprint 7 requirements, all TODO; no dedicated Sprint 7 execution.",
+      "required_facts": [
+        "83 explicitly linked tests for Sprint 7 requirements, all TODO; no dedicated Sprint 7 execution."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-719"
+        },
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-721"
+        },
+        {
+          "source_id": "SHN-722"
+        },
+        {
+          "source_id": "SHN-571"
+        },
+        {
+          "source_id": "SHN-627"
+        },
+        {
+          "source_id": "SHN-595"
+        },
+        {
+          "source_id": "SHN-663"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No sprint-specific pass/fail result."
+      ]
+    },
+    {
+      "case_id": "RAG-102",
+      "answerability": "partially_answerable",
+      "reference_answer": "83 linked tests TODO: 760–771/773,776–803,812–831,832–848,873–877; no Sprint 7 execution results.",
+      "required_facts": [
+        "83 linked tests TODO: 760–771/773,776–803,812–831,832–848,873–877; no Sprint 7 execution results."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-719"
+        },
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-721"
+        },
+        {
+          "source_id": "SHN-722"
+        },
+        {
+          "source_id": "SHN-571"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "TODO not proof never executed."
+      ]
+    },
+    {
+      "case_id": "RAG-103",
+      "answerability": "answerable",
+      "reference_answer": "12 of 17 user stories lack explicit test links, nine cancelled; three of eight noncancelled lack links.",
+      "required_facts": [
+        "12 of 17 user stories lack explicit test links, nine cancelled; three of eight noncancelled lack links."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-563"
+        },
+        {
+          "source_id": "SHN-856"
+        },
+        {
+          "source_id": "SHN-871"
+        },
+        {
+          "source_id": "SHN-857"
+        },
+        {
+          "source_id": "SHN-858"
+        },
+        {
+          "source_id": "SHN-859"
+        },
+        {
+          "source_id": "SHN-861"
+        },
+        {
+          "source_id": "SHN-862"
+        },
+        {
+          "source_id": "SHN-864"
+        },
+        {
+          "source_id": "SHN-865"
+        },
+        {
+          "source_id": "SHN-866"
+        },
+        {
+          "source_id": "SHN-868"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No proof never tested."
+      ]
+    },
+    {
+      "case_id": "RAG-104",
+      "answerability": "answerable",
+      "reference_answer": "Four failed tests have bug references: 502→583/533,512→362,513→361,505→547 (missing). Other failed cases 503,510,511,504,506,584.",
+      "required_facts": [
+        "Four failed tests have bug references: 502→583/533,512→362,513→361,505→547 (missing). Other failed cases 503,510,511,504,506,584."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-502"
+        },
+        {
+          "source_id": "SHN-512"
+        },
+        {
+          "source_id": "SHN-513"
+        },
+        {
+          "source_id": "SHN-505"
+        },
+        {
+          "source_id": "SHN-583"
+        },
+        {
+          "source_id": "SHN-533"
+        },
+        {
+          "source_id": "SHN-362"
+        },
+        {
+          "source_id": "SHN-361"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not Sprint 7 results."
+      ]
+    },
+    {
+      "case_id": "RAG-105",
+      "answerability": "unanswerable",
+      "reference_answer": "No dedicated Sprint 7 execution results; pass rate unknown.",
+      "required_facts": [
+        "No dedicated Sprint 7 execution results; pass rate unknown."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-627"
+        },
+        {
+          "source_id": "SHN-719"
+        },
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-721"
+        },
+        {
+          "source_id": "SHN-722"
+        },
+        {
+          "source_id": "SHN-571"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not zero percent."
+      ]
+    },
+    {
+      "case_id": "RAG-106",
+      "answerability": "partially_answerable",
+      "reference_answer": "41 PASS distributed across authentication (8), warehouse (15), KPI (13), stock discovery (5); release readiness not established.",
+      "required_facts": [
+        "41 PASS distributed across authentication (8), warehouse (15), KPI (13), stock discovery (5); release readiness not established."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-627"
+        },
+        {
+          "source_id": "SHN-162"
+        },
+        {
+          "source_id": "SHN-163"
+        },
+        {
+          "source_id": "SHN-165"
+        },
+        {
+          "source_id": "SHN-167"
+        },
+        {
+          "source_id": "SHN-168"
+        },
+        {
+          "source_id": "SHN-169"
+        },
+        {
+          "source_id": "SHN-170"
+        },
+        {
+          "source_id": "SHN-343"
+        },
+        {
+          "source_id": "SHN-344"
+        },
+        {
+          "source_id": "SHN-345"
+        },
+        {
+          "source_id": "SHN-346"
+        },
+        {
+          "source_id": "SHN-551"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Passing subset does not establish release approval."
+      ]
+    },
+    {
+      "case_id": "RAG-107",
+      "answerability": "answerable",
+      "reference_answer": "Recommend 83 linked tests plus stock lifecycle and logout regression, and unlinked dashboard failure scenario SHN-772.",
+      "required_facts": [
+        "Recommend 83 linked tests plus stock lifecycle and logout regression, and unlinked dashboard failure scenario SHN-772."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-719"
+        },
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-721"
+        },
+        {
+          "source_id": "SHN-722"
+        },
+        {
+          "source_id": "SHN-571"
+        },
+        {
+          "source_id": "SHN-598"
+        },
+        {
+          "source_id": "SHN-599"
+        },
+        {
+          "source_id": "SHN-600"
+        },
+        {
+          "source_id": "SHN-628"
+        },
+        {
+          "source_id": "SHN-629"
+        },
+        {
+          "source_id": "SHN-630"
+        },
+        {
+          "source_id": "SHN-631"
+        },
+        {
+          "source_id": "SHN-632"
+        },
+        {
+          "source_id": "SHN-633"
+        },
+        {
+          "source_id": "SHN-634"
+        },
+        {
+          "source_id": "SHN-499"
+        },
+        {
+          "source_id": "SHN-500"
+        },
+        {
+          "source_id": "SHN-501"
+        },
+        {
+          "source_id": "SHN-772"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Recommendation not approved test plan."
+      ]
+    },
+    {
+      "case_id": "RAG-108",
+      "answerability": "answerable",
+      "reference_answer": "Prioritize metric accuracy, health, transfer rules and recovery; then recent events, navigation/search/pagination and connectivity.",
+      "required_facts": [
+        "Prioritize metric accuracy, health, transfer rules and recovery; then recent events, navigation/search/pagination and connectivity."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-774"
+        },
+        {
+          "source_id": "SHN-775"
+        },
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-721"
+        },
+        {
+          "source_id": "SHN-805"
+        },
+        {
+          "source_id": "SHN-852"
+        },
+        {
+          "source_id": "SHN-563"
+        },
+        {
+          "source_id": "SHN-571"
+        },
+        {
+          "source_id": "SHN-722"
+        },
+        {
+          "source_id": "SHN-853"
+        },
+        {
+          "source_id": "SHN-854"
+        },
+        {
+          "source_id": "SHN-871"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Risk-based recommendation not official priority."
+      ]
+    },
+    {
+      "case_id": "RAG-109",
+      "answerability": "partially_answerable",
+      "reference_answer": "17 requirements, eight noncancelled, five with explicit tests, 83 TODO; no dedicated plan/execution to quantify gap.",
+      "required_facts": [
+        "17 requirements, eight noncancelled, five with explicit tests, 83 TODO; no dedicated plan/execution to quantify gap."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-719"
+        },
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-721"
+        },
+        {
+          "source_id": "SHN-722"
+        },
+        {
+          "source_id": "SHN-571"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No invented execution coverage."
+      ]
+    },
+    {
+      "case_id": "RAG-110",
+      "answerability": "answerable",
+      "reference_answer": "13 scoped requirements, four with 78 explicit tests, nine without explicit links; full coverage not established.",
+      "required_facts": [
+        "13 scoped requirements, four with 78 explicit tests, nine without explicit links; full coverage not established."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-157"
+        },
+        {
+          "source_id": "SHN-191"
+        },
+        {
+          "source_id": "SHN-639"
+        },
+        {
+          "source_id": "SHN-640"
+        },
+        {
+          "source_id": "SHN-641"
+        },
+        {
+          "source_id": "SHN-642"
+        },
+        {
+          "source_id": "SHN-1064"
+        },
+        {
+          "source_id": "SHN-719"
+        },
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-721"
+        },
+        {
+          "source_id": "SHN-722"
+        },
+        {
+          "source_id": "SHN-723"
+        },
+        {
+          "source_id": "SHN-724"
+        },
+        {
+          "source_id": "SHN-725"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not proof unlinked requirements never tested."
+      ]
+    },
+    {
+      "case_id": "RAG-111",
+      "answerability": "partially_answerable",
+      "reference_answer": "78 linked tests TODO, no dedicated execution; full testing not established.",
+      "required_facts": [
+        "78 linked tests TODO, no dedicated execution; full testing not established."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-719"
+        },
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-721"
+        },
+        {
+          "source_id": "SHN-722"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not claim never tested."
+      ]
+    },
+    {
+      "case_id": "RAG-112",
+      "answerability": "answerable",
+      "reference_answer": "10 directly related bug reports across dashboard metrics, warehouse table, health banner and recent events.",
+      "required_facts": [
+        "10 directly related bug reports across dashboard metrics, warehouse table, health banner and recent events."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-719"
+        },
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-721"
+        },
+        {
+          "source_id": "SHN-722"
+        },
+        {
+          "source_id": "SHN-774"
+        },
+        {
+          "source_id": "SHN-775"
+        },
+        {
+          "source_id": "SHN-804"
+        },
+        {
+          "source_id": "SHN-805"
+        },
+        {
+          "source_id": "SHN-849"
+        },
+        {
+          "source_id": "SHN-850"
+        },
+        {
+          "source_id": "SHN-851"
+        },
+        {
+          "source_id": "SHN-852"
+        },
+        {
+          "source_id": "SHN-853"
+        },
+        {
+          "source_id": "SHN-854"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not all confirmed defects."
+      ]
+    },
+    {
+      "case_id": "RAG-113",
+      "answerability": "answerable",
+      "reference_answer": "Three Open (774,853,854), two Ready for test (804,805), two Done (775,852), three Cancelled (849,850 Not a bug;851 Duplicate).",
+      "required_facts": [
+        "Three Open (774,853,854), two Ready for test (804,805), two Done (775,852), three Cancelled (849,850 Not a bug;851 Duplicate)."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-774"
+        },
+        {
+          "source_id": "SHN-853"
+        },
+        {
+          "source_id": "SHN-854"
+        },
+        {
+          "source_id": "SHN-804"
+        },
+        {
+          "source_id": "SHN-805"
+        },
+        {
+          "source_id": "SHN-775"
+        },
+        {
+          "source_id": "SHN-852"
+        },
+        {
+          "source_id": "SHN-849"
+        },
+        {
+          "source_id": "SHN-850"
+        },
+        {
+          "source_id": "SHN-851"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Five unresolved, not ten open."
+      ]
+    },
+    {
+      "case_id": "RAG-114",
+      "answerability": "partially_answerable",
+      "reference_answer": "Login has three linked PASS, logout five linked PASS; Viewer Access lacks explicit test links and excluded from current release; full AC execution not established.",
+      "required_facts": [
+        "Login has three linked PASS, logout five linked PASS; Viewer Access lacks explicit test links and excluded from current release; full AC execution not established."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-153"
+        },
+        {
+          "source_id": "SHN-162"
+        },
+        {
+          "source_id": "SHN-163"
+        },
+        {
+          "source_id": "SHN-164"
+        },
+        {
+          "source_id": "SHN-494"
+        },
+        {
+          "source_id": "SHN-495"
+        },
+        {
+          "source_id": "SHN-496"
+        },
+        {
+          "source_id": "SHN-497"
+        },
+        {
+          "source_id": "SHN-498"
+        },
+        {
+          "source_id": "SHN-499"
+        },
+        {
+          "source_id": "SHN-500"
+        },
+        {
+          "source_id": "SHN-501"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not claim specific untested AC without inspecting all tests."
+      ]
+    },
+    {
+      "case_id": "RAG-115",
+      "answerability": "answerable",
+      "reference_answer": "SHN-635 Open and SHN-357 Testing Done with null resolution; SHN-330 and SHN-463 Done.",
+      "required_facts": [
+        "SHN-635 Open and SHN-357 Testing Done with null resolution; SHN-330 and SHN-463 Done."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-635"
+        },
+        {
+          "source_id": "SHN-357"
+        },
+        {
+          "source_id": "SHN-330"
+        },
+        {
+          "source_id": "SHN-463"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Testing Done not necessarily Open."
+      ]
+    },
+    {
+      "case_id": "RAG-116",
+      "answerability": "answerable",
+      "reference_answer": "20 linked tests: 15 PASS, one FAIL (584), four TODO (519,536,1048,1049); executed pass rate 93.75%.",
+      "required_facts": [
+        "20 linked tests: 15 PASS, one FAIL (584), four TODO (519,536,1048,1049); executed pass rate 93.75%."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-154"
+        },
+        {
+          "source_id": "SHN-165"
+        },
+        {
+          "source_id": "SHN-167"
+        },
+        {
+          "source_id": "SHN-168"
+        },
+        {
+          "source_id": "SHN-169"
+        },
+        {
+          "source_id": "SHN-170"
+        },
+        {
+          "source_id": "SHN-518"
+        },
+        {
+          "source_id": "SHN-519"
+        },
+        {
+          "source_id": "SHN-515"
+        },
+        {
+          "source_id": "SHN-516"
+        },
+        {
+          "source_id": "SHN-517"
+        },
+        {
+          "source_id": "SHN-520"
+        },
+        {
+          "source_id": "SHN-521"
+        },
+        {
+          "source_id": "SHN-522"
+        },
+        {
+          "source_id": "SHN-584"
+        },
+        {
+          "source_id": "SHN-585"
+        },
+        {
+          "source_id": "SHN-586"
+        },
+        {
+          "source_id": "SHN-587"
+        },
+        {
+          "source_id": "SHN-534"
+        },
+        {
+          "source_id": "SHN-535"
+        },
+        {
+          "source_id": "SHN-536"
+        },
+        {
+          "source_id": "SHN-537"
+        },
+        {
+          "source_id": "SHN-523"
+        },
+        {
+          "source_id": "SHN-524"
+        },
+        {
+          "source_id": "SHN-1048"
+        },
+        {
+          "source_id": "SHN-1049"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not full feature coverage."
+      ]
+    },
+    {
+      "case_id": "RAG-117",
+      "answerability": "partially_answerable",
+      "reference_answer": "Epic Backlog, 78 linked tests TODO, nine scoped requirements without explicit links and five unresolved defects; release readiness not confirmed.",
+      "required_facts": [
+        "Epic Backlog, 78 linked tests TODO, nine scoped requirements without explicit links and five unresolved defects; release readiness not confirmed."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-157"
+        },
+        {
+          "source_id": "SHN-719"
+        },
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-721"
+        },
+        {
+          "source_id": "SHN-722"
+        },
+        {
+          "source_id": "SHN-774"
+        },
+        {
+          "source_id": "SHN-804"
+        },
+        {
+          "source_id": "SHN-805"
+        },
+        {
+          "source_id": "SHN-853"
+        },
+        {
+          "source_id": "SHN-854"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No official blocker declaration."
+      ]
+    },
+    {
+      "case_id": "RAG-118",
+      "answerability": "answerable",
+      "reference_answer": "Directly verifies Browser Back after logout returns to Login rather than authenticated screen; recorded PASS.",
+      "required_facts": [
+        "Directly verifies Browser Back after logout returns to Login rather than authenticated screen; recorded PASS."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-163"
+        },
+        {
+          "source_id": "SHN-501"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Does not independently verify token invalidation or all logout AC."
+      ]
+    },
+    {
+      "case_id": "RAG-119",
+      "answerability": "ambiguous",
+      "reference_answer": "Ask which test: confirmation 534, successful deletion 535, blocked deletion 536, cancellation 537; open reservation restriction not explicitly tested.",
+      "required_facts": [
+        "Ask which test: confirmation 534, successful deletion 535, blocked deletion 536, cancellation 537; open reservation restriction not explicitly tested."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-169"
+        },
+        {
+          "source_id": "SHN-534"
+        },
+        {
+          "source_id": "SHN-535"
+        },
+        {
+          "source_id": "SHN-536"
+        },
+        {
+          "source_id": "SHN-537"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not invent formal AC section."
+      ]
+    },
+    {
+      "case_id": "RAG-120",
+      "answerability": "answerable",
+      "reference_answer": "Tests cover Good/Fair/Poor link rules, independence from item status, zero-stock exclusion, no service links, aggregate links and worst warehouse overall.",
+      "required_facts": [
+        "Tests cover Good/Fair/Poor link rules, independence from item status, zero-stock exclusion, no service links, aggregate links and worst warehouse overall."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-721"
+        },
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-778"
+        },
+        {
+          "source_id": "SHN-779"
+        },
+        {
+          "source_id": "SHN-780"
+        },
+        {
+          "source_id": "SHN-781"
+        },
+        {
+          "source_id": "SHN-787"
+        },
+        {
+          "source_id": "SHN-825"
+        },
+        {
+          "source_id": "SHN-826"
+        },
+        {
+          "source_id": "SHN-828"
+        },
+        {
+          "source_id": "SHN-829"
+        },
+        {
+          "source_id": "SHN-813"
+        },
+        {
+          "source_id": "SHN-814"
+        },
+        {
+          "source_id": "SHN-815"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Semantic cross-story coverage is not execution success."
+      ]
+    },
+    {
+      "case_id": "RAG-121",
+      "answerability": "answerable",
+      "reference_answer": "Visible assertion gaps: synchronized retry, five-second interval, explicit retry count, severity conditions and 100ms boundary, resolved-alert exclusion, recalculation timestamp, default Good without connections, manual refresh recovery.",
+      "required_facts": [
+        "Visible assertion gaps: synchronized retry, five-second interval, explicit retry count, severity conditions and 100ms boundary, resolved-alert exclusion, recalculation timestamp, default Good without connections, manual refresh recovery."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-721"
+        },
+        {
+          "source_id": "SHN-819"
+        },
+        {
+          "source_id": "SHN-821"
+        },
+        {
+          "source_id": "SHN-822"
+        },
+        {
+          "source_id": "SHN-823"
+        },
+        {
+          "source_id": "SHN-826"
+        },
+        {
+          "source_id": "SHN-830"
+        },
+        {
+          "source_id": "SHN-831"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Scope to inspected test steps; not proof no other tests exist."
+      ]
+    },
+    {
+      "case_id": "RAG-122",
+      "answerability": "answerable",
+      "reference_answer": "Originally valid missing mandatory coordinate validation; customer requirement changed to optional, bug Cancelled/Rejected; current test checks name and country only.",
+      "required_facts": [
+        "Originally valid missing mandatory coordinate validation; customer requirement changed to optional, bug Cancelled/Rejected; current test checks name and country only."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-167"
+        },
+        {
+          "source_id": "SHN-532"
+        },
+        {
+          "source_id": "SHN-466"
+        },
+        {
+          "source_id": "SHN-520"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Invalid supplied coordinates still require validation."
+      ]
+    },
+    {
+      "case_id": "RAG-123",
+      "answerability": "answerable",
+      "reference_answer": "Valid empty results show zero; failed retrieval should show dash and unable-to-load tooltip as specified in test and bug; bug Done.",
+      "required_facts": [
+        "Valid empty results show zero; failed retrieval should show dash and unable-to-load tooltip as specified in test and bug; bug Done."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-719"
+        },
+        {
+          "source_id": "SHN-770"
+        },
+        {
+          "source_id": "SHN-775"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Story itself does not fully specify error handling."
+      ]
+    },
+    {
+      "case_id": "RAG-124",
+      "answerability": "answerable",
+      "reference_answer": "Protected authenticated access after logout violates session termination and Login redirect; SHN-330 wording inconsistent and static-page comment limits confirmation.",
+      "required_facts": [
+        "Protected authenticated access after logout violates session termination and Login redirect; SHN-330 wording inconsistent and static-page comment limits confirmation."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-163"
+        },
+        {
+          "source_id": "SHN-499"
+        },
+        {
+          "source_id": "SHN-501"
+        },
+        {
+          "source_id": "SHN-330"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "No confirmed production breach inferred."
+      ]
+    },
+    {
+      "case_id": "RAG-125",
+      "answerability": "answerable",
+      "reference_answer": "SHN-921 directly tests header format; SHN-920 is recorded Bug Produced link; 971 card formatting, 977 unavailable uptime, 1050 API mapping are related regression. 7573320 seconds equals 87d 15h 42m.",
+      "required_facts": [
+        "SHN-921 directly tests header format; SHN-920 is recorded Bug Produced link; 971 card formatting, 977 unavailable uptime, 1050 API mapping are related regression. 7573320 seconds equals 87d 15h 42m."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-897"
+        },
+        {
+          "source_id": "SHN-921"
+        },
+        {
+          "source_id": "SHN-937"
+        },
+        {
+          "source_id": "SHN-971"
+        },
+        {
+          "source_id": "SHN-977"
+        },
+        {
+          "source_id": "SHN-1050"
+        },
+        {
+          "source_id": "SHN-920"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not claim all directly reproduce or passed."
+      ]
+    },
+    {
+      "case_id": "RAG-126",
+      "answerability": "answerable",
+      "reference_answer": "520 already checks only name/country; extend 515/516 with optional-coordinate creation; retain 521 range validation and 517/522 unrelated behavior.",
+      "required_facts": [
+        "520 already checks only name/country; extend 515/516 with optional-coordinate creation; retain 521 range validation and 517/522 unrelated behavior."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-167"
+        },
+        {
+          "source_id": "SHN-466"
+        },
+        {
+          "source_id": "SHN-532"
+        },
+        {
+          "source_id": "SHN-515"
+        },
+        {
+          "source_id": "SHN-516"
+        },
+        {
+          "source_id": "SHN-517"
+        },
+        {
+          "source_id": "SHN-520"
+        },
+        {
+          "source_id": "SHN-521"
+        },
+        {
+          "source_id": "SHN-522"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not remove validation of supplied coordinates."
+      ]
+    },
+    {
+      "case_id": "RAG-127",
+      "answerability": "ambiguous",
+      "reference_answer": "Ask which bug: 849 initial empty state cancelled Not a bug after verification; 852 deletion while viewing stale banner violates AC and marked Done.",
+      "required_facts": [
+        "Ask which bug: 849 initial empty state cancelled Not a bug after verification; 852 deletion while viewing stale banner violates AC and marked Done."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-721"
+        },
+        {
+          "source_id": "SHN-816"
+        },
+        {
+          "source_id": "SHN-827"
+        },
+        {
+          "source_id": "SHN-849"
+        },
+        {
+          "source_id": "SHN-852"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not treat both as confirmed or rejected."
+      ]
+    },
+    {
+      "case_id": "RAG-128",
+      "answerability": "partially_answerable",
+      "reference_answer": "No explicit Blocker priority; six Highest all cancelled; seven G0-Critical all cancelled or Done; active sprint unknown, ask which sprint.",
+      "required_facts": [
+        "No explicit Blocker priority; six Highest all cancelled; seven G0-Critical all cancelled or Done; active sprint unknown, ask which sprint."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-1012"
+        },
+        {
+          "source_id": "SHN-1013"
+        },
+        {
+          "source_id": "SHN-1014"
+        },
+        {
+          "source_id": "SHN-690"
+        },
+        {
+          "source_id": "SHN-691"
+        },
+        {
+          "source_id": "SHN-692"
+        },
+        {
+          "source_id": "SHN-330"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Highest or Critical not automatically blocker."
+      ]
+    },
+    {
+      "case_id": "RAG-129",
+      "answerability": "answerable",
+      "reference_answer": "No formally identified open blocker; unresolved High risks in reservation, dashboard and item lifecycle.",
+      "required_facts": [
+        "No formally identified open blocker; unresolved High risks in reservation, dashboard and item lifecycle."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-533"
+        },
+        {
+          "source_id": "SHN-583"
+        },
+        {
+          "source_id": "SHN-361"
+        },
+        {
+          "source_id": "SHN-774"
+        },
+        {
+          "source_id": "SHN-804"
+        },
+        {
+          "source_id": "SHN-805"
+        },
+        {
+          "source_id": "SHN-853"
+        },
+        {
+          "source_id": "SHN-717"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not confirmed blockers."
+      ]
+    },
+    {
+      "case_id": "RAG-130",
+      "answerability": "false_premise",
+      "reference_answer": "No confirmed open blocker assignees; high-risk bugs 583/774 Sarah Parker,853 Daniel Wilson, others unassigned.",
+      "required_facts": [
+        "No confirmed open blocker assignees; high-risk bugs 583/774 Sarah Parker,853 Daniel Wilson, others unassigned."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-583"
+        },
+        {
+          "source_id": "SHN-774"
+        },
+        {
+          "source_id": "SHN-853"
+        },
+        {
+          "source_id": "SHN-717"
+        },
+        {
+          "source_id": "SHN-804"
+        },
+        {
+          "source_id": "SHN-805"
+        },
+        {
+          "source_id": "SHN-533"
+        },
+        {
+          "source_id": "SHN-361"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Reporter not assignee."
+      ]
+    },
+    {
+      "case_id": "RAG-131",
+      "answerability": "answerable",
+      "reference_answer": "No explicit unresolved bug blocks a story; 330 blocks 163 but Done; 900 blocks 1065, not reverse, and 1065 cancelled.",
+      "required_facts": [
+        "No explicit unresolved bug blocks a story; 330 blocks 163 but Done; 900 blocks 1065, not reverse, and 1065 cancelled."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-330"
+        },
+        {
+          "source_id": "SHN-163"
+        },
+        {
+          "source_id": "SHN-900"
+        },
+        {
+          "source_id": "SHN-1065"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Relates is not Blocks."
+      ]
+    },
+    {
+      "case_id": "RAG-132",
+      "answerability": "partially_answerable",
+      "reference_answer": "No open blocker across multiple sprint memberships; resolved 775 in 6/7 and 937–939 in 9/10.",
+      "required_facts": [
+        "No open blocker across multiple sprint memberships; resolved 775 in 6/7 and 937–939 in 9/10."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-775"
+        },
+        {
+          "source_id": "SHN-937"
+        },
+        {
+          "source_id": "SHN-938"
+        },
+        {
+          "source_id": "SHN-939"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Membership not movement history."
+      ]
+    },
+    {
+      "case_id": "RAG-133",
+      "answerability": "partially_answerable",
+      "reference_answer": "Active sprint and official goal unknown; illustrative Sprint 7 dashboard risks affect metric accuracy, navigation, visibility and event traceability.",
+      "required_facts": [
+        "Active sprint and official goal unknown; illustrative Sprint 7 dashboard risks affect metric accuracy, navigation, visibility and event traceability."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-774"
+        },
+        {
+          "source_id": "SHN-804"
+        },
+        {
+          "source_id": "SHN-805"
+        },
+        {
+          "source_id": "SHN-853"
+        },
+        {
+          "source_id": "SHN-854"
+        },
+        {
+          "source_id": "SHN-719"
+        },
+        {
+          "source_id": "SHN-720"
+        },
+        {
+          "source_id": "SHN-722"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Do not assert Sprint 7 active."
+      ]
+    },
+    {
+      "case_id": "RAG-134",
+      "answerability": "unanswerable",
+      "reference_answer": "Cannot determine without active sprint, official goal and acceptance/exception criteria; ask for sprint and goal.",
+      "required_facts": [
+        "Cannot determine without active sprint, official goal and acceptance/exception criteria; ask for sprint and goal."
+      ],
+      "evidence": [],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Absence of blockers does not guarantee success."
+      ]
+    },
+    {
+      "case_id": "RAG-135",
+      "answerability": "partially_answerable",
+      "reference_answer": "Risk-based candidates: four High defects 774/583/717/853 and Medium session timeout 635, health 1052, activation 1080; prioritize according to actual sprint scope.",
+      "required_facts": [
+        "Risk-based candidates: four High defects 774/583/717/853 and Medium session timeout 635, health 1052, activation 1080; prioritize according to actual sprint scope."
+      ],
+      "evidence": [
+        {
+          "source_id": "SHN-774"
+        },
+        {
+          "source_id": "SHN-583"
+        },
+        {
+          "source_id": "SHN-717"
+        },
+        {
+          "source_id": "SHN-853"
+        },
+        {
+          "source_id": "SHN-635"
+        },
+        {
+          "source_id": "SHN-1052"
+        },
+        {
+          "source_id": "SHN-1080"
+        }
+      ],
+      "acceptable_inferences": [],
+      "unsupported_claims": [
+        "Not mandatory sprint closure fixes."
+      ]
+    }
+  ]
+  
