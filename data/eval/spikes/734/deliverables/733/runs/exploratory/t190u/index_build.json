@@ -1,0 +1,46 @@
+{
+  "chroma": {
+    "collections": [
+      "spike734_t190u"
+    ],
+    "dimension": 4096,
+    "embedding_count": 386,
+    "found": true
+  },
+  "chunk_count": 289,
+  "chunker_version": "1",
+  "chunks_embedded": 289,
+  "chunks_reused": 0,
+  "config_a_index_used": false,
+  "elapsed_ms": 47454,
+  "failures": [],
+  "graphify_rebuilt": false,
+  "hybrid_alpha": 0.5,
+  "hybrid_enabled": true,
+  "indexed_at": "2026-12-30T11:04:22.499613+00:00",
+  "indexed_documents": 51,
+  "lexical_substituted": false,
+  "live_catalog_used": false,
+  "live_store_unchanged": true,
+  "processing_embedding_model": "{\"base_url\":\"https://openrouter.ai/api/v1\",\"model_id\":\"qwen/qwen3-embedding-8b\",\"parameters\":{},\"provider\":\"openrouter\"}",
+  "requested_documents": 51,
+  "resolved_chat_model": "deepseek/deepseek-v4.1-flash",
+  "resolved_chat_provider": "openrouter",
+  "resolved_embedding_model": "qwen/qwen3-embedding-8b",
+  "resolved_embedding_provider": "openrouter",
+  "retrieval_limit": 5,
+  "seed": {
+    "catalog_sql": "isolated",
+    "deployment_promotion_completed": true,
+    "env_key_exported": false,
+    "live_workspace_mutated": false,
+    "settings_openrouter_key_present": false,
+    "system_ai_chat_model": "deepseek/deepseek-v4.1-flash",
+    "system_ai_embedding_model": "qwen/qwen3-embedding-8b",
+    "workspace_chat_model": "deepseek/deepseek-v4.1-flash",
+    "workspace_embedding_model": "qwen/qwen3-embedding-8b",
+    "workspace_id": "spike734-t190u",
+    "workspace_profiles": 2
+  },
+  "workspace_id": "spike734-t190u"
+}

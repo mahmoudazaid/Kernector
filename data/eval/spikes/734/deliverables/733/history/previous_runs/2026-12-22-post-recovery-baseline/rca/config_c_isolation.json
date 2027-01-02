@@ -1,0 +1,9 @@
+{
+  "acceptance_grade": false,
+  "case_count": 30,
+  "graphify_only_retrieval_cases": 30,
+  "no_assemble_rag_cases": 30,
+  "note": "Config C isolation proven from recovered product_gaps. Residual RAG is counted only when product_gaps include askknowledge_product_rag_still_invoked.",
+  "rag_fallback_used_cases": 0,
+  "residual_rag_cases": 0
+}

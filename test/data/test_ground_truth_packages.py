@@ -150,10 +150,66 @@ def test_missing_expected_results_are_blocked_not_scored() -> None:
         assert item["expected_impacted_work_items"] is None
         assert item["outcome_evidence_refs"] == []
     graphify = load_json(EVAL_ROOT / "benchmarks" / "code_dependencies" / "ground_truth.json")
+    assert graphify["approval_status"] == "draft"
+    assert graphify["frozen"] is False
+    assert graphify["dual_reviewed"] is False
     for item in graphify["cases"]:
-        assert item["expected_classes"] == []
-        assert item["expected_functions"] == []
-        assert item["class_function_status"] == "unconfirmed_review_candidate"
+        assert item["class_function_status"] == "proposed_pending_owner_review"
+        assert item.get("reviewer_a") in ("", None)
+        assert item.get("reviewer_b") in ("", None)
+        if item.get("applicability") == "NOT_APPLICABLE":
+            assert item["expected_classes"] == []
+            assert item["expected_functions"] == []
+            if item.get("applicability_status") == "unconfirmed":
+                assert item["verified_non_impacted_targets"] == []
+                assert item["review_status"] == "draft"
+                assert "impact" in item["unknown_impacts"]["scopes"]
+            else:
+                assert item.get("verified_non_impacted_targets")
+        else:
+            if item.get("applicability") == "UNCONFIRMED":
+                assert item["applicability_status"] == "unconfirmed"
+                assert item["expected_impacted_source_files"] == []
+                assert item["expected_classes"] == []
+                assert item["expected_functions"] == []
+                assert item["verified_non_impacted_targets"] == []
+                assert item["review_status"] == "draft"
+                assert "impact" in item["unknown_impacts"]["scopes"]
+            elif item.get("case_role") == "test_evidence":
+                assert item["acceptance_scoring_included"] is False
+                assert item["expected_impacted_source_files"] == []
+                assert item["review_status"] == "draft"
+                assert item["status"] == "draft"
+            elif "impact" in item["unknown_impacts"]["scopes"]:
+                assert item["possible_impact"]["entities"]
+                if not item["expected_impacted_source_files"]:
+                    owner_needs_evidence = any(
+                        entry.get("decision") == "NEEDS_EVIDENCE"
+                        and entry.get("applies_to_current_labels") is True
+                        for entry in item.get("review_audit_history") or []
+                    )
+                    if owner_needs_evidence:
+                        assert item["review_status"] == "draft"
+                        assert item["status"] == "draft"
+                    else:
+                        assert item["review_status"] == "blocked_missing_evidence"
+                else:
+                    assert item["review_status"] == "draft"
+                    assert item["status"] == "draft"
+            else:
+                assert item["expected_impacted_source_files"]
+                assert (
+                    item["expected_classes"]
+                    or item["expected_functions"]
+                    or item["possible_impact"]["entities"]
+                )
+            missing = item.get("missing_evidence") or []
+            assert "dual_review" in missing
+            assert "freeze" in missing
+            if item["case_id"] not in ("SHN-187", "SHN-533", "SHN-337", "SHN-1037"):
+                assert "owner_review_of_proposed_labels" in missing
+            assert "shopnova/public/js/sre_list.js:d" not in item["expected_functions"]
+            assert all(not str(name).endswith(":d") for name in item["expected_functions"])
         for rec in item["supporting_file_paths"]:
             assert "source_sha256" not in rec
             assert "local_source_exists" not in rec
@@ -192,7 +248,8 @@ def test_scoring_compatibility_and_api_scenario_coverage() -> None:
         EVAL_ROOT / "benchmarks" / "api_downstream_impact" / "ground_truth.json"
     )
     assert all(item["claimed_downstream_impact"] is False for item in downstream["cases"])
-    assert all(item["downstream_impact"] == "NOT_APPLICABLE" for item in downstream["cases"])
+    assert all(item["downstream_impact"] == "UNKNOWN" for item in downstream["cases"])
+    assert all(item["unknown_is_not_true_negative"] is True for item in downstream["cases"])
 
 
 def test_tuning_and_held_out_splits_are_disjoint() -> None:

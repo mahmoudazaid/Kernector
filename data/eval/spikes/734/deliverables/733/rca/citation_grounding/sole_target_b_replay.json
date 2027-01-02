@@ -1,0 +1,102 @@
+{
+  "acceptance_grade": false,
+  "assemble_bounded_cases": 30,
+  "case_citation_applicable": 21,
+  "case_citation_valid": 21,
+  "case_citation_valid_ids": [
+    "SHN-187",
+    "SHN-533",
+    "SHN-337",
+    "SHN-738",
+    "SHN-508",
+    "SHN-1013",
+    "SHN-1014",
+    "SHN-1023",
+    "SHN-1025",
+    "SHN-1026",
+    "SHN-1028",
+    "SHN-1030",
+    "SHN-1033",
+    "SHN-1034",
+    "SHN-1038",
+    "SHN-1040",
+    "SHN-1041",
+    "SHN-1042",
+    "SHN-1043",
+    "SHN-1044",
+    "SHN-1052"
+  ],
+  "case_count": 30,
+  "citation_validation_failure": 0,
+  "claim_citation_total": 55,
+  "claim_citation_valid": 55,
+  "code_dependency_kind_added": false,
+  "commit_sha": "5a56a9bca31ca5c36527a02c261949910edb2a6f",
+  "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "dropped_graphify_hits_mean": 146.7,
+  "evidence_category": "EXPLORATORY",
+  "generated_at": "2026-12-22T21:42:15.638881Z",
+  "graphify_target_claims": 0,
+  "historical_baseline": {
+    "claim_citation_total": 114,
+    "claim_citation_valid": 8,
+    "mean_graphify_hits": 161.0,
+    "query_truncated_cases": 0
+  },
+  "invalid_case_ids": [
+    "SHN-1012",
+    "SHN-1037"
+  ],
+  "invalid_model_response": 2,
+  "invalid_reasons": {
+    "SHN-1012": "contract:abstained_dimensions must not overlap impact kinds: ['conflicts']",
+    "SHN-1037": "unparseable_json"
+  },
+  "label": "sole_target_b_replay_same_validator",
+  "legitimate_abstention": 7,
+  "legitimate_abstention_ids": [
+    "SHN-1024",
+    "SHN-1027",
+    "SHN-1031",
+    "SHN-1032",
+    "SHN-1036",
+    "SHN-1039",
+    "SHN-1056"
+  ],
+  "mean_graphify_hits": 161.0,
+  "mean_selected_graphify_hits": 14.3,
+  "note": "Replay used the current fail-closed citation validator and reproduced the post-oscillation sole-target B run. Graphify file identifiers were not used as Jira, requirement, or test targets. Query truncation recovered from 2/30 to 0/30 after the catalog/select oscillation fix. Hit volume is unchanged and is not treated as quality improvement. Context limits still select about 14 Graphify hits per case and drop the remainder. Two invalid model responses were fail-closed and not repaired. Validator strictness was not changed. code_dependency was not added. Precision/Recall/F1 remain null without frozen ground truth.",
+  "path_like_target_claims": 0,
+  "pre_oscillation": {
+    "claim_citation_total": 60,
+    "claim_citation_valid": 60,
+    "query_truncated_case_ids": [
+      "SHN-1026",
+      "SHN-1036"
+    ],
+    "query_truncated_cases": 2
+  },
+  "pre_reselect": {
+    "claim_citation_total": 54,
+    "claim_citation_valid": 54,
+    "query_truncated_case_ids": [
+      "SHN-1014",
+      "SHN-1028"
+    ],
+    "query_truncated_cases": 2
+  },
+  "prompt_hash": "89793d7d3f564fc3af93092019d485fc5163a50ae774680daac3954ff78b1575",
+  "query_truncated_case_ids": [],
+  "query_truncated_cases": 0,
+  "rag_fallback_used_cases": 0,
+  "relationship_bounded_cases": 10,
+  "replay_changed_cases": [],
+  "sample_size": 30,
+  "selected_graphify_hits_max": 18,
+  "selected_graphify_hits_min": 11,
+  "total_impacts": 55,
+  "total_tokens": 253953,
+  "valid_model_response": 28,
+  "valid_prediction_with_impacts": 21,
+  "validator_unchanged": true
+}

@@ -61,6 +61,21 @@ GOLD_LABEL_KEYS = frozenset(
         "labels",
         "no_impact",
         "outcome_evidence_refs",
+        "expected_impact",
+        "supporting_evidence",
+        "verified_dependencies",
+        "unrelated_evidence",
+        "observed_changes",
+        "method_exposures",
+        "unknown_impacts",
+        "methodology_pilot",
+        "label_provenance",
+        "required_impact",
+        "possible_impact",
+        "previous_proposed_labels",
+        "review_preparation",
+        "review_audit_history",
+        "test_coverage_review",
     }
 )
 
@@ -97,7 +112,36 @@ WORKLOAD_ALLOWED_FIELDS: dict[str, frozenset[str]] = {
             "split",
         }
     ),
+    "code_dependencies/v2": frozenset(
+        {
+            "case_id",
+            "dataset_id",
+            "dataset_sha256",
+            "dataset_version",
+            "query",
+            "query_ref",
+            "source_id",
+            "source_type",
+            "split",
+            "temporal_label",
+        }
+    ),
     "change_impact": frozenset(
+        {
+            "case_id",
+            "core_dimensions",
+            "dataset_id",
+            "dataset_sha256",
+            "dataset_version",
+            "evidence_cutoff_at",
+            "planning_snapshot",
+            "source_id",
+            "source_type",
+            "split",
+            "team_scope",
+        }
+    ),
+    "change_impact/v2": frozenset(
         {
             "case_id",
             "core_dimensions",
@@ -132,7 +176,31 @@ WORKLOAD_ALLOWED_FIELDS: dict[str, frozenset[str]] = {
             "private_bodies_gitignored",
         }
     ),
+    "api_contract/v2": frozenset(
+        {
+            "case_id",
+            "contract_identity",
+            "revision_kind",
+            "historical_revision_pair",
+            "requires_git_repository",
+            "baseline_spec",
+            "candidate_spec",
+            "candidate_ref",
+            "baseline_sha256",
+            "candidate_sha256",
+            "baseline_commit",
+            "candidate_commit",
+            "dataset_id",
+            "dataset_version",
+            "original_sha256",
+            "candidate_spec_committed",
+            "private_bodies_gitignored",
+        }
+    ),
     "api_downstream_impact": frozenset(
+        {"case_id", "api_case_id", "api_group", "dataset_refs"}
+    ),
+    "api_downstream_impact/v2": frozenset(
         {"case_id", "api_case_id", "api_group", "dataset_refs"}
     ),
 }
@@ -141,7 +209,9 @@ WORKLOAD_STRING_LIST_FIELDS: dict[str, frozenset[str]] = {
     "test_design": frozenset({"source_ids"}),
     "judge_calibration": frozenset({"source_ids", "target_metrics", "attachment_refs"}),
     "change_impact": frozenset({"core_dimensions"}),
+    "change_impact/v2": frozenset({"core_dimensions"}),
     "api_downstream_impact": frozenset({"dataset_refs"}),
+    "api_downstream_impact/v2": frozenset({"dataset_refs"}),
 }
 
 PLANNING_SNAPSHOT_FIELDS = frozenset(
@@ -156,7 +226,14 @@ PLANNING_SNAPSHOT_FIELDS = frozenset(
 ALLOWED_SNAPSHOT_ORIGINS = frozenset({"historical_revision", "current_content"})
 ALLOWED_EVALUATION_MODES = frozenset({"exploratory", "acceptance"})
 
-OPAQUE_ID_WORKLOADS = frozenset({"api_contract", "api_downstream_impact"})
+OPAQUE_ID_WORKLOADS = frozenset(
+    {
+        "api_contract",
+        "api_contract/v2",
+        "api_downstream_impact",
+        "api_downstream_impact/v2",
+    }
+)
 
 
 def workload_id_for(package_dir: Path) -> str:
@@ -170,6 +247,13 @@ def workload_id_for(package_dir: Path) -> str:
     """
     if package_dir.parent.name == "rag" and package_dir.name == "shopnova_599":
         return "rag/shopnova_599"
+    if package_dir.name == "v2" and package_dir.parent.name in {
+        "code_dependencies",
+        "change_impact",
+        "api_contract",
+        "api_downstream_impact",
+    }:
+        return f"{package_dir.parent.name}/v2"
     return package_dir.name
 
 
@@ -271,7 +355,7 @@ def _assert_nested_schema(
                 value, package_name=package_name, case_id=case_id, field=field
             )
             continue
-        if workload == "change_impact" and field == "planning_snapshot":
+        if workload in {"change_impact", "change_impact/v2"} and field == "planning_snapshot":
             _assert_planning_snapshot(
                 value,
                 package_name=package_name,

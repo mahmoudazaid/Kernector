@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>#733 t190u comparative dashboard</title>
+  <style>
+    body { font-family: sans-serif; margin: 24px; color: #111; max-width: 1280px; }
+    nav button { margin-right: 8px; margin-bottom: 6px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+    th, td { border: 1px solid #ccc; padding: 6px; text-align: left; vertical-align: top; }
+    .card { display: inline-block; border: 1px solid #ccc; padding: 12px; margin: 6px; min-width: 180px; }
+    .note { color: #444; }
+    code { font-size: 12px; }
+    pre { white-space: pre-wrap; background: #f6f6f6; padding: 10px; }
+  </style>
+</head>
+<body>
+  <h1>#733 comparative dashboard — t190u</h1>
+  <p class="note">EXPLORATORY. Not acceptance-grade. Labels remain draft / unapproved / not dual-reviewed.
+  Official ERPNext six-question benchmark remains a methodology-inspired replication, not an official reproduction.
+  Archived previous reports: 733-t177u-prearchive-20261229T161951Z, 733-t185u-prearchive-20261230T094758Z, and 733-t190u-prearchive-20261230T110725Z.
+  K0/K1 subset scores are not mixed with N0s/N1s or historical t177u 30-case scores. Chat models differ: K0/K1 used DeepSeek v4.1 Flash; N0s/N1s used Claude Opus.</p>
+  <nav>
+    <button onclick="show('exec')">Executive Summary</button>
+    <button onclick="show('official')">Official Benchmark</button>
+    <button onclick="show('native')">Native Graphify vs Agent</button>
+    <button onclick="show('kernector')">Kernector RAG vs RAG+Graphify</button>
+    <button onclick="show('framework')">Framework Coverage</button>
+    <button onclick="show('cases')">Case Evidence and Traces</button>
+    <button onclick="show('arch')">Architecture Recommendations</button>
+    <button onclick="show('limits')">Limitations</button>
+  </nav>
+
+  <section id="exec" class="tab active">
+    <h2>Executive Summary</h2>
+    <div class="card">K0 impact F1<br><strong>0.792</strong></div>
+    <div class="card">K1 impact F1<br><strong>0.558</strong></div>
+    <div class="card">K0 / K1 file-pair dep F1<br><strong>0.313 / 0.300</strong></div>
+    <div class="card">K0 / K1 citation grounding<br><strong>0.811 / 0.832</strong></div>
+    <div class="card">K0 Hybrid RAG<br><strong>RAN</strong></div>
+    <div class="card">K1 Hybrid RAG + Graphify<br><strong>RAN</strong></div>
+    <div class="card">N0s / N1s impact F1<br><strong>0.917 / 0.917</strong></div>
+    <div class="card">Recommendation<br><strong>DEFER</strong></div>
+    <p>t190u unblocked Kernector Hybrid RAG on an isolated snapshot-bound index and ran K0 and K1 on the same five prospective cases used in t185u: PROS-001, PROS-004, PROS-008, PROS-009, PROS-012. All five are tuning cases. Held-out cases were not rerun.</p>
+    <p>K1 minus K0: impact F1 −0.233; file-pair dependency F1 −0.013; kind-exact dependency F1 +0.100; key-fact coverage +0.100; citation grounding +0.020; mean false positives +1.000; mean tokens +2515; mean latency +819 ms. Impact recall stayed 1.000 on scored cases. Graphify increased coverage and slightly improved path-existence citation grounding, and it reduced impact precision by adding extra predicted files.</p>
+    <p>Indexing cost was estimated before significant API consumption: 51 ingestible ShopNova files, 385 production chunks, about 40660 embedding tokens, estimated embed cost $0.000407. Measured OpenRouter usage delta after that estimate through index plus K0/K1 was $0.011570. Remaining credit after the eval was 26.751 of 35. The existing key was reused. The key was not replaced. Live catalog and Chroma fingerprints were unchanged.</p>
+    <p>Corrected native Graphify on the t185u 5-case subset still shows no incremental key-fact coverage or impact F1 versus N0s. Native merge still produced 0 file-tagged cross-repository edges. ShopNova still has 0 DocType JSON nodes, 0 JS-to-Python edges, and isolated hooks.</p>
+    <p>Evidence-based Graphify recommendation: <strong>DEFER</strong> Kernector Hybrid RAG plus Graphify adoption. <strong>IMPROVE</strong> native Graphify evaluation coverage for DocType JSON, hooks, and JS-to-Python relationships. <strong>REJECT</strong> production Graphify implementation on this ticket. ADOPT is not supported: K1 impact F1 fell, file-pair dependency F1 did not improve, and the snapshot graphs still lack the framework relationships these cases need.</p>
+  </section>
+
+  <section id="official" class="tab">
+    <h2>Official Graphify ERPNext benchmark</h2>
+    <p>Status: <strong>methodology-inspired replication</strong></p>
+    <p>Official reproduction: False</p>
+    <ul>
+      <li>official six questions unpublished in Graphify-Labs/graphify v8 tree</li>
+      <li>crosstool harness unpublished</li>
+      <li>MOONSHOT_API_KEY unset; Kimi K2.6 judge unavailable</li>
+      <li>available coding-agent model is claude-opus-5-6, not Opus 4.8</li>
+      <li>t190u did not rerun this benchmark</li>
+    </ul>
+    <p>Published claimed scores are marketing/benchmark claims and are not measured Kernector results.</p>
+  </section>
+
+  <section id="native" class="tab">
+    <h2>Native coding agent vs native Graphify</h2>
+    <p>t185u corrected usage remains the latest native Graphify comparison: official Graphify skill installed into the isolated Claude Code evaluation project; agent may choose graph tools; query/explain/affected/path were not forced; existing snapshot graphs were reused; no custom framework enrichment; no graph rebuild. t190u did not rerun N0s/N1s.</p>
+    <p>Predetermined subset, declared before sessions: PROS-001, PROS-004, PROS-008, PROS-009, PROS-012. All tuning. Held-out PROS-016 and PROS-021 were not rerun.</p>
+    <table>
+      <tr><th>Config</th><th>Key-fact coverage</th><th>Impact P</th><th>Impact R</th><th>Impact F1</th><th>File-pair dep F1</th><th>Kind-exact dep F1</th><th>Correctness</th><th>Citation grounding</th><th>FP mean</th><th>Tokens</th><th>Latency ms</th><th>Cost USD</th><th>Turns</th></tr>
+      <tr><td>N0s subset</td><td>0.720</td><td>0.875</td><td>1.000</td><td>0.917</td><td>0.341</td><td>0.000</td><td>0.800</td><td>0.872</td><td>0.400</td><td>118135.200</td><td>39889.660</td><td>0.463</td><td>15.200</td></tr>
+      <tr><td>N1s subset</td><td>0.720</td><td>0.875</td><td>1.000</td><td>0.917</td><td>0.343</td><td>0.000</td><td>0.800</td><td>0.862</td><td>0.400</td><td>155190.600</td><td>40737.680</td><td>0.464</td><td>6.800</td></tr>
+    </table>
+    <p>N1s−N0s: coverage 0.000; impact F1 0.000; file-pair F1 +0.002; citation grounding −0.010; tokens +37055; latency +848 ms; cost +0.001 USD; turns −8.400.</p>
+    <p>N1s Graphify operations actually used: PROS-001 query/def/callers; PROS-004 query/path/explain/def; PROS-008 query/def; PROS-009 query/def; PROS-012 query. The agent did not run query, path, explain, and affected on every case.</p>
+    <p>These N0s/N1s scores use Claude Opus and source-reading tools. They are not mixed with K0/K1 DeepSeek Hybrid RAG scores.</p>
+    <h3>Historical t177u 30-case scores (not mixed into subset means)</h3>
+    <table>
+      <tr><th>Config</th><th>Key-fact coverage</th><th>Impact F1</th><th>File-pair dep F1</th><th>Citation grounding</th><th>Tokens</th><th>Latency ms</th><th>Cost USD</th><th>Turns</th></tr>
+      <tr><td>t177u N0 all</td><td>0.826</td><td>0.910</td><td>0.244</td><td>0.936</td><td>129749.767</td><td>34697.200</td><td>0.459</td><td>14.900</td></tr>
+      <tr><td>t177u N1 all</td><td>0.809</td><td>0.836</td><td>0.191</td><td>0.928</td><td>168043.333</td><td>57680.200</td><td>0.563</td><td>16.767</td></tr>
+    </table>
+    <p>t177u N1 forced “You MUST use native Graphify graph queries before answering” and used query/path/explain/affected on nearly every case. That is not native skill usage.</p>
+  </section>
+
+  <section id="kernector" class="tab">
+    <h2>Kernector Hybrid RAG vs RAG + Graphify</h2>
+    <p>K0 and K1 ran on the isolated evaluation workspace <code>spike734-t190u</code>. Production <code>RetrieveKnowledge</code> hybrid retrieval was used: hybrid enabled, alpha 0.5, retrieval limit 5. Lexical retrieval was not substituted. Live catalog documents were not used. Graphify graphs were reused and not rebuilt.</p>
+    <table>
+      <tr><th>Item</th><th>Measured value</th></tr>
+      <tr><td>Chat model</td><td>deepseek/deepseek-v4.1-flash</td></tr>
+      <tr><td>Embedding model</td><td>qwen/qwen3-embedding-8b</td></tr>
+      <tr><td>Embedding dimension</td><td>4096</td></tr>
+      <tr><td>Indexed documents</td><td>51 READY</td></tr>
+      <tr><td>Chroma embeddings</td><td>386</td></tr>
+      <tr><td>Isolated workspace profiles</td><td>chat + embedding, both owner-specified models</td></tr>
+      <tr><td>Live workspace mutated</td><td>false</td></tr>
+      <tr><td>Key replaced</td><td>false</td></tr>
+      <tr><td>Index embed cost estimate</td><td>$0.000407</td></tr>
+      <tr><td>Measured usage delta after estimate</td><td>$0.011570</td></tr>
+      <tr><td>Credit remaining after eval</td><td>26.751 of 35</td></tr>
+    </table>
+    <table>
+      <tr><th>Config</th><th>Key-fact coverage</th><th>Impact P</th><th>Impact R</th><th>Impact F1</th><th>File-pair dep F1</th><th>Kind-exact dep F1</th><th>Correctness</th><th>Citation grounding</th><th>FP mean</th><th>Tokens</th><th>Latency ms</th><th>Cost USD</th><th>Turns</th></tr>
+      <tr><td>K0 actual Hybrid RAG</td><td>0.573</td><td>0.708</td><td>1.000</td><td>0.792</td><td>0.313</td><td>0.000</td><td>0.800</td><td>0.811</td><td>0.800</td><td>9039.000</td><td>5211.400</td><td>UNKNOWN</td><td>1.000</td></tr>
+      <tr><td>K1 identical Hybrid RAG + Graphify</td><td>0.673</td><td>0.396</td><td>1.000</td><td>0.558</td><td>0.300</td><td>0.100</td><td>0.800</td><td>0.832</td><td>1.800</td><td>11553.800</td><td>6030.000</td><td>UNKNOWN</td><td>1.000</td></tr>
+    </table>
+    <p>K1−K0: coverage +0.100; impact F1 −0.233; file-pair F1 −0.013; kind-exact dep F1 +0.100; citation grounding +0.020; tokens +2515; latency +819 ms; false positives +1.000. Per-call OpenRouter cost was absent from chat usage objects, so mean cost is UNKNOWN. Total measured key usage after the pre-index estimate is $0.011570 and covers indexing plus both configs.</p>
+    <p>K0 retrieved the top 5 hybrid hits, then read those retrieved snapshot files, then answered with the isolated chat profile. K1 used the same retrieval and reading path, then attached one official <code>graphify query</code> against the reused ShopNova snapshot graph. Graphify output was truncated at 8000 characters on 4 of 5 K1 cases. K1 did not force path, explain, or affected.</p>
+    <p>PROS-004 has empty required-impact gold, so impact P/R/F1 stay unscored. Both K0 and K1 listed <code>shopnova/public/js/sre_list.js</code> and scored correctness 0. Mean impact F1 is over the four scored cases.</p>
+    <p>K0 retrieved <code>shopnova/hooks.py</code> on none of the five cases. Graphify did not restore the missing hooks.py key facts on PROS-001 or PROS-012. ShopNova graph file-level connectivity remains 0 cross-file edges.</p>
+    <p>Prospective K0/K1 used the same 5-case subset as N0s/N1s. Planning-time historical ticket snapshots were not required and were not reconstructed. The answering model differs from N0s/N1s.</p>
+  </section>
+
+  <section id="framework" class="tab">
+    <h2>Framework relationship coverage</h2>
+    <table>
+      <tr><th>Graph</th><th>Nodes</th><th>Doctype JSON in snapshot</th><th>Doctype JSON in graph</th><th>Cross-file edges</th><th>JS↔Python edges</th><th>hooks incident edges</th></tr>
+      <tr><td>ShopNova snapshot</td><td>173</td><td>12</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+      <tr><td>ERPNext snapshot</td><td>38112</td><td>760</td><td>0</td><td>35963</td><td>0</td><td>0</td></tr>
+      <tr><td>Frappe snapshot</td><td>62306</td><td>364</td><td>1</td><td>61000</td><td>4</td><td>144</td></tr>
+      <tr><td>Native merged snapshot graphs</td><td>100512</td><td>1136</td><td>1</td><td>file-tagged cross-repo 0</td><td>not re-enriched</td><td>not re-enriched</td></tr>
+    </table>
+    <p>t190u reused the ShopNova-only snapshot graph for K1. Graphs were not rebuilt. Native merge findings from t185u remain: merge concatenated snapshot graphs and unified 79 external import nodes. File-tagged cross-repository edges among ShopNova, ERPNext, and Frappe source files: <strong>0</strong>.</p>
+    <p>K1 Graphify query starts stayed inside the ShopNova graph. PROS-012 query started at <code>ops_dashboard.js</code> and a Playwright recapture label. PROS-009 query stayed on <code>ops_dashboard.js</code> and related banner functions. The reused graph still omits DocType JSON, so JSON-only facts remain unavailable to Graphify even when Hybrid RAG retrieved the JSON files.</p>
+    <p>DocType JSON decline probe remains: Graphify skipped ShopNova data JSON. t190u did not implement custom framework enrichment.</p>
+  </section>
+
+  <section id="cases" class="tab">
+    <h2>t190u K0/K1 subset case evidence</h2>
+    <table>
+      <tr><th>Case</th><th>Split</th><th>K0 coverage</th><th>K1 coverage</th><th>K0 impact F1</th><th>K1 impact F1</th><th>K0 file-pair F1</th><th>K1 file-pair F1</th><th>K0 cite</th><th>K1 cite</th><th>K0 / K1 predicted impact</th><th>K1 Graphify</th></tr>
+      <tr><td>PROS-001</td><td>tuning</td><td>0.667</td><td>0.667</td><td>1.000</td><td>0.667</td><td>0.400</td><td>0.333</td><td>0.818</td><td>0.778</td><td>api.py, sre_list.js / api.py, sre_list.js, seed_phase2.py, feature_mapping.md</td><td>query, returncode 0, truncated</td></tr>
+      <tr><td>PROS-004</td><td>tuning</td><td>0.200</td><td>0.200</td><td>UNKNOWN</td><td>UNKNOWN</td><td>0.000</td><td>0.000</td><td>0.714</td><td>0.714</td><td>sre_list.js / same; empty required-impact gold unscored</td><td>query, returncode 0, truncated</td></tr>
+      <tr><td>PROS-008</td><td>tuning</td><td>0.500</td><td>1.000</td><td>1.000</td><td>0.400</td><td>0.667</td><td>0.500</td><td>1.000</td><td>1.000</td><td>sn_stock_transfer_config.py / config.py, rule.json, seed_phase2.py, seed_phase3.py</td><td>query, returncode 0, truncated</td></tr>
+      <tr><td>PROS-009</td><td>tuning</td><td>1.000</td><td>1.000</td><td>0.667</td><td>0.667</td><td>0.500</td><td>0.667</td><td>0.857</td><td>1.000</td><td>ops_dashboard.js, sn_ops_dashboard.json / same plus seed_phase3.py as possible</td><td>query, returncode 0, truncated</td></tr>
+      <tr><td>PROS-012</td><td>tuning</td><td>0.500</td><td>0.500</td><td>0.500</td><td>0.500</td><td>0.000</td><td>0.000</td><td>0.667</td><td>0.667</td><td>ops_dashboard.js, seed_phase3.py, phase3.json / same</td><td>query, returncode 0</td></tr>
+    </table>
+    <p>K0/K1 retrieved paths were ShopNova snapshot files only. Citation grounding counts a citation only when the cited path maps onto a shopnova/, erpnext/, or frappe/ snapshot file. Citations to docs/, playwright/, or scenarios/ therefore score as ungrounded under the existing scorer. Scoring was not retuned.</p>
+    <p>K1 Graphify queries returned code-only ShopNova neighborhoods. On PROS-008, Graphify raised coverage of <code>sn_stock_transfer_rule.json</code> and also caused three extra impact files. On PROS-001, Graphify added seed and documentation files that draft gold does not require as impacts.</p>
+    <p>Traces: runs/exploratory/t190u/k0_sessions.json, k1_sessions.json, k0_scores.json, k1_scores.json, index_cost_estimate.json, index_build.json, credit_after.json.</p>
+
+    <h2>t185u N0s/N1s subset case evidence</h2>
+    <table>
+      <tr><th>Case</th><th>Split</th><th>N0s coverage</th><th>N1s coverage</th><th>N0s impact F1</th><th>N1s impact F1</th><th>N0s file-pair F1</th><th>N1s file-pair F1</th><th>N0s cite</th><th>N1s cite</th><th>N0s turns</th><th>N1s turns</th><th>N1s Graphify ops</th><th>N0s / N1s predicted impact</th></tr>
+      <tr><td>PROS-001</td><td>tuning</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0.400</td><td>0.364</td><td>0.824</td><td>0.895</td><td>20</td><td>8</td><td>query, def, callers</td><td>api.py, sre_list.js / same</td></tr>
+      <tr><td>PROS-004</td><td>tuning</td><td>0.600</td><td>0.600</td><td>UNKNOWN</td><td>UNKNOWN</td><td>0.400</td><td>0.444</td><td>1.000</td><td>0.941</td><td>18</td><td>10</td><td>query, path, explain, def</td><td>sre_list.js / same; empty required-impact gold unscored</td></tr>
+      <tr><td>PROS-008</td><td>tuning</td><td>0.500</td><td>0.500</td><td>1.000</td><td>1.000</td><td>0.286</td><td>0.286</td><td>0.923</td><td>0.929</td><td>16</td><td>5</td><td>query, def</td><td>sn_stock_transfer_config.py / same</td></tr>
+      <tr><td>PROS-009</td><td>tuning</td><td>0.500</td><td>0.500</td><td>1.000</td><td>1.000</td><td>0.333</td><td>0.286</td><td>1.000</td><td>1.000</td><td>11</td><td>6</td><td>query, def</td><td>ops_dashboard.js / same</td></tr>
+      <tr><td>PROS-012</td><td>tuning</td><td>1.000</td><td>1.000</td><td>0.667</td><td>0.667</td><td>0.286</td><td>0.333</td><td>0.615</td><td>0.545</td><td>11</td><td>5</td><td>query</td><td>ops_dashboard.js, seed_phase3.py / same</td></tr>
+    </table>
+    <p>Requested turn cap was 14. Actual turns exceeded 14 on N0s PROS-001/004/008. Token totals include cache read and cache creation tokens.</p>
+    <p>Traces: runs/exploratory/t185u/n0s_sessions.json, n1s_sessions.json, n0s_scores.json, n1s_scores.json.</p>
+
+    <h2>t177u regression investigation</h2>
+    <p>Held-out cases were analyzed from existing t177u N0/N1 traces only. No held-out rerun. No scoring retune. Findings verified against ShopNova snapshot source.</p>
+    <table>
+      <tr><th>Case</th><th>Split</th><th>t177u N0 impact F1</th><th>t177u N1 impact F1</th><th>Primary causes</th><th>Source verification</th></tr>
+      <tr>
+        <td>PROS-012</td>
+        <td>tuning</td>
+        <td>0.667</td>
+        <td>0.400</td>
+        <td>Agent reasoning; context noise. Kind-exact scoring mismatch is contributing.</td>
+        <td>ops_dashboard.js line 34 is the JS empty default. seed_phase3.py line 209 stores banner_text “No warehouses configured”, and render_banner prefers frm.doc.banner_text. Playwright capture_phase3.py and recapture_banners.py duplicate the fallback copy. Draft GT required only ops_dashboard.js. N1 listed the Playwright files after ShopNova query starts included recapture_banners.py.</td>
+      </tr>
+      <tr>
+        <td>PROS-016</td>
+        <td>held_out</td>
+        <td>1.000</td>
+        <td>0.000</td>
+        <td>Excessive graph tool usage; context noise; agent reasoning. Missing JSON graph edges are contributing.</td>
+        <td>ops_dashboard.js only paints the health banner and never reads frm.doc.metrics. sn_ops_dashboard.json metrics is a Table with options SN Ops Metric Row. N0 listed ops_dashboard.js. N1 spent 25 turns querying Frappe ControlTable/grid, concluded the native Table already renders metrics, and listed no impacted files. Draft GT requires ops_dashboard.js.</td>
+      </tr>
+      <tr>
+        <td>PROS-021</td>
+        <td>held_out</td>
+        <td>0.500</td>
+        <td>0.000</td>
+        <td>Missing graph relationships for JSON; agent reasoning. Frappe validation context and forced graph ops are contributing.</td>
+        <td>sn_kpi_policy.json threshold is Float with no bounds. sn_kpi_policy.py is an empty Document subclass. seed_phase3.py ensure_kpi_policies writes 98.0/120.0/4.0/5.0. ShopNova graph contains the Python controller and seed, not the JSON. N0 listed JSON plus the empty controller. N1 listed only the controller after querying Frappe _validate_non_negative/_validate_length.</td>
+      </tr>
+    </table>
+    <table>
+      <tr><th>Cause class</th><th>PROS-012</th><th>PROS-016</th><th>PROS-021</th></tr>
+      <tr><td>Missing graph relationships</td><td>contributing</td><td>contributing</td><td>primary for the JSON miss</td></tr>
+      <tr><td>Incorrect graph traversal</td><td>not primary</td><td>contributing</td><td>contributing</td></tr>
+      <tr><td>Excessive graph tool usage</td><td>low</td><td>primary</td><td>contributing</td></tr>
+      <tr><td>Context noise</td><td>primary</td><td>primary</td><td>contributing</td></tr>
+      <tr><td>Agent reasoning</td><td>primary</td><td>primary</td><td>primary</td></tr>
+      <tr><td>Scoring defects</td><td>contributing</td><td>not primary</td><td>contributing; gold itself matches stored threshold and seed writes</td></tr>
+    </table>
+    <p>K0 and K1 PROS-012 both recovered ops_dashboard.js and also listed seed_phase3.py plus scenarios/phase3.json. The remaining PROS-012 false positives are reasoning against tight draft gold after Hybrid RAG retrieved those extra files. Graphify did not remove them.</p>
+    <p>Historical t177u case table remains in archive 733-t185u-prearchive-20261230T094758Z. Traces: runs/exploratory/t177u/n0_sessions.json, n1_sessions.json, native_cli_traces.json.</p>
+  </section>
+
+  <section id="arch" class="tab">
+    <h2>Architecture recommendations</h2>
+    <ul>
+      <li>Overall t190u Graphify recommendation: <strong>DEFER</strong></li>
+      <li>Kernector Hybrid RAG (K0): evaluation unblocked and measured; production adoption is outside this ticket</li>
+      <li>Kernector Hybrid RAG + Graphify (K1): <strong>DEFER</strong> — impact F1 fell from 0.792 to 0.558; file-pair dependency F1 did not improve; extra predicted files rose from 0.8 to 1.8</li>
+      <li>Native Graphify skill usage in the coding-agent loop: keep evaluating; t185u subset showed no accuracy gain and higher tokens</li>
+      <li>Forced query/path/explain/affected on every case: <strong>REJECT</strong>; native skill lets the agent choose tools</li>
+      <li>Native merge-graphs as a ShopNova framework-relationship solution: <strong>REJECT</strong> for current snapshot graphs; merge does not create ShopNova-to-Frappe/ERPNext DocType, hooks, or JS-to-Python edges</li>
+      <li>Framework DocType JSON / hooks / JS-to-Python: <strong>IMPROVE</strong> only as evaluation coverage; native Graphify declines data JSON by design; custom enrichment was out of scope</li>
+      <li>Production Graphify implementation: <strong>REJECT</strong> for this ticket</li>
+      <li>ADOPT is not supported: K1 reduced impact accuracy, N1s did not improve impact F1 or coverage, and current graphs still omit the framework relationships these prospective cases depend on</li>
+    </ul>
+    <p>Preserved oasdiff findings (not rerun): native accuracy 0.875, F1 0.800.</p>
+  </section>
+
+  <section id="limits" class="tab">
+    <h2>Limitations and remaining blockers</h2>
+    <ul>
+      <li>EXPLORATORY only; acceptance_grade false; Ground Truth remains draft.</li>
+      <li>K0/K1 and N0s/N1s comparisons are a 5-case tuning subset, not a 30-case rerun.</li>
+      <li>Held-out PROS-016 and PROS-021 were analyzed from existing traces and were not used for tuning.</li>
+      <li>K0/K1 chat used DeepSeek v4.1 Flash. N0s/N1s used Claude Opus with source-reading tools. Those configs are not same-model comparisons.</li>
+      <li>Production retrieval limit 5 with 500-character chunks is a tight RAG budget. hooks.py was not retrieved on any of the five cases.</li>
+      <li>K1 attached one ShopNova-only Graphify query. Graphify output was truncated at 8000 characters on 4 of 5 cases.</li>
+      <li>Per-call chat cost was not returned. Mean cost is UNKNOWN. Total measured OpenRouter usage after the pre-index estimate is $0.011570.</li>
+      <li>Citation grounding uses snapshot path existence for shopnova/, erpnext/, and frappe/ prefixes only. docs/, playwright/, and scenarios/ citations score as ungrounded under the existing scorer.</li>
+      <li>Live catalog remains GitHub/Jira/knowledge docs and was not used as a snapshot-bound index. Live fingerprints were unchanged.</li>
+      <li>ERPNext and Frappe were not indexed. The five prospective cases are ShopNova-only.</li>
+      <li>Official six ERPNext questions and Kimi judge remain unavailable.</li>
+      <li>Answer correctness is GT-aligned required-impact recovery, not a dual-reviewed human grade.</li>
+      <li>Kind-exact dependency F1 requires draft GT relationship labels; file-pair F1 ignores invented kind strings.</li>
+      <li>Empty required-impact gold stays unscored for impact P/R/F1.</li>
+      <li>The requested 14-turn cap was not enforced by the Claude CLI on t185u; actual turns are reported.</li>
+      <li>Native merge unified import stubs and did not rebuild snapshot graphs.</li>
+      <li>Historical t170u/t175u retrieval scores and t177u 30-case scores are archived separately and not mixed into subset means.</li>
+    </ul>
+  </section>
+  <script>
+    function show(id) {
+      document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+  </script>
+</body>
+</html>

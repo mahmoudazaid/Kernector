@@ -1,0 +1,275 @@
+{
+  "contract_classification": {
+    "controlled": {
+      "eval_compat_v2_overlay": {
+        "accuracy": 1.0,
+        "classified": 8,
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "true_negative": 5,
+        "true_positive": 3,
+        "unknown": 0
+      },
+      "kernector_mapping": {
+        "accuracy": 0.8571428571428571,
+        "classified": 7,
+        "f1": 0.8,
+        "false_negative": 1,
+        "false_positive": 0,
+        "precision": 1.0,
+        "recall": 0.6666666666666666,
+        "true_negative": 4,
+        "true_positive": 2,
+        "unknown": 1
+      },
+      "native_oasdiff": {
+        "accuracy": 0.875,
+        "classified": 8,
+        "f1": 0.8,
+        "false_negative": 1,
+        "false_positive": 0,
+        "precision": 1.0,
+        "recall": 0.6666666666666666,
+        "true_negative": 5,
+        "true_positive": 2,
+        "unknown": 0
+      }
+    },
+    "historical_valid": {
+      "eval_compat_v2_overlay": {
+        "accuracy": 1.0,
+        "classified": 1,
+        "f1": null,
+        "false_negative": 0,
+        "false_positive": 0,
+        "precision": null,
+        "recall": null,
+        "true_negative": 1,
+        "true_positive": 0,
+        "unknown": 0
+      },
+      "kernector_mapping": {
+        "accuracy": 1.0,
+        "classified": 1,
+        "f1": null,
+        "false_negative": 0,
+        "false_positive": 0,
+        "precision": null,
+        "recall": null,
+        "true_negative": 1,
+        "true_positive": 0,
+        "unknown": 0
+      },
+      "native_oasdiff": {
+        "accuracy": 1.0,
+        "classified": 1,
+        "f1": null,
+        "false_negative": 0,
+        "false_positive": 0,
+        "precision": null,
+        "recall": null,
+        "true_negative": 1,
+        "true_positive": 0,
+        "unknown": 0
+      }
+    }
+  },
+  "end_to_end_impact": {
+    "downstream_case_count": 15,
+    "note": "API consumer impact remains UNKNOWN. Contract classification is not treated as end-to-end downstream impact.",
+    "reason": "downstream_unknown",
+    "scored": false
+  },
+  "engine": "native oasdiff via OfflineOasdiffRunner",
+  "evaluation_overlay": "eval.compat.v2",
+  "identical_inputs": true,
+  "kernector_mapping": "ADR 0021 classify_oasdiff_result",
+  "pairs": [
+    {
+      "case_id": "openai-8fc7f83b-45a7d3cc",
+      "downstream_impact": "UNKNOWN",
+      "elapsed_ms": 4936.0,
+      "eval_compat_v2_classification": "non_breaking",
+      "eval_compat_v2_predicted_breaking": false,
+      "expected_breaking": false,
+      "kernector_classification": "non_breaking",
+      "kernector_predicted_breaking": false,
+      "native_exit_code": 0,
+      "native_finding_ids": [
+        "api-version-changed",
+        "endpoint-added",
+        "endpoint-added",
+        "endpoint-added"
+      ],
+      "native_predicted_breaking": false,
+      "native_timed_out": false,
+      "reason": "ok",
+      "revision_kind": "historical_public_revision_pair",
+      "scored": true
+    },
+    {
+      "case_id": "openai-a9b863bd-8fc7f83b",
+      "downstream_impact": "UNKNOWN",
+      "eval_compat_v2_predicted_breaking": null,
+      "expected_breaking": null,
+      "kernector_predicted_breaking": null,
+      "native_predicted_breaking": null,
+      "reason": "validation_negative",
+      "revision_kind": "historical_public_revision_pair",
+      "scored": false
+    },
+    {
+      "case_id": "ctrl-openai-8fc7-remove-models",
+      "downstream_impact": "UNKNOWN",
+      "elapsed_ms": 365.8,
+      "eval_compat_v2_classification": "breaking",
+      "eval_compat_v2_predicted_breaking": true,
+      "expected_breaking": true,
+      "kernector_classification": "breaking",
+      "kernector_predicted_breaking": true,
+      "native_exit_code": 1,
+      "native_finding_ids": [
+        "api-path-removed-without-deprecation"
+      ],
+      "native_predicted_breaking": true,
+      "native_timed_out": false,
+      "reason": "ok",
+      "revision_kind": "controlled_revision_pair",
+      "scored": true
+    },
+    {
+      "case_id": "ctrl-openai-8fc7-required-models-query",
+      "downstream_impact": "UNKNOWN",
+      "elapsed_ms": 498.7,
+      "eval_compat_v2_classification": "breaking",
+      "eval_compat_v2_predicted_breaking": true,
+      "expected_breaking": true,
+      "kernector_classification": "breaking",
+      "kernector_predicted_breaking": true,
+      "native_exit_code": 1,
+      "native_finding_ids": [
+        "new-required-request-parameter"
+      ],
+      "native_predicted_breaking": true,
+      "native_timed_out": false,
+      "reason": "ok",
+      "revision_kind": "controlled_revision_pair",
+      "scored": true
+    },
+    {
+      "case_id": "ctrl-openai-8fc7-remove-completion-model-required",
+      "downstream_impact": "UNKNOWN",
+      "elapsed_ms": 296.8,
+      "eval_compat_v2_classification": "non_breaking",
+      "eval_compat_v2_predicted_breaking": false,
+      "expected_breaking": false,
+      "kernector_classification": "non_breaking",
+      "kernector_predicted_breaking": false,
+      "native_exit_code": 0,
+      "native_finding_ids": [
+        "request-property-became-optional"
+      ],
+      "native_predicted_breaking": false,
+      "native_timed_out": false,
+      "reason": "ok",
+      "revision_kind": "controlled_revision_pair",
+      "scored": true
+    },
+    {
+      "case_id": "ctrl-openai-8fc7-remove-engines",
+      "downstream_impact": "UNKNOWN",
+      "elapsed_ms": 302.0,
+      "eval_compat_v2_classification": "breaking",
+      "eval_compat_v2_predicted_breaking": true,
+      "expected_breaking": true,
+      "kernector_classification": "non_breaking",
+      "kernector_predicted_breaking": false,
+      "native_exit_code": 0,
+      "native_finding_ids": [
+        "api-path-removed-with-deprecation"
+      ],
+      "native_predicted_breaking": false,
+      "native_timed_out": false,
+      "reason": "ok",
+      "revision_kind": "controlled_revision_pair",
+      "scored": true
+    },
+    {
+      "case_id": "ctrl-openai-8fc7-optional-models-query",
+      "downstream_impact": "UNKNOWN",
+      "elapsed_ms": 310.4,
+      "eval_compat_v2_classification": "non_breaking",
+      "eval_compat_v2_predicted_breaking": false,
+      "expected_breaking": false,
+      "kernector_classification": "non_breaking",
+      "kernector_predicted_breaking": false,
+      "native_exit_code": 0,
+      "native_finding_ids": [
+        "new-optional-request-parameter"
+      ],
+      "native_predicted_breaking": false,
+      "native_timed_out": false,
+      "reason": "ok",
+      "revision_kind": "controlled_revision_pair",
+      "scored": true
+    },
+    {
+      "case_id": "ctrl-openai-8fc7-description-only",
+      "downstream_impact": "UNKNOWN",
+      "elapsed_ms": 299.2,
+      "eval_compat_v2_classification": "non_breaking",
+      "eval_compat_v2_predicted_breaking": false,
+      "expected_breaking": false,
+      "kernector_classification": "unknown",
+      "kernector_predicted_breaking": null,
+      "native_exit_code": 0,
+      "native_finding_ids": [],
+      "native_predicted_breaking": false,
+      "native_timed_out": false,
+      "reason": "ok",
+      "revision_kind": "controlled_revision_pair",
+      "scored": true
+    },
+    {
+      "case_id": "ctrl-openai-8fc7-optional-list-models-property",
+      "downstream_impact": "UNKNOWN",
+      "elapsed_ms": 278.9,
+      "eval_compat_v2_classification": "non_breaking",
+      "eval_compat_v2_predicted_breaking": false,
+      "expected_breaking": false,
+      "kernector_classification": "non_breaking",
+      "kernector_predicted_breaking": false,
+      "native_exit_code": 0,
+      "native_finding_ids": [
+        "response-optional-property-added"
+      ],
+      "native_predicted_breaking": false,
+      "native_timed_out": false,
+      "reason": "ok",
+      "revision_kind": "controlled_revision_pair",
+      "scored": true
+    },
+    {
+      "case_id": "ctrl-openai-8fc7-add-path",
+      "downstream_impact": "UNKNOWN",
+      "elapsed_ms": 303.1,
+      "eval_compat_v2_classification": "non_breaking",
+      "eval_compat_v2_predicted_breaking": false,
+      "expected_breaking": false,
+      "kernector_classification": "non_breaking",
+      "kernector_predicted_breaking": false,
+      "native_exit_code": 0,
+      "native_finding_ids": [
+        "endpoint-added"
+      ],
+      "native_predicted_breaking": false,
+      "native_timed_out": false,
+      "reason": "ok",
+      "revision_kind": "controlled_revision_pair",
+      "scored": true
+    }
+  ]
+}

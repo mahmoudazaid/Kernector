@@ -1,0 +1,39 @@
+{
+  "command": "graphify merge-graphs",
+  "conclusion": "Native merge concatenates snapshot graphs and unifies some import stubs. It does not create ShopNova-to-Frappe/ERPNext DocType, hooks, or JS-to-Python framework relationships.",
+  "directed_path_ops_dashboard_to_frappe_form": "not_found",
+  "directed_path_shopnova_hooks_to_erpnext_hooks": "not_found",
+  "doctype_json_in_shopnova_graph": 0,
+  "file_tagged_cross_repo_edges": 0,
+  "file_tagged_edges": 207859,
+  "id_prefix_counts": {
+    "no_prefix_or_external": 852,
+    "shopnova_snapshot_v1_codeonly": 164,
+    "t170u_erpnext_snapshot_codeonly": 37824,
+    "t170u_frappe_pin_codeonly": 61672
+  },
+  "merged_edges": 268107,
+  "merged_nodes": 100512,
+  "merged_query_health_banner_start_nodes": [
+    "banner()",
+    "HEALTH",
+    "Dashboard",
+    "ops_dashboard.js"
+  ],
+  "merged_query_kpi_threshold_nodes_found": 860,
+  "probe_exits": {
+    "merged_path_hooks_shopnova_to_erpnext_hooks": 0,
+    "merged_path_ops_to_frappe_form": 0,
+    "merged_query_health_banner": 0,
+    "merged_query_kpi_threshold": 0,
+    "shopnova_explain_render_banner": 0,
+    "shopnova_query_health_banner": 0
+  },
+  "rebuild": false,
+  "shopnova_calls_to_unified_frappe_stub": 14,
+  "shopnova_only_query_health_banner_start_nodes": [
+    "ops_dashboard.js",
+    "banner_host()"
+  ],
+  "unified_external_nodes": 79
+}

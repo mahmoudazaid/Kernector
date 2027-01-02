@@ -53,7 +53,8 @@ Planning-time multi-source impact with **explicit abstention** is sparsely docum
 
 ## Artifacts
 
-- Dashboard: `deliverables/competitive_dashboard.html`
+- Archived #734 dashboard: `data/eval/spikes/734/deliverables/733/history/734/competitive_dashboard.html`
+- Canonical #733 dashboard: `data/eval/spikes/734/deliverables/733/comparative_dashboard.html`
 - Evidence: `evidence_registry.json`
 - Eligibility: `dataset_eligibility_report.md`
 - Blockers: `execution_blockers.md`

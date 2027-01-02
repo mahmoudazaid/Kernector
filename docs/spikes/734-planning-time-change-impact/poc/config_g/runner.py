@@ -59,12 +59,34 @@ def _resolve_variant(
     return resolved
 
 
+REQUIRED_SESSION_KEYS = ("graphify_mcp", "claude_code", "jira_mcp")
+
+
+def _require_recorded_session(session: dict[str, Any] | None) -> None:
+    if not isinstance(session, dict):
+        raise ConfigGRunnerError(
+            "live Config G requires a recorded Graphify/Claude/Jira MCP session; "
+            "execution is not wired; do not simulate unavailable integrations"
+        )
+    missing = [
+        key
+        for key in REQUIRED_SESSION_KEYS
+        if session.get(key) in (None, False, "", {})
+    ]
+    if missing:
+        raise ConfigGRunnerError(
+            "incomplete external session record; missing "
+            f"{missing}: Graphify MCP, Claude Code, and Jira MCP are required"
+        )
+
+
 def run_config_g_case(
     *,
     case_id: str,
     pins: dict[str, Any],
     execute_external: bool = False,
     variant: str | None = None,
+    external_session: dict[str, Any] | None = None,
 ) -> ImpactPrediction:
     """
     Return a fail-closed Config G prediction.
@@ -74,6 +96,19 @@ def run_config_g_case(
     stub (``external_toolchain_not_executed``) rather than treating it as a
     measured run. Live Graphify / Claude Code / Jira MCP execution is out of
     band for this stub and must not be simulated.
+
+    Args:
+        case_id (str): Evaluation case identity.
+        pins (dict[str, Any]): Config G pins.
+        execute_external (bool): Request the live adapter path.
+        variant (str | None): Optional ``oasdiff`` variant.
+        external_session (dict[str, Any] | None): Recorded external session.
+
+    Returns:
+        ImpactPrediction: Unexecuted fail-closed prediction when the stub runs.
+
+    Raises:
+        ConfigGRunnerError: Live path requested or Kernector simulation attempted.
     """
     if pins.get("config") != "G":
         raise ConfigGRunnerError("Config G runner requires pins.config == 'G'")
@@ -81,6 +116,7 @@ def run_config_g_case(
     resolved_variant = _resolve_variant(pins=pins, variant=variant)
 
     if execute_external:
+        _require_recorded_session(external_session)
         raise ConfigGRunnerError(
             "live Graphify/Claude Code/Jira MCP execution is not wired; "
             "do not simulate unavailable integrations"

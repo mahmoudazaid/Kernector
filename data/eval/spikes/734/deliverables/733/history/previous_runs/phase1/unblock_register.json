@@ -1,0 +1,40 @@
+{
+  "items": {
+    "U1": {
+      "owner": "dataset owner",
+      "phase1_status": "BLOCKED",
+      "title": "Corpus hash reapproval"
+    },
+    "U2": {
+      "owner": "dataset owner",
+      "phase1_status": "BLOCKED",
+      "title": "Dual-reviewer assignment"
+    },
+    "U3": {
+      "owner": "evaluation operator",
+      "phase1_status": "BLOCKED",
+      "title": "Planning snapshots, ground truth, freeze"
+    },
+    "U4": {
+      "owner": "#731 owner",
+      "phase1_status": "BLOCKED",
+      "title": "Graphify readiness for Config B/C"
+    },
+    "U5": {
+      "owner": "evaluation operator",
+      "phase1_status": "BLOCKED",
+      "title": "Harness wiring for Config D/E"
+    },
+    "U6": {
+      "owner": "evaluation operator",
+      "phase1_status": "BLOCKED",
+      "title": "Config G / G+oasdiff execution readiness"
+    },
+    "U7": {
+      "owner": "owner",
+      "phase1_status": "BLOCKED",
+      "title": "Competitor hands-on access"
+    }
+  },
+  "phase": 1
+}

@@ -1,0 +1,219 @@
+{
+  "cases": [
+    {
+      "answer_text": "{\n  \"answer\": \"The proposed change is feasible and consistent with the existing ShopNova design. Native Stock Reservation Entry statuses include 'Cancelled' (confirmed in docs/feature_mapping.md), and the list counter bar is already implemented in shopnova/public/js/sre_list.js with Total/Reserved/Delivered pills fed by shopnova.api.reservation_counters. Adding a Cancelled card requires: (1) extending reservation_counters() in shopnova/api.py to return a 'cancelled' count using frappe.db.count('Stock Reservation Entry', {'status': 'Cancelled'}), and (2) adding a new indicator-pill span with data-key='cancelled' in inject_counter_bar() in shopnova/public/js/sre_list.js plus a corresponding $bar.find('[data-key=\\\"cancelled\\\"]').text(...) update in the frappe.call callback. No new DocType or custom field is needed since Cancelled is a native status. Note that seed_phase2.py already creates a Cancelled SRE fixture, so the card will have data to display.\",\n  \"impacted_files\": [\n    \"shopnova/public/js/sre_list.js\",\n    \"shopnova/api.py\"\n  ],\n  \"dependencies\": [\n    {\n      \"source\": \"shopnova/public/js/sre_list.js\",\n      \"target\": \"shopnova/api.py\",\n      \"kind\": \"calls\"\n    },\n    {\n      \"source\": \"shopnova/public/js/sre_list.js\",\n      \"target\": \"Stock Reservation Entry\",\n      \"kind\": \"listview_settings\"\n    },\n    {\n      \"source\": \"shopnova/api.py\",\n      \"target\": \"Stock Reservation Entry\",\n      \"kind\": \"queries\"\n    }\n  ],\n  \"citations\": [\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 2,\n      \"quote\": \" * Native SRE statuses only (Draft / Reserved / Delivered / Cancelled / \u2026).\"\n    },\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 88,\n      \"quote\": \"<span class=\\\"indicator-pill green sn-counter\\\" data-key=\\\"delivered\\\">Delivered: \u2014</span>\"\n    },\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 95,\n      \"quote\": \"method: \\\"shopnova.api.reservation_counters\\\",\"\n    },\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 100,\n      \"quote\": \"$bar.find('[data-key=\\\"delivered\\\"]').text(`Delivered: ${d.delivered ?? 0}`);\"\n    },\n    {\n      \"path\": \"shopnova/api.py\",\n      \"line\": 9,\n      \"quote\": \"def reservation_counters():\"\n    },\n    {\n      \"path\": \"shopnova/api.py\",\n      \"line\": 11,\n      \"quote\": \"    \\\"\\\"\\\"SHN-185 summary cards mapped to native SRE statuses.\\\"\\\"\\\"\"\n    },\n    {\n      \"path\": \"shopnova/api.py\",\n      \"line\": 13,\n      \"quote\": \"        return {\\\"total\\\": 0, \\\"reserved\\\": 0, \\\"delivered\\\": 0}\"\n    },\n    {\n      \"path\": \"shopnova/api.py\",\n      \"line\": 24,\n      \"quote\": \"    return {\\\"total\\\": total, \\\"reserved\\\": reserved, \\\"delivered\\\": delivered}\"\n    },\n    {\n      \"path\": \"docs/feature_mapping.md\",\n      \"line\": 9,\n      \"quote\": \"`Draft / Partially Reserved / Reserved / Partially Delivered / Partially Used / Delivered / Cancelled / Closed`.\"\n    },\n    {\n      \"path\": \"docs/feature_mapping.md\",\n      \"line\": 10,\n      \"quote\": \"There is **no** Active or Expired status. Delivered = fulfillment completion; Cancelled = unreserve.\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase2.py\",\n      \"line\": 1,\n      \"quote\": \"(\\\"Cancelled\\\", \\\"SKU-NOVA-1003\\\", warehouses[\\\"Port Said Hub\\\"], 3, 0),\"\n    }\n  ],\n  \"unknown\": [\n    \"Exact desired label/color for the Cancelled pill (e.g., red/gray indicator-pill class) is not specified in the evidence.\",\n    \"Whether the Cancelled count should include only status='Cancelled' or also related terminal states (e.g., 'Closed') is not specified.\",\n    \"Whether any Playwright scenario (e.g., scenarios/phase3.json) needs a new wait_for selector for the Cancelled pill is not specified.\",\n    \"Whether the counter bar layout has width constraints that would require CSS changes for a fourth pill is not shown in the evidence.\"\n  ]\n}",
+      "case_id": "PROS-001",
+      "chat_model": "deepseek/deepseek-v4.1-flash",
+      "config_id": "K0",
+      "elapsed_ms": 5020,
+      "embedding_model": "qwen/qwen3-embedding-8b",
+      "graphify_commands": [],
+      "graphify_trace": null,
+      "graphify_used": false,
+      "lexical_substituted": false,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "num_turns": 1,
+      "query": "Add a Cancelled SRE count card to the Stock Reservation Entry list, using native Cancelled status.",
+      "retrieve_hit_count": 5,
+      "retrieve_ms": 1997,
+      "retrieved_paths": [
+        "shopnova/public/js/sre_list.js",
+        "docs/feature_mapping.md",
+        "shopnova/api.py",
+        "shopnova/scripts/seed_phase2.py",
+        "scenarios/phase3.json"
+      ],
+      "tools": [
+        {
+          "name": "hybrid_rag"
+        },
+        {
+          "name": "read_retrieved_source"
+        }
+      ],
+      "total_cost_usd": null,
+      "usage": {
+        "completion_tokens": 1053,
+        "cost": null,
+        "input_tokens": 9401,
+        "output_tokens": 1053,
+        "prompt_tokens": 9401,
+        "total_tokens": 10454
+      }
+    },
+    {
+      "answer_text": "{\n  \"answer\": \"The proposed change (showing the native source-document identifier on the Stock Reservation Entry list) is not supported by the retrieved evidence. The only list-customization file in evidence, shopnova/public/js/sre_list.js, adds fields (item_code, item_name, delivered_qty, reserved_qty, warehouse, status) and formatters for item_code and delivered_qty, plus a counter bar and a Delivered Qty column. It does not add or format any source-document identifier field (e.g., voucher_type/voucher_no or similar). The feature_mapping.md confirms Stock Reservation Entry is native ERPNext with only client-script counters, and no ticket in the evidence (SHN-185, SHN-533, SHN-351, SHN-510\u2013512) references a source-document identifier column. Therefore the change would require new, unevidenced work in sre_list.js (and possibly a backend field/API), and cannot be confirmed as already implemented.\",\n  \"impacted_files\": [\n    \"shopnova/public/js/sre_list.js\"\n  ],\n  \"dependencies\": [\n    {\n      \"source\": \"shopnova/public/js/sre_list.js\",\n      \"target\": \"shopnova/api.py\",\n      \"kind\": \"calls\"\n    }\n  ],\n  \"citations\": [\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 13,\n      \"quote\": \"settings.add_fields = [\\n\\t\\t...(settings.add_fields || []),\\n\\t\\t\\\"item_code\\\",\\n\\t\\t\\\"item_name\\\",\\n\\t\\t\\\"delivered_qty\\\",\\n\\t\\t\\\"reserved_qty\\\",\\n\\t\\t\\\"warehouse\\\",\\n\\t\\t\\\"status\\\",\\n\\t];\"\n    },\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 22,\n      \"quote\": \"settings.formatters = Object.assign({}, prevFormatters, {\\n\\t\\titem_code(value, df, doc) {\"\n    },\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 60,\n      \"quote\": \"function ensure_delivered_column(listview) {\\n\\t\\t// Prefer Delivered Qty in list for SHN-185 story columns\"\n    },\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 78,\n      \"quote\": \"frappe.call({\\n\\t\\t\\tmethod: \\\"shopnova.api.reservation_counters\\\",\"\n    },\n    {\n      \"path\": \"shopnova/api.py\",\n      \"line\": 8,\n      \"quote\": \"@frappe.whitelist()\\ndef reservation_counters():\\n    \\\"\\\"\\\"SHN-185 summary cards mapped to native SRE statuses.\\\"\\\"\\\"\"\n    },\n    {\n      \"path\": \"docs/feature_mapping.md\",\n      \"line\": 17,\n      \"quote\": \"| Inventory Reservations | Stock Reservation Entry | **Native** (+ Client Script counters) | SHN-185, SHN-533, SHN-351, SHN-510\u2013512 | Enable Stock Settings reservation; seed via Sales Order; counters Total/Reserved/Delivered |\"\n    },\n    {\n      \"path\": \"scenarios/phase3.json\",\n      \"line\": 20,\n      \"quote\": \"\\\"ticket_id\\\": \\\"SHN-351\\\",\\n      \\\"filename\\\": \\\"shn-351-attachment-1.png\\\",\\n      \\\"source_type\\\": \\\"technical_story\\\",\\n      \\\"title\\\": \\\"Replace columns in the stock reservation list\\\",\"\n    }\n  ],\n  \"unknown\": [\n    \"Whether a native source-document identifier field (e.g., voucher_type/voucher_no or a custom field) exists on Stock Reservation Entry in this ERPNext v16 build.\",\n    \"The exact field name the proposed change intends to display (no field name given in the proposal).\",\n    \"Whether any ticket (e.g., SHN-351 'Replace columns in the stock reservation list') actually specifies a source-document identifier column; the scenario entry only gives a title, not column details.\",\n    \"Whether backend changes (shopnova/api.py or a new whitelisted method) would be needed to supply the identifier to the list.\"\n  ]\n}",
+      "case_id": "PROS-004",
+      "chat_model": "deepseek/deepseek-v4.1-flash",
+      "config_id": "K0",
+      "elapsed_ms": 4320,
+      "embedding_model": "qwen/qwen3-embedding-8b",
+      "graphify_commands": [],
+      "graphify_trace": null,
+      "graphify_used": false,
+      "lexical_substituted": false,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "num_turns": 1,
+      "query": "Show the native source-document identifier on the Stock Reservation Entry list.",
+      "retrieve_hit_count": 5,
+      "retrieve_ms": 632,
+      "retrieved_paths": [
+        "shopnova/public/js/sre_list.js",
+        "scenarios/phase3.json",
+        "shopnova/api.py",
+        "docs/feature_mapping.md"
+      ],
+      "tools": [
+        {
+          "name": "hybrid_rag"
+        },
+        {
+          "name": "read_retrieved_source"
+        }
+      ],
+      "total_cost_usd": null,
+      "usage": {
+        "completion_tokens": 925,
+        "cost": null,
+        "input_tokens": 6415,
+        "output_tokens": 925,
+        "prompt_tokens": 6415,
+        "total_tokens": 7340
+      }
+    },
+    {
+      "answer_text": "{\n  \"answer\": \"The proposed change should be implemented in the validate() method of SNStockTransferConfig (shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py), which already iterates over transfer_rules and performs per-row validation (required fields, warehouse existence, duplicate pair detection). A same-warehouse check should be added inside that loop, throwing when row.source_warehouse == row.target_warehouse. The child table doctype SN Stock Transfer Rule (sn_stock_transfer_rule.py/.json) defines the source_warehouse and target_warehouse fields but has no validation logic of its own (class body is 'pass'), so no change is needed there. The seed script shopnova/scripts/seed_phase2.py creates transfer rules via _seed_transfer_config; its fixtures use distinct source/target warehouses (e.g., Cairo Hub -> Alexandria DC), so the new validation should not break existing seeds, though the truncated seed content cannot be fully verified.\",\n  \"impacted_files\": [\n    \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\"\n  ],\n  \"dependencies\": [\n    {\n      \"source\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\",\n      \"target\": \"shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json\",\n      \"kind\": \"child_table_doctype\"\n    },\n    {\n      \"source\": \"shopnova/scripts/seed_phase2.py\",\n      \"target\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\",\n      \"kind\": \"creates_documents\"\n    }\n  ],\n  \"citations\": [\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\",\n      \"line\": 6,\n      \"quote\": \"    def validate(self):\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\",\n      \"line\": 8,\n      \"quote\": \"        for row in self.transfer_rules or []:\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\",\n      \"line\": 9,\n      \"quote\": \"            if not row.source_warehouse or not row.target_warehouse:\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\",\n      \"line\": 15,\n      \"quote\": \"            key = (row.source_warehouse, row.target_warehouse)\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py\",\n      \"line\": 5,\n      \"quote\": \"class SNStockTransferRule(Document):\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py\",\n      \"line\": 6,\n      \"quote\": \"    pass\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json\",\n      \"line\": 12,\n      \"quote\": \"      \\\"fieldname\\\": \\\"source_warehouse\\\",\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json\",\n      \"line\": 20,\n      \"quote\": \"      \\\"fieldname\\\": \\\"target_warehouse\\\",\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase2.py\",\n      \"line\": 17,\n      \"quote\": \"    _seed_transfer_config(warehouses)\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase2.py\",\n      \"line\": 1,\n      \"quote\": \"\\\"\\\"\\\"Seed Phase-2 ShopNova fixtures on native ERPNext + thin custom screens.\"\n    }\n  ],\n  \"unknown\": [\n    \"The full body of _seed_transfer_config in shopnova/scripts/seed_phase2.py is truncated, so it cannot be confirmed whether any seeded transfer rule uses identical source and target warehouses.\",\n    \"Whether any existing production data contains same-warehouse transfer rules that would fail validation after the change.\",\n    \"Whether the SN Stock Transfer Rule child doctype should also enforce this constraint at the field/doctype level (e.g., via a controller or JSON validation) rather than only in the parent config validate().\"\n  ]\n}",
+      "case_id": "PROS-008",
+      "chat_model": "deepseek/deepseek-v4.1-flash",
+      "config_id": "K0",
+      "elapsed_ms": 4237,
+      "embedding_model": "qwen/qwen3-embedding-8b",
+      "graphify_commands": [],
+      "graphify_trace": null,
+      "graphify_used": false,
+      "lexical_substituted": false,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "num_turns": 1,
+      "query": "Reject SN Stock Transfer Config rules whose source and target warehouses are the same.",
+      "retrieve_hit_count": 5,
+      "retrieve_ms": 621,
+      "retrieved_paths": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/scripts/seed_phase2.py",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "tools": [
+        {
+          "name": "hybrid_rag"
+        },
+        {
+          "name": "read_retrieved_source"
+        }
+      ],
+      "total_cost_usd": null,
+      "usage": {
+        "completion_tokens": 1066,
+        "cost": null,
+        "input_tokens": 6201,
+        "output_tokens": 1066,
+        "prompt_tokens": 6201,
+        "total_tokens": 7267
+      }
+    },
+    {
+      "answer_text": "{\n  \"answer\": \"The SN Ops Dashboard DocType already defines a 'Warehouse Snapshot' section with a Long Text field named warehouse_summary, and seed fixtures populate it (e.g., OPS-HEALTH-OK, OPS-HEALTH-DASH, OPS-METRICS-GLANCE). However, the current ops_dashboard.js only renders the health banner into health_html; it does not render warehouse_summary. To render the warehouse summary on the form, extend the SN Ops Dashboard client script (ops_dashboard.js) to read frm.doc.warehouse_summary and render it into a host element (either the existing warehouse_summary field wrapper or a new HTML field added to the DocType). No server-side or seed changes are required unless a dedicated HTML field is preferred over the existing Long Text field.\",\n  \"impacted_files\": [\n    \"shopnova/public/js/ops_dashboard.js\",\n    \"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\"\n  ],\n  \"dependencies\": [\n    {\n      \"source\": \"shopnova/public/js/ops_dashboard.js\",\n      \"target\": \"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\n      \"kind\": \"form script binds to DocType fields (health_html, warehouse_summary)\"\n    },\n    {\n      \"source\": \"shopnova/scripts/seed_phase3.py\",\n      \"target\": \"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\n      \"kind\": \"seed data populates warehouse_summary field on SN Ops Dashboard records\"\n    },\n    {\n      \"source\": \"scenarios/phase3.json\",\n      \"target\": \"shopnova/public/js/ops_dashboard.js\",\n      \"kind\": \"scenario wait_for selectors depend on rendered dashboard elements\"\n    }\n  ],\n  \"citations\": [\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\n      \"line\": 1,\n      \"quote\": \"\\\"fieldname\\\": \\\"section_wh\\\", \\\"fieldtype\\\": \\\"Section Break\\\", \\\"label\\\": \\\"Warehouse Snapshot\\\"\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\n      \"line\": 1,\n      \"quote\": \"\\\"fieldname\\\": \\\"warehouse_summary\\\", \\\"fieldtype\\\": \\\"Long Text\\\", \\\"label\\\": \\\"Warehouse Summary\\\"\"\n    },\n    {\n      \"path\": \"shopnova/public/js/ops_dashboard.js\",\n      \"line\": 1,\n      \"quote\": \"frappe.ui.form.on(\\\"SN Ops Dashboard\\\", { onload(frm) { render_banner(frm); }, onload_post_render(frm) { render_banner(frm); }, refresh(frm) { render_banner(frm); } });\"\n    },\n    {\n      \"path\": \"shopnova/public/js/ops_dashboard.js\",\n      \"line\": 1,\n      \"quote\": \"function banner_host(frm) { const field = frm.fields_dict.health_html; if (!field) return null; ... }\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase3.py\",\n      \"line\": 1,\n      \"quote\": \"\\\"dashboard_name\\\": \\\"OPS-HEALTH-OK\\\", ... \\\"warehouse_summary\\\": \\\"Cairo Hub \u00b7 Alexandria DC \u00b7 Giza Fulfillment \u00b7 Port Said Hub\\\"\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase3.py\",\n      \"line\": 1,\n      \"quote\": \"\\\"dashboard_name\\\": \\\"OPS-HEALTH-DASH\\\", ... \\\"warehouse_summary\\\": \\\"Cairo Hub (seeded) \u2014 Overall Stock Health mismatch fixture\\\"\"\n    },\n    {\n      \"path\": \"scenarios/phase3.json\",\n      \"line\": 1,\n      \"quote\": \"\\\"wait_for\\\": \\\".sn-health-banner, [data-fieldname='metrics']\\\", \\\"route\\\": \\\"/app/sn-ops-dashboard/OPS-METRICS-GLANCE\\\"\"\n    }\n  ],\n  \"unknown\": [\n    \"Whether the intended rendering target is the existing Long Text warehouse_summary field wrapper or a new HTML field (e.g., warehouse_summary_html) added to the DocType.\",\n    \"Whether the warehouse summary should be rendered as plain escaped text or structured HTML (e.g., list of warehouse names) and what CSS class/selector QA expects.\",\n    \"Whether the summary must update dynamically when warehouses are added/deleted while the form is open (similar to SHN-852 banner refresh behavior).\",\n    \"Whether any server-side API or controller (sn_ops_dashboard.py) exists to compute warehouse_summary; no such file appears in the retrieved evidence.\"\n  ]\n}",
+      "case_id": "PROS-009",
+      "chat_model": "deepseek/deepseek-v4.1-flash",
+      "config_id": "K0",
+      "elapsed_ms": 6775,
+      "embedding_model": "qwen/qwen3-embedding-8b",
+      "graphify_commands": [],
+      "graphify_trace": null,
+      "graphify_used": false,
+      "lexical_substituted": false,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "num_turns": 1,
+      "query": "Render the warehouse summary on the SN Ops Dashboard form.",
+      "retrieve_hit_count": 5,
+      "retrieve_ms": 1530,
+      "retrieved_paths": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+        "shopnova/scripts/seed_phase3.py",
+        "scenarios/phase3.json",
+        "shopnova/public/js/stock_item_ops.js"
+      ],
+      "tools": [
+        {
+          "name": "hybrid_rag"
+        },
+        {
+          "name": "read_retrieved_source"
+        }
+      ],
+      "total_cost_usd": null,
+      "usage": {
+        "completion_tokens": 1059,
+        "cost": null,
+        "input_tokens": 10128,
+        "output_tokens": 1059,
+        "prompt_tokens": 10128,
+        "total_tokens": 11187
+      }
+    },
+    {
+      "answer_text": "{\n  \"answer\": \"The empty health-banner copy on the SN Ops Dashboard is defined in shopnova/public/js/ops_dashboard.js as the 'empty' mode text \\\"No warehouses configured\\\", and is also seeded as banner_text for the OPS-HEALTH-EMPTY dashboard in shopnova/scripts/seed_phase3.py. Changing the copy requires updating both the JS fallback map and the seeded dashboard fixture (and any scenario expectations referencing the OPS-HEALTH-EMPTY route).\",\n  \"impacted_files\": [\n    \"shopnova/public/js/ops_dashboard.js\",\n    \"shopnova/scripts/seed_phase3.py\",\n    \"scenarios/phase3.json\"\n  ],\n  \"dependencies\": [\n    {\n      \"source\": \"shopnova/public/js/ops_dashboard.js\",\n      \"target\": \"scenarios/phase3.json\",\n      \"kind\": \"renders_banner_for_route\"\n    },\n    {\n      \"source\": \"shopnova/scripts/seed_phase3.py\",\n      \"target\": \"scenarios/phase3.json\",\n      \"kind\": \"seeds_fixture_for_route\"\n    }\n  ],\n  \"citations\": [\n    {\n      \"path\": \"shopnova/public/js/ops_dashboard.js\",\n      \"line\": 27,\n      \"quote\": \"empty: \\\"No warehouses configured\\\",\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase3.py\",\n      \"line\": 1,\n      \"quote\": \"\\\"dashboard_name\\\": \\\"OPS-HEALTH-EMPTY\\\",\\n            \\\"banner_mode\\\": \\\"empty\\\",\\n            \\\"banner_text\\\": \\\"No warehouses configured\\\",\"\n    },\n    {\n      \"path\": \"scenarios/phase3.json\",\n      \"line\": 1,\n      \"quote\": \"\\\"route\\\": \\\"/app/sn-ops-dashboard/OPS-HEALTH-EMPTY\\\"\"\n    }\n  ],\n  \"unknown\": [\n    \"Exact line numbers for the OPS-HEALTH-EMPTY banner_text entry in shopnova/scripts/seed_phase3.py (file was truncated in evidence).\",\n    \"Exact line numbers for the OPS-HEALTH-EMPTY route entries in scenarios/phase3.json (file was truncated in evidence).\",\n    \"Whether any additional tests or fixtures assert the exact empty-banner string beyond the retrieved evidence.\"\n  ]\n}",
+      "case_id": "PROS-012",
+      "chat_model": "deepseek/deepseek-v4.1-flash",
+      "config_id": "K0",
+      "elapsed_ms": 5705,
+      "embedding_model": "qwen/qwen3-embedding-8b",
+      "graphify_commands": [],
+      "graphify_trace": null,
+      "graphify_used": false,
+      "lexical_substituted": false,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "num_turns": 1,
+      "query": "Change the empty health-banner copy on SN Ops Dashboard.",
+      "retrieve_hit_count": 5,
+      "retrieve_ms": 1123,
+      "retrieved_paths": [
+        "scenarios/phase3.json",
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "tools": [
+        {
+          "name": "hybrid_rag"
+        },
+        {
+          "name": "read_retrieved_source"
+        }
+      ],
+      "total_cost_usd": null,
+      "usage": {
+        "completion_tokens": 520,
+        "cost": null,
+        "input_tokens": 8427,
+        "output_tokens": 520,
+        "prompt_tokens": 8427,
+        "total_tokens": 8947
+      }
+    }
+  ],
+  "chat_model": "deepseek/deepseek-v4.1-flash",
+  "completed_at": "2026-12-30T11:05:10.046659+00:00",
+  "config_id": "K0",
+  "embedding_model": "qwen/qwen3-embedding-8b",
+  "key_present": "true",
+  "key_source": "existing_commented_or_env_in_memory",
+  "subset": [
+    "PROS-001",
+    "PROS-004",
+    "PROS-008",
+    "PROS-009",
+    "PROS-012"
+  ]
+}

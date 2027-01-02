@@ -1,0 +1,92 @@
+{
+  "acceptance_grade": false,
+  "assemble_bounded_cases": 28,
+  "case_citation_applicable": 20,
+  "case_citation_valid": 19,
+  "case_citation_valid_ids": [
+    "SHN-187",
+    "SHN-533",
+    "SHN-337",
+    "SHN-738",
+    "SHN-508",
+    "SHN-1013",
+    "SHN-1014",
+    "SHN-1023",
+    "SHN-1026",
+    "SHN-1028",
+    "SHN-1030",
+    "SHN-1033",
+    "SHN-1034",
+    "SHN-1040",
+    "SHN-1041",
+    "SHN-1042",
+    "SHN-1043",
+    "SHN-1044",
+    "SHN-1052"
+  ],
+  "catalog_a_baseline": {
+    "case_citation_applicable": 29,
+    "case_citation_valid": 7,
+    "claim_citation_total": 148,
+    "claim_citation_valid": 48,
+    "invalid_claim_modes": {
+      "sole_self_citation": 100
+    },
+    "prompt_hash": "7c8292b7cf72a75fb2acd24934ae2ddad386e91da1de22d90180bae93aaa3768"
+  },
+  "citation_validation_failure": 1,
+  "citation_validation_failure_case": "SHN-1012",
+  "citation_validation_failure_claims": {
+    "invalid": 1,
+    "total": 3,
+    "valid": 2
+  },
+  "claim_citation_total": 61,
+  "claim_citation_valid": 60,
+  "code_dependency_kind_added": false,
+  "commit_sha": "5a56a9bca31ca5c36527a02c261949910edb2a6f",
+  "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "evidence_category": "EXPLORATORY",
+  "historical_baseline": {
+    "claim_citation_total": 82,
+    "claim_citation_valid": 4,
+    "query_truncated_cases": 21
+  },
+  "invalid_claim_modes": {
+    "unsupported_cited_ref": 1
+  },
+  "invalid_model_response": 1,
+  "invalid_model_response_case": "SHN-1036",
+  "invalid_model_response_mode": "unparseable_json",
+  "label": "sole_target_a_replay_same_validator",
+  "legitimate_abstention": 9,
+  "legitimate_abstention_ids": [
+    "SHN-1024",
+    "SHN-1025",
+    "SHN-1027",
+    "SHN-1031",
+    "SHN-1032",
+    "SHN-1037",
+    "SHN-1038",
+    "SHN-1039",
+    "SHN-1056"
+  ],
+  "no_impact_schema": {
+    "accepted_predictions_storing_list": 29,
+    "contract_treats_non_true_as_false": true,
+    "tightened_mid_rerun": false
+  },
+  "note": "Replay used the current fail-closed citation validator and reproduced the sole-target A run. Catalog A remaining sole self-citations recovered after the independent-supporter instruction. Remaining citation failure is an unsupported cited ref. Remaining invalid model response is unparseable JSON. Validator strictness was not changed. code_dependency was not added.",
+  "prompt_hash": "89793d7d3f564fc3af93092019d485fc5163a50ae774680daac3954ff78b1575",
+  "query_truncated_cases": 0,
+  "replay_changed_cases": [],
+  "sample_size": 30,
+  "shn1030_retry": {
+    "merged": true,
+    "original_outcome": "execution_failure",
+    "retry_outcome": "valid_prediction_with_impacts"
+  },
+  "valid_model_response": 29,
+  "valid_prediction_with_impacts": 19,
+  "validator_unchanged": true
+}

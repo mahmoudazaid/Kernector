@@ -1,16 +1,16 @@
 {
-  "schema_version": "kernector.benchmarks.api_downstream_impact.v1",
   "approval_status": "draft",
-  "dual_reviewed": false,
-  "frozen": false,
-  "note": "Downstream impact is not claimed when cross-source evidence is missing.",
   "benchmark_id": "kernector.benchmarks.api_downstream_impact.draft.v1",
-  "linked_api_benchmark": "benchmarks/api_contract/",
+  "dual_reviewed": false,
   "files": {
-    "README.md": "022d8f7f6cd3c5e11cfaedca775991e8ca136a8609c217081cfdf70e453e7154",
-    "cases.json": "89eb2ce56d25ae3997929b751ffea85206abfe24ae045c605ded29d7b0d30f68",
-    "ground_truth.json": "3f5eb9a5255356d93a25daa1bf533e9bdde4ce891d3fa3e3e197a81dbbe13ec3",
-    "review_worksheet.csv": "e7d76a4e11d0b1792b30190b14bea8700e2c1be065a256c8d027458f5fe5d063",
-    "rubric.json": "200ba112c9cbbb1f2821de968bcbbf1219f696b9ce15d03116217b8ab0804f54"
-  }
+    "README.md": "d9fdba09ab6641f367f306e1e653719d0e99110f785389e4daf1555e7a4bf3e9",
+    "cases.json": "509111c3270bb23d9c23b575a5ca1681dbb17cb927293e6deb9391a13c65dbf6",
+    "ground_truth.json": "93b29e12001fedafe367707314af73d4f8d0a2949c26d4f426aeaf730df21735",
+    "review_worksheet.csv": "7fac41e052d79715d1f1c3a56e436aceb6468281976702ba32aceb866f1ba7cc",
+    "rubric.json": "30b14b49b96682c5d2a35de721dcd28d019157e87b430e5e7706f6bb31235167"
+  },
+  "frozen": false,
+  "linked_api_benchmark": "benchmarks/api_contract/",
+  "note": "Downstream impact is UNKNOWN when consumer evidence is absent. UNKNOWN is not NOT_APPLICABLE and is not a true negative. Impact is not claimed without supporting evidence.",
+  "schema_version": "kernector.benchmarks.api_downstream_impact.v1"
 }

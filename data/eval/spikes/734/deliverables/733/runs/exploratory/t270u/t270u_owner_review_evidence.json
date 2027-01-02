@@ -1,0 +1,105 @@
+{
+  "acceptance_grade": false,
+  "ai_profile": {
+    "askknowledge_ok": true,
+    "chat_model": "deepseek/deepseek-v4.1-flash",
+    "embedding_model": "qwen/qwen3-embedding-8b",
+    "hybrid_hits": 8,
+    "status": "operational",
+    "test_design_start_status": "coverage_review",
+    "test_design_ticket_identifier": "SHN-91",
+    "workspace": "shopnova-eval",
+    "workspace_ai_profiles": 0,
+    "runtime_source": "system_ai_defaults"
+  },
+  "blockers": {
+    "t162u_historical_run": {
+      "path": "history/previous_runs/734-t162u-20261227T113613Z",
+      "recovered": false,
+      "status": "BLOCKED",
+      "note": "Directory never recovered from git, disk, worktrees, or transcripts. Not fabricated."
+    },
+    "xray_restore": {
+      "authenticate_http": 200,
+      "authenticate_bytes": 563,
+      "getTests_total": 0,
+      "getTestPlans_total": 0,
+      "getTestExecutions_total": 0,
+      "live_issue_types": {
+        "Epic": 12,
+        "Story": 169,
+        "Bug": 55,
+        "Task": 350,
+        "Sub-task": 3
+      },
+      "oauth_scopes": [
+        "read:jira-user",
+        "read:jira-work"
+      ],
+      "conversion_put_http": 401,
+      "status": "BLOCKED",
+      "note": "Genuine Xray Test/Plan/Execution records are absent after remap to Task. Write restore is blocked by read-only OAuth. Duplicate create was not used."
+    }
+  },
+  "connectivity": {
+    "api_health": 200,
+    "github_status": "AVAILABLE",
+    "mcp_healthz": 200,
+    "oom_killed": false,
+    "restarts": 0,
+    "web_healthz": 200
+  },
+  "corpus": {
+    "approved_corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
+    "corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+    "document_count": 589,
+    "ground_truth": "draft",
+    "integrity_status": "corpus_hash_drift_awaiting_reapproval"
+  },
+  "mapping": {
+    "ambiguous": 4,
+    "type_mismatch": 304,
+    "unique": 585,
+    "unmatched": 0,
+    "verified_before_scoring": true
+  },
+  "phase2": {
+    "askknowledge_live_remeasure": {
+      "case_count": 30,
+      "config": "A_live_shopnova_eval",
+      "cost_total": null,
+      "error": 0,
+      "f1": null,
+      "identity_citation_hits": 10,
+      "identity_citation_rate": 0.3333333333333333,
+      "latency_p50_ms": 5416.2,
+      "ok": 30,
+      "precision": null,
+      "recall": null,
+      "total_tokens": 71313,
+      "wall_ms": 175760.8
+    },
+    "askknowledge_smoke": {
+      "citation_count": 8,
+      "latency_ms": 8503.0,
+      "ok": true,
+      "token_total": 3153
+    },
+    "reused_unaffected": [
+      "historical Config A-H overlays",
+      "K0/K1 diagnostic",
+      "N1-N6 exploratory scores",
+      "oasdiff v2 controlled",
+      "t269u Config D remesure",
+      "competitor documentation matrix"
+    ],
+    "not_rerun_reason": "B/C/E/H and N1-N6 were not newly unblocked as live shopnova-eval paths. Historical isolated A citation_accuracy is not comparable to live identity_citation_rate."
+  },
+  "pytest": {
+    "failed": 1,
+    "passed": 50,
+    "remaining_failure": "test_history_manifest_registers_previous_runs missing 734-t162u-20261227T113613Z"
+  },
+  "run_id": "733-t270u-20270101T234103Z",
+  "technical_acceptance": "INCONCLUSIVE"
+}

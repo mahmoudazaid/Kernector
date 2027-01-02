@@ -1,0 +1,4142 @@
+{
+  "cases": [
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-001",
+      "citation_count": 21,
+      "citation_grounded": 19,
+      "citation_grounding": 0.9047619047619048,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 2,
+        "false_positive": 8,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/hooks.py->doctype_list_js->shopnova/public/js/sre_list.js",
+        "shopnova/public/js/sre_list.js->js_to_python_api->shopnova/api.py"
+      ],
+      "elapsed_ms": 70716,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.4,
+        "false_negative": 0,
+        "false_positive": 6,
+        "possible_matched": [],
+        "precision": 0.25,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 2,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/hooks.py->shopnova/public/js/sre_list.js",
+        "shopnova/public/js/sre_list.js->shopnova/api.py"
+      ],
+      "graphify_commands": [
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; $G query \"Stock Reservation Entry list count cards status\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json | head -80; echo ======; $G query \"Stock Reservation Entry status Cancelled update_status listview indicator\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | head -60; $G --help | head -60",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; S=$R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; E=$R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json; F=$R/t170u_frappe_pin_codeonly/graphify-out/graph.json\n$G affected \"reservation_counters()\" --graph $S; $G explain \"inject_counter_bar()\" --graph $S; $G explain \"reservation_counters()\" --graph $S; $G path \"sre_list.js\" \"api.py\" --graph $S; $G query \"StockReservationEntry update_status on_cancel\" --graph $E --budget 900; $G explain \".update_status()\" --graph $E | head -30; $G query \"db count whitelist get_list listview onload refresh\" --graph $F --budget 900",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; E=$R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json; F=$R/t170u_frappe_pin_codeonly/graphify-out/graph.json\n$G explain \"erpnext_stock_doctype_stock_reservation_entry_stock_reservation_entry_get_status\" --graph $E; $G path \"erpnext_stock_doctype_stock_reservation_entry_stock_reservation_entry_stockreservationentry_on_cancel\" \"erpnext_stock_doctype_stock_reservation_entry_stock_reservation_entry_get_status\" --graph $E; $G query \"doctype_list_js add_code_via_hook FormMeta add_list_js\" --graph $F --budget 700; $G explain \"frappe_database_database_database_count\" --graph $F | head -12",
+        "G=./.venv/bin/graphify; $G affected \"inject_counter_bar()\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "cd ./data/eval/spikes/734/.run; f=graphify/t170u_erpnext_snapshot_codeonly/erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py; for r in 144,152 656,664 2336,2345; do awk -v r=$r 'BEGIN{split(r,a,\",\")} NR>=a[1]&&NR<=a[2]{print NR\": \"$0}' $f; done; awk 'NR>=415&&NR<=450{print NR\": \"$0}' snapshots/shopnova_v1/shopnova/scripts/seed_phase2.py; head -20 snapshots/shopnova_v1/scenarios/phase2.json; find snapshots/shopnova_v1 -iname '*test*' -not -path '*/graphify-out/*'"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 2,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/api.py",
+        "shopnova/public/js/sre_list.js",
+        "shopnova/hooks.py"
+      ],
+      "key_facts_covered": [
+        "shopnova/api.py",
+        "shopnova/public/js/sre_list.js",
+        "shopnova/hooks.py"
+      ],
+      "num_turns": 18,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/public/js/sre_list.js->rpc_call (string method in frappe.call; found in source, absent from graph)->shopnova/api.py",
+        "shopnova/hooks.py->hook_registration->shopnova/public/js/sre_list.js",
+        "frappe/desk/form/meta.py->hook_consumption->shopnova/hooks.py",
+        "shopnova/api.py->calls->frappe/database/database.py",
+        "shopnova/api.py->reads_field->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py->calls->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py->calls->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+        "shopnova/public/js/sre_list.js->extends_listview_settings->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+        "shopnova/public/js/sre_list.js->uses_style->shopnova/public/css/shopnova.css"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/public/js/sre_list.js->shopnova/api.py",
+        "shopnova/hooks.py->shopnova/public/js/sre_list.js",
+        "frappe/desk/form/meta.py->shopnova/hooks.py",
+        "shopnova/api.py->frappe/database/database.py",
+        "shopnova/api.py->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+        "shopnova/public/js/sre_list.js->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+        "shopnova/public/js/sre_list.js->shopnova/public/css/shopnova.css"
+      ],
+      "predicted_impact": [
+        "shopnova/api.py",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "required_impact": [
+        "shopnova/api.py",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "split": "tuning",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Glob",
+        "Bash",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Grep",
+        "Read",
+        "Bash",
+        "Bash",
+        "Grep",
+        "Grep",
+        "Bash"
+      ],
+      "total_cost_usd": 0.5526758,
+      "usage": {
+        "cache_creation_input_tokens": 49581,
+        "cache_read_input_tokens": 99379,
+        "input_tokens": 8,
+        "output_tokens": 6806
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-002",
+      "citation_count": 17,
+      "citation_grounded": 16,
+      "citation_grounding": 0.9411764705882353,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 9,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/public/js/sre_list.js->consumes_item_name->erpnext/stock/doctype/item/item.json"
+      ],
+      "elapsed_ms": 83197,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 9,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/public/js/sre_list.js->erpnext/stock/doctype/item/item.json"
+      ],
+      "graphify_commands": [
+        "./.venv/bin/graphify query \"blank product name handling empty name\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; S=$R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; E=$R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json; F=$R/t170u_frappe_pin_codeonly/graphify-out/graph.json\n$G explain \"sre_list.js\" --graph $S; $G affected \"sre_list.js\" --graph $S; $G affected \"emphasize_blank_product()\" --graph $S; $G path \"sre_list.js\" \"seed_phase2.py\" --graph $S\n$G query \"item validate item_name stock reservation entry list\" --graph $E | head -60\n$G query \"list view formatters get_column_html add_fields\" --graph $F | head -60",
+        "ls ./data/eval/spikes/734/.run/graphify/t170u_erpnext_snapshot_codeonly ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; $G explain \"item_code()\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G explain \"_add_field()\" --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json; $G explain \"stock_reservation_entry_list.js\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; F=$R/t170u_frappe_pin_codeonly/graphify-out/graph.json; $G explain frappe_public_js_frappe_list_base_list_add_field --graph $F; $G affected frappe_public_js_frappe_list_base_list_add_field --graph $F | head -30; $G explain \"Item\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | head -30"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 0.5,
+      "key_facts": [
+        "shopnova/public/js/sre_list.js",
+        "erpnext/stock/doctype/item/item.json"
+      ],
+      "key_facts_covered": [
+        "shopnova/public/js/sre_list.js"
+      ],
+      "num_turns": 29,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/hooks.py->doctype_list_js registration->shopnova/public/js/sre_list.js",
+        "shopnova/public/js/sre_list.js->extends listview_settings->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+        "shopnova/public/js/sre_list.js->reads list row fields; item_name is absent from this schema->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json->Link field item_code to Item->erpnext/stock/doctype/item/item.json",
+        "frappe/public/js/frappe/list/list_view.js->invokes settings.formatters and reads settings.add_fields->shopnova/public/js/sre_list.js",
+        "frappe/public/js/frappe/list/list_view.js->uses _add_field, which drops invalid fields->frappe/public/js/frappe/list/base_list.js",
+        "shopnova/public/js/sre_list.js->uses blank-cell CSS classes->shopnova/public/css/shopnova.css",
+        "playwright/capture_phase2.py->selects rendered blank-cell DOM classes->shopnova/public/js/sre_list.js",
+        "shopnova/scripts/seed_phase2.py->creates Item, then sets item_name empty past validation->erpnext/stock/doctype/item/item.py"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/hooks.py->shopnova/public/js/sre_list.js",
+        "shopnova/public/js/sre_list.js->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+        "shopnova/public/js/sre_list.js->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json->erpnext/stock/doctype/item/item.json",
+        "frappe/public/js/frappe/list/list_view.js->shopnova/public/js/sre_list.js",
+        "frappe/public/js/frappe/list/list_view.js->frappe/public/js/frappe/list/base_list.js",
+        "shopnova/public/js/sre_list.js->shopnova/public/css/shopnova.css",
+        "playwright/capture_phase2.py->shopnova/public/js/sre_list.js",
+        "shopnova/scripts/seed_phase2.py->erpnext/stock/doctype/item/item.py"
+      ],
+      "predicted_impact": [
+        "shopnova/public/js/sre_list.js"
+      ],
+      "required_impact": [
+        "shopnova/public/js/sre_list.js"
+      ],
+      "split": "tuning",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Glob",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Bash",
+        "Bash",
+        "Grep",
+        "Grep",
+        "Grep",
+        "Read",
+        "Grep",
+        "Bash",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Grep",
+        "Read",
+        "Read",
+        "Read",
+        "Bash",
+        "Grep",
+        "Read"
+      ],
+      "total_cost_usd": 0.8260361999999999,
+      "usage": {
+        "cache_creation_input_tokens": 76016,
+        "cache_read_input_tokens": 258401,
+        "input_tokens": 12,
+        "output_tokens": 8309
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-003",
+      "citation_count": 13,
+      "citation_grounded": 13,
+      "citation_grounding": 1.0,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 5,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/public/js/sre_list.js->list_field_binding->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json"
+      ],
+      "elapsed_ms": 75066,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.33333333333333337,
+        "false_negative": 0,
+        "false_positive": 4,
+        "possible_matched": [],
+        "precision": 0.2,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/public/js/sre_list.js->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json"
+      ],
+      "graphify_commands": [
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; $G query \"stock_reservation_entry_list.js formatters delivered_qty reserved_qty Float precision\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | head -60; echo ----; $G explain \"stock_reservation_entry_list.js\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json; echo ----; $G affected \"stock_reservation_entry_list.js\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json; echo ----; $G query \"list_view formatters settings frappe.format Float formatter precision\" --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json | head -60",
+        "find ./data/eval/spikes/734/.run/graphify/t170u_erpnext_snapshot_codeonly ./data/eval/spikes/734/.run/snapshots/shopnova_v1 -path '*stock_reservation_entry*' -type f",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/graphify-out/graph.json; $G explain \"formatters.js\" --graph $R; echo ----; $G explain \"list_view.js\" --graph $R; echo ----; $G path \"list_view.js\" \"formatters.js\" --graph $R",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; $G query \"Stock Reservation Entry list view formatter delivered quantity reserved quantity\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json | head -50",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G explain \"delivered_qty()\" --graph $R; $G affected \"delivered_qty()\" --graph $R; $G explain \"sre_list.js\" --graph $R; $G affected \"sre_list.js\" --graph $R"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 0.5,
+      "key_facts": [
+        "shopnova/public/js/sre_list.js",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json"
+      ],
+      "key_facts_covered": [
+        "shopnova/public/js/sre_list.js"
+      ],
+      "num_turns": 20,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/hooks.py->doctype_list_js hook (loads script; no change needed)->shopnova/public/js/sre_list.js",
+        "shopnova/public/js/sre_list.js->extends the listview_settings object (no change needed)->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+        "shopnova/public/js/sre_list.js->uses the reserved_qty field definition (no change needed)->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+        "frappe/public/js/frappe/list/list_view.js->runtime formatter lookup by fieldname (no change needed)->shopnova/public/js/sre_list.js",
+        "shopnova/public/js/sre_list.js->calls frappe.format, which dispatches to the Float formatter (no change needed)->frappe/public/js/frappe/form/formatters.js"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/hooks.py->shopnova/public/js/sre_list.js",
+        "shopnova/public/js/sre_list.js->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+        "shopnova/public/js/sre_list.js->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+        "frappe/public/js/frappe/list/list_view.js->shopnova/public/js/sre_list.js",
+        "shopnova/public/js/sre_list.js->frappe/public/js/frappe/form/formatters.js"
+      ],
+      "predicted_impact": [
+        "shopnova/public/js/sre_list.js"
+      ],
+      "required_impact": [
+        "shopnova/public/js/sre_list.js"
+      ],
+      "split": "tuning",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Bash",
+        "Grep",
+        "Read",
+        "Grep",
+        "Read",
+        "Read",
+        "Read",
+        "Bash",
+        "Grep",
+        "Grep",
+        "Bash",
+        "Grep",
+        "Grep",
+        "Read",
+        "Bash",
+        "Grep",
+        "Grep"
+      ],
+      "total_cost_usd": 0.5986148,
+      "usage": {
+        "cache_creation_input_tokens": 55583,
+        "cache_read_input_tokens": 159154,
+        "input_tokens": 10,
+        "output_tokens": 6104
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-004",
+      "citation_count": 17,
+      "citation_grounded": 17,
+      "citation_grounding": 1.0,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 3,
+        "false_positive": 9,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "frappe/public/js/frappe/list/list_view.js->title_field_list_column->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+        "frappe/model/meta.py->title_field_list_fields->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+        "shopnova/hooks.py->list_overlay_registration->shopnova/public/js/sre_list.js"
+      ],
+      "elapsed_ms": 96576,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.16666666666666666,
+        "false_negative": 2,
+        "false_positive": 8,
+        "possible_matched": [],
+        "precision": 0.1111111111111111,
+        "reason": "ok",
+        "recall": 0.3333333333333333,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "frappe/public/js/frappe/list/list_view.js->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+        "frappe/model/meta.py->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+        "shopnova/hooks.py->shopnova/public/js/sre_list.js"
+      ],
+      "graphify_commands": [
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; $G --help | head -60; for g in shopnova_snapshot_v1_codeonly t170u_erpnext_snapshot_codeonly; do echo \"== $g\"; $G query \"Stock Reservation Entry list source document identifier voucher_no\" --graph $R/$g/graphify-out/graph.json | head -60; done; $G query \"list view in_list_view columns get_list listview settings\" --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json | head -40",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; S=$R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; E=$R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json; F=$R/t170u_frappe_pin_codeonly/graphify-out/graph.json\n$G explain \"sre_list.js\" --graph $S; $G affected \"sre_list.js\" --graph $S; $G affected \"ensure_delivered_column()\" --graph $S; $G path \"hooks.py\" \"sre_list.js\" --graph $S; $G explain \"stock_reservation_entry_list.js\" --graph $E; $G explain \"StockReservationEntry\" --graph $E; $G query \"setup_columns ListView add_fields get_fields_in_list_view\" --graph $F | head -50; $G explain \"list_view.js\" --graph $F; $G explain \"set_in_list_view_property()\" --graph $F",
+        "G=./.venv/bin/graphify; F=./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/graphify-out/graph.json\n$G explain \"setup_columns()\" --graph $F & $G affected \"setup_columns()\" --graph $F & $G explain \"add_code_via_hook()\" --graph $F & wait",
+        "G=./.venv/bin/graphify; F=./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/graphify-out/graph.json\n$G explain frappe_public_js_frappe_list_list_view_setup_columns --graph $F & $G affected frappe_public_js_frappe_list_list_view_setup_columns --graph $F & $G path frappe_public_js_frappe_list_list_view_setup_columns frappe_public_js_frappe_list_list_view_get_subject_text --undirected --graph $F & wait"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": null,
+        "false_negative": 0,
+        "false_positive": 0,
+        "precision": null,
+        "reason": "empty_gold",
+        "recall": null,
+        "scored": false,
+        "true_positive": 0
+      },
+      "key_fact_coverage": 0.6,
+      "key_facts": [
+        "frappe/public/js/frappe/list/list_view.js",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+        "frappe/model/meta.py",
+        "shopnova/hooks.py",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "key_facts_covered": [
+        "frappe/public/js/frappe/list/list_view.js",
+        "shopnova/hooks.py",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "num_turns": 28,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json->metadata: title_field=voucher_no selects the Subject column->frappe/public/js/frappe/list/list_view.js",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json#voucher_no->dynamic_link_options->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json#voucher_type",
+        "frappe/public/js/frappe/list/list_view.js#setup_view->calls->frappe/public/js/frappe/list/list_view.js#setup_columns",
+        "frappe/public/js/frappe/list/list_view.js#refresh_columns->calls->frappe/public/js/frappe/list/list_view.js#setup_columns",
+        "frappe/public/js/frappe/list/list_view.js#get_column_html->calls->frappe/public/js/frappe/list/list_view.js#get_subject_element",
+        "frappe/public/js/frappe/list/list_view.js#get_subject_element->calls->frappe/public/js/frappe/list/list_view.js#get_subject_text",
+        "shopnova/hooks.py->hook: doctype_list_js->shopnova/public/js/sre_list.js",
+        "frappe/desk/form/meta.py->loads doctype_list_js after the native _list.js->shopnova/hooks.py",
+        "shopnova/public/js/sre_list.js->extends frappe.listview_settings->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+      ],
+      "predicted_file_pairs": [
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json->frappe/public/js/frappe/list/list_view.js",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json#voucher_no->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json#voucher_type",
+        "frappe/public/js/frappe/list/list_view.js#setup_view->frappe/public/js/frappe/list/list_view.js#setup_columns",
+        "frappe/public/js/frappe/list/list_view.js#refresh_columns->frappe/public/js/frappe/list/list_view.js#setup_columns",
+        "frappe/public/js/frappe/list/list_view.js#get_column_html->frappe/public/js/frappe/list/list_view.js#get_subject_element",
+        "frappe/public/js/frappe/list/list_view.js#get_subject_element->frappe/public/js/frappe/list/list_view.js#get_subject_text",
+        "shopnova/hooks.py->shopnova/public/js/sre_list.js",
+        "frappe/desk/form/meta.py->shopnova/hooks.py",
+        "shopnova/public/js/sre_list.js->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+      ],
+      "predicted_impact": [],
+      "required_impact": [],
+      "split": "tuning",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Glob",
+        "Glob",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Bash",
+        "Grep",
+        "Grep",
+        "Grep",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Read",
+        "Read",
+        "Bash",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Bash",
+        "Grep",
+        "Grep"
+      ],
+      "total_cost_usd": 0.8878097999999999,
+      "usage": {
+        "cache_creation_input_tokens": 84728,
+        "cache_read_input_tokens": 209829,
+        "input_tokens": 10,
+        "output_tokens": 8399
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-005",
+      "citation_count": 11,
+      "citation_grounded": 11,
+      "citation_grounding": 1.0,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 5,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/public/js/sre_list.js->js_to_python_api->shopnova/api.py"
+      ],
+      "elapsed_ms": 52978,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.33333333333333337,
+        "false_negative": 0,
+        "false_positive": 4,
+        "possible_matched": [],
+        "precision": 0.2,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/public/js/sre_list.js->shopnova/api.py"
+      ],
+      "graphify_commands": [
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; $G --help | head -60; $G query \"reserved counter bucket Partially Used Partially Reserved stock reservation status count\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json | head -80",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; $G query \"Stock Reservation Entry status Partially Used update_status reserved\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | head -60",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; S=$R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G explain \"reservation_counters()\" --graph $S; $G affected \"reservation_counters()\" --graph $S; $G callers \"reservation_counters()\" --graph $S; $G callees \"reservation_counters()\" --graph $S; $G path \"stock_reservation_entry_list.js\" \"reservation_counters()\" --undirected --graph $S; E=$R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json; $G query \"get_status stock reservation entry used_qty Partially Used Closed\" --graph $E | head -25; $G explain \"count()\" --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json | head -30",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; S=$R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G explain \"sre_list.js\" --graph $S; $G path \"sre_list.js\" \"reservation_counters()\" --undirected --graph $S; $G explain frappe_database_database_database_count --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json | head -15; $G explain \"stock_reservation_entry.py::get_status()\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | head -20; $G explain erpnext_stock_doctype_stock_reservation_entry_stock_reservation_entry_get_status --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | head -20"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected",
+        "callers",
+        "callees"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/api.py",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "key_facts_covered": [
+        "shopnova/api.py",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "num_turns": 16,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/public/js/sre_list.js->runtime_rpc_call (string method name; verified in source, absent from Graphify graph; no edit needed)->shopnova/api.py",
+        "shopnova/hooks.py->doctype_list_js hook registration (no edit needed)->shopnova/public/js/sre_list.js",
+        "shopnova/api.py->framework_call (Frappe snapshot; no edit needed)->frappe/database/database.py",
+        "shopnova/api.py->reads DocType status values (ERPNext snapshot; no edit needed)->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py->calls; get_status determines the status value that is counted (ERPNext snapshot; no edit needed)->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/public/js/sre_list.js->shopnova/api.py",
+        "shopnova/hooks.py->shopnova/public/js/sre_list.js",
+        "shopnova/api.py->frappe/database/database.py",
+        "shopnova/api.py->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+      ],
+      "predicted_impact": [
+        "shopnova/api.py"
+      ],
+      "required_impact": [
+        "shopnova/api.py"
+      ],
+      "split": "tuning",
+      "tool_names": [
+        "Bash",
+        "Bash",
+        "Grep",
+        "Grep",
+        "Bash",
+        "Read",
+        "Grep",
+        "Read",
+        "Read",
+        "Glob",
+        "Read",
+        "Read",
+        "Read",
+        "Bash",
+        "Grep"
+      ],
+      "total_cost_usd": 0.4744354,
+      "usage": {
+        "cache_creation_input_tokens": 45254,
+        "cache_read_input_tokens": 95257,
+        "input_tokens": 8,
+        "output_tokens": 4666
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-006",
+      "citation_count": 17,
+      "citation_grounded": 17,
+      "citation_grounding": 1.0,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 11,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/setup.py->custom_field_default->shopnova/public/js/shopnova.js"
+      ],
+      "elapsed_ms": 66038,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 10,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/setup.py->shopnova/public/js/shopnova.js"
+      ],
+      "graphify_commands": [
+        "cd ./data/eval/spikes/734/.run/graphify; G=./.venv/bin/graphify; $G query \"Item CANCELLING banner default defect mode\" --graph shopnova_snapshot_v1_codeonly/graphify-out/graph.json | head -c 6000; echo; echo ----; $G query \"Item banner default cancelling defect\" --graph t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | head -c 4000",
+        "cd ./data/eval/spikes/734/.run/graphify; G=./.venv/bin/graphify; S=shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G query \"setup.py after_install create custom fields\" --graph $S | grep -i -E \"setup|hooks|shopnova.js|EDGE.*(setup|custom)\" | head -40; for n in after_install after_migrate \"setup.py\" \"shopnova.js\"; do echo \"== $n\"; $G explain \"$n\" --graph $S | head -30; $G affected \"$n\" --graph $S | head -20; done; echo == frappe; $G explain \"create_custom_fields\" --graph t170u_frappe_pin_codeonly/graphify-out/graph.json | head -40",
+        "cd ./data/eval/spikes/734/.run/graphify; G=./.venv/bin/graphify; $G path \"after_migrate()\" \"_ensure_item_custom_fields()\" --graph shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G query \"new doc default value for Select field get_static_default_value\" --graph t170u_frappe_pin_codeonly/graphify-out/graph.json | grep -E \"create_new|Graph\" | head -20; $G explain \"CustomField\" --graph t170u_frappe_pin_codeonly/graphify-out/graph.json | head -40"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 2,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/public/js/shopnova.js",
+        "shopnova/setup.py"
+      ],
+      "key_facts_covered": [
+        "shopnova/public/js/shopnova.js",
+        "shopnova/setup.py"
+      ],
+      "num_turns": 16,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/hooks.py->install_hook (string reference, verified in source)->shopnova/setup.py",
+        "shopnova/hooks.py->migrate_hook (string reference, verified in source)->shopnova/setup.py",
+        "shopnova/setup.py->calls (Graphify EXTRACTED)->shopnova/setup.py",
+        "shopnova/setup.py->calls (Graphify EXTRACTED)->shopnova/setup.py",
+        "shopnova/setup.py->extends_doctype->ERPNext Item DocType (custom_banner_mode Custom Field)",
+        "shopnova/setup.py->framework_lifecycle (insert/save updates the Item schema)->frappe/custom/doctype/custom_field/custom_field.py",
+        "custom_banner_mode default->framework_default_resolution->frappe/model/create_new.py",
+        "shopnova/hooks.py->app_include_js->shopnova/public/js/shopnova.js",
+        "shopnova/public/js/shopnova.js->reads_field->Item.custom_banner_mode",
+        "shopnova/public/js/shopnova.js->reads_field->Item.custom_lifecycle_status",
+        "shopnova/scripts/seed_phase2.py->writes_field_explicitly (no change required)->Item.custom_banner_mode",
+        "shopnova/scripts/seed_phase3.py->writes_field_explicitly (no change required)->Item.custom_banner_mode"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/hooks.py->shopnova/setup.py",
+        "shopnova/setup.py->shopnova/setup.py",
+        "shopnova/setup.py->ERPNext Item DocType (custom_banner_mode Custom Field)",
+        "shopnova/setup.py->frappe/custom/doctype/custom_field/custom_field.py",
+        "custom_banner_mode default->frappe/model/create_new.py",
+        "shopnova/hooks.py->shopnova/public/js/shopnova.js",
+        "shopnova/public/js/shopnova.js->Item.custom_banner_mode",
+        "shopnova/public/js/shopnova.js->Item.custom_lifecycle_status",
+        "shopnova/scripts/seed_phase2.py->Item.custom_banner_mode",
+        "shopnova/scripts/seed_phase3.py->Item.custom_banner_mode"
+      ],
+      "predicted_impact": [
+        "shopnova/setup.py",
+        "shopnova/public/js/shopnova.js"
+      ],
+      "required_impact": [
+        "shopnova/public/js/shopnova.js",
+        "shopnova/setup.py"
+      ],
+      "split": "tuning",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Grep",
+        "Bash",
+        "Read",
+        "Read",
+        "Grep",
+        "Grep",
+        "Bash",
+        "Bash",
+        "Grep",
+        "Grep",
+        "Grep",
+        "Read",
+        "Bash"
+      ],
+      "total_cost_usd": 0.5632406,
+      "usage": {
+        "cache_creation_input_tokens": 52018,
+        "cache_read_input_tokens": 104823,
+        "input_tokens": 8,
+        "output_tokens": 6305
+      }
+    },
+    {
+      "answer_correctness": 0.0,
+      "case_id": "PROS-007",
+      "citation_count": 11,
+      "citation_grounded": 11,
+      "citation_grounding": 1.0,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 6,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/public/js/shopnova.js->form_field_binding->shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json"
+      ],
+      "elapsed_ms": 59091,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.2857142857142857,
+        "false_negative": 0,
+        "false_positive": 5,
+        "possible_matched": [],
+        "precision": 0.16666666666666666,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/public/js/shopnova.js->shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json"
+      ],
+      "graphify_commands": [
+        "cd ./data/eval/spikes/734/.run; G=./.venv/bin/graphify; S=graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G query \"SN Order Fulfillment header summary\" --graph $S | head -80; $G explain \"SN Order Fulfillment\" --graph $S | head -40; $G --help | head -60",
+        "cd ./data/eval/spikes/734/.run; G=./.venv/bin/graphify; S=graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; F=graphify/t170u_frappe_pin_codeonly/graphify-out/graph.json; E=graphify/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json\n$G affected \"_seed_order_fulfillment()\" --graph $S; $G explain \"_seed_order_fulfillment()\" --graph $S; $G explain \"shopnova.js\" --graph $S; $G affected \"SNOrderFulfillment\" --graph $S\n$G query \"new doc default field values get_default_value set_user_and_static_default_values\" --graph $F | head -40\n$G query \"SN Order Fulfillment hide_header_summary\" --graph $E | head -8",
+        "cd ./data/eval/spikes/734/.run; G=./.venv/bin/graphify; F=graphify/t170u_frappe_pin_codeonly/graphify-out/graph.json; S=graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json\n$G explain \"set_user_and_static_default_values()\" --graph $F; $G affected \"ensure_fulfillment_variants()\" --graph $S; $G path \"make_new_doc()\" \"get_static_default_value()\" --graph $F; $G explain \"import_file_by_path()\" --graph $F"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 0.6666666666666666,
+        "false_negative": 1,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 0.5,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/public/js/shopnova.js",
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json"
+      ],
+      "key_facts_covered": [
+        "shopnova/public/js/shopnova.js",
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json"
+      ],
+      "num_turns": 18,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/public/js/shopnova.js->reads_field: the refresh handler gates summary rendering on hide_header_summary (no edit needed)->shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json",
+        "shopnova/hooks.py->app_include_js: loads the form script (no edit needed)->shopnova/public/js/shopnova.js",
+        "shopnova/scripts/seed_phase2.py->writes_field: run() calls _seed_order_fulfillment(), which sets hide_header_summary explicitly and overrides the default (no edit needed)->shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json",
+        "shopnova/scripts/seed_phase3.py->writes_field: run() calls ensure_fulfillment_variants(), which sets hide_header_summary explicitly and overrides the default (no edit needed)->shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json",
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json->framework_default: make_new_doc() calls set_user_and_static_default_values(), which calls get_static_default_value() to apply the DocField default server-side (Frappe snapshot, no edit needed)->frappe/model/create_new.py",
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json->framework_default: get_default_value applies the DocField default to new desk forms (Frappe snapshot, no edit needed)->frappe/public/js/frappe/model/create_new.js"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/public/js/shopnova.js->shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json",
+        "shopnova/hooks.py->shopnova/public/js/shopnova.js",
+        "shopnova/scripts/seed_phase2.py->shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json",
+        "shopnova/scripts/seed_phase3.py->shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json",
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json->frappe/model/create_new.py",
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json->frappe/public/js/frappe/model/create_new.js"
+      ],
+      "predicted_impact": [
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json"
+      ],
+      "required_impact": [
+        "shopnova/public/js/shopnova.js",
+        "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json"
+      ],
+      "split": "tuning",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Glob",
+        "Bash",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Grep",
+        "Grep",
+        "Bash",
+        "Read",
+        "Grep",
+        "Grep",
+        "Read",
+        "Bash"
+      ],
+      "total_cost_usd": 0.5017693999999999,
+      "usage": {
+        "cache_creation_input_tokens": 46764,
+        "cache_read_input_tokens": 94127,
+        "input_tokens": 8,
+        "output_tokens": 5440
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-008",
+      "citation_count": 17,
+      "citation_grounded": 16,
+      "citation_grounding": 0.9411764705882353,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 7,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->child_table->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "elapsed_ms": 52310,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 7,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "graphify_commands": [
+        "./.venv/bin/graphify query \"SN Stock Transfer Config validate source target warehouse rules\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; S=$R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json\n$G explain \"SNStockTransferConfig\" --graph $S; $G affected \"SNStockTransferConfig\" --graph $S; $G explain \"ensure_transfer_configs()\" --graph $S; $G path \"run()\" \"SNStockTransferConfig\" --graph $S\n$G query \"run_before_save_methods validate document save\" --budget 600 --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json | cut -c1-300 | head -40\n$G query \"Stock Entry validate source target warehouse same\" --budget 600 --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | cut -c1-300 | head -40",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify\n$G explain \"shopnova_scripts_seed_phase2_seed_transfer_config\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json\n$G explain \".run_before_save_methods()\" --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json | head -30",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify\n$G affected \"shopnova_scripts_seed_phase3_ensure_transfer_configs\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 0.5,
+      "key_facts": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "key_facts_covered": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py"
+      ],
+      "num_turns": 19,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->inherits->frappe/model/document.py",
+        "frappe/model/document.py->lifecycle_hook_dispatch->shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "SN Stock Transfer Config.transfer_rules->child_table->SN Stock Transfer Rule",
+        "SN Stock Transfer Rule.source_warehouse->link_field->Warehouse",
+        "SN Stock Transfer Rule.target_warehouse->link_field->Warehouse",
+        "shopnova/scripts/seed_phase2.py->inserts_document->SN Stock Transfer Config",
+        "shopnova/scripts/seed_phase3.py->clones_and_inserts_document->SN Stock Transfer Config"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->frappe/model/document.py",
+        "frappe/model/document.py->shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "SN Stock Transfer Config.transfer_rules->SN Stock Transfer Rule",
+        "SN Stock Transfer Rule.source_warehouse->Warehouse",
+        "SN Stock Transfer Rule.target_warehouse->Warehouse",
+        "shopnova/scripts/seed_phase2.py->SN Stock Transfer Config",
+        "shopnova/scripts/seed_phase3.py->SN Stock Transfer Config"
+      ],
+      "predicted_impact": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py"
+      ],
+      "required_impact": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py"
+      ],
+      "split": "tuning",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Glob",
+        "Bash",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Glob",
+        "Grep",
+        "Read",
+        "Read",
+        "Grep",
+        "Bash",
+        "Bash"
+      ],
+      "total_cost_usd": 0.4936956,
+      "usage": {
+        "cache_creation_input_tokens": 45540,
+        "cache_read_input_tokens": 98918,
+        "input_tokens": 8,
+        "output_tokens": 5478
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-009",
+      "citation_count": 12,
+      "citation_grounded": 12,
+      "citation_grounding": 1.0,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 7,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/public/js/ops_dashboard.js->form_field_binding->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json"
+      ],
+      "elapsed_ms": 56284,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.25,
+        "false_negative": 0,
+        "false_positive": 6,
+        "possible_matched": [],
+        "precision": 0.14285714285714285,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/public/js/ops_dashboard.js->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json"
+      ],
+      "graphify_commands": [
+        "./.venv/bin/graphify query \"warehouse summary SN Ops Dashboard form\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; S=$R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; F=$R/t170u_frappe_pin_codeonly/graphify-out/graph.json\n$G affected \"render_banner()\" --graph $S; $G explain \"render_banner()\" --graph $S; $G explain \"SNOpsDashboard\" --graph $S; $G path \"refresh()\" \"banner_host()\" --graph $S\n$G query \"doctype_js form meta add_code_via_hook\" --graph $F | head -60\n$G query \"ControlSmallText refresh_input form field display\" --graph $F | head -40",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; F=$R/t170u_frappe_pin_codeonly/graphify-out/graph.json\n$G explain \".add_code_via_hook()\" --graph $F | head -30\n$G query \"stock warehouse summary dashboard\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | head -25\n$G explain \"ops_dashboard.js\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 0.5,
+      "key_facts": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json"
+      ],
+      "key_facts_covered": [
+        "shopnova/public/js/ops_dashboard.js"
+      ],
+      "num_turns": 17,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/hooks.py->doctype_js_hook->shopnova/public/js/ops_dashboard.js",
+        "shopnova/public/js/ops_dashboard.js->form_script_for_doctype_and_would_read_field_warehouse_summary->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+        "shopnova/public/js/ops_dashboard.js->calls->shopnova/public/js/ops_dashboard.js",
+        "shopnova/public/js/ops_dashboard.js->calls->shopnova/public/js/ops_dashboard.js",
+        "shopnova/public/js/ops_dashboard.js->calls->shopnova/public/js/ops_dashboard.js",
+        "shopnova/public/js/ops_dashboard.js->calls->shopnova/public/js/ops_dashboard.js",
+        "shopnova/scripts/seed_phase3.py->seeds_field_warehouse_summary->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+        "frappe/desk/form/meta.py->calls->frappe/desk/form/meta.py",
+        "frappe/desk/form/meta.py->runtime_reads_doctype_js_hook->shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json->long_text_field_control->frappe/public/js/frappe/form/controls/text.js"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/hooks.py->shopnova/public/js/ops_dashboard.js",
+        "shopnova/public/js/ops_dashboard.js->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+        "shopnova/public/js/ops_dashboard.js->shopnova/public/js/ops_dashboard.js",
+        "shopnova/scripts/seed_phase3.py->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+        "frappe/desk/form/meta.py->frappe/desk/form/meta.py",
+        "frappe/desk/form/meta.py->shopnova/hooks.py",
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json->frappe/public/js/frappe/form/controls/text.js"
+      ],
+      "predicted_impact": [
+        "shopnova/public/js/ops_dashboard.js"
+      ],
+      "required_impact": [
+        "shopnova/public/js/ops_dashboard.js"
+      ],
+      "split": "tuning",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Glob",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Bash",
+        "Grep",
+        "Read",
+        "Bash",
+        "Grep",
+        "Grep",
+        "Grep"
+      ],
+      "total_cost_usd": 0.5386257999999999,
+      "usage": {
+        "cache_creation_input_tokens": 51410,
+        "cache_read_input_tokens": 97669,
+        "input_tokens": 8,
+        "output_tokens": 5389
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-010",
+      "citation_count": 10,
+      "citation_grounded": 10,
+      "citation_grounding": 1.0,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 7,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/hooks.py->doctype_js->shopnova/public/js/stock_item_ops.js"
+      ],
+      "elapsed_ms": 31467,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.25,
+        "false_negative": 0,
+        "false_positive": 6,
+        "possible_matched": [],
+        "precision": 0.14285714285714285,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/hooks.py->shopnova/public/js/stock_item_ops.js"
+      ],
+      "graphify_commands": [
+        "./.venv/bin/graphify query \"warehouse utilization empty state SN Stock Item Ops\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; J=./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G affected \"render_empty()\" --graph $J; $G explain \"render_empty()\" --graph $J; $G path \"stock_item_ops.js\" \"render_empty()\" --graph $J; $G query \"hooks doctype_js stock_item_ops\" --graph $J",
+        "./.venv/bin/graphify query \"doctype_js hook form meta add_code_via_hook\" --graph ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/graphify-out/graph.json | head -40"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py"
+      ],
+      "key_facts_covered": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py"
+      ],
+      "num_turns": 10,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/public/js/stock_item_ops.js:refresh->calls->shopnova/public/js/stock_item_ops.js:render_empty",
+        "shopnova/hooks.py->registers_doctype_js->shopnova/public/js/stock_item_ops.js",
+        "shopnova/public/js/stock_item_ops.js:render_empty->renders_into_field->shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json:empty_state_html",
+        "shopnova/public/js/stock_item_ops.js:render_empty->reads_field->shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json:show_warehouse_util",
+        "shopnova/public/js/stock_item_ops.js:render_empty->uses_css_class->shopnova/public/css/shopnova.css:.sn-qa-outline",
+        "shopnova/scripts/seed_phase3.py:ensure_stock_item_ops->seeds_field->shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json:show_warehouse_util",
+        "frappe/desk/form/meta.py->framework_loads_hook->shopnova/hooks.py:doctype_js"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/public/js/stock_item_ops.js:refresh->shopnova/public/js/stock_item_ops.js:render_empty",
+        "shopnova/hooks.py->shopnova/public/js/stock_item_ops.js",
+        "shopnova/public/js/stock_item_ops.js:render_empty->shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json:empty_state_html",
+        "shopnova/public/js/stock_item_ops.js:render_empty->shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json:show_warehouse_util",
+        "shopnova/public/js/stock_item_ops.js:render_empty->shopnova/public/css/shopnova.css:.sn-qa-outline",
+        "shopnova/scripts/seed_phase3.py:ensure_stock_item_ops->shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json:show_warehouse_util",
+        "frappe/desk/form/meta.py->shopnova/hooks.py:doctype_js"
+      ],
+      "predicted_impact": [
+        "shopnova/public/js/stock_item_ops.js"
+      ],
+      "required_impact": [
+        "shopnova/public/js/stock_item_ops.js"
+      ],
+      "split": "tuning",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Read",
+        "Bash",
+        "Grep",
+        "Read",
+        "Read",
+        "Bash",
+        "Grep"
+      ],
+      "total_cost_usd": 0.4746758,
+      "usage": {
+        "cache_creation_input_tokens": 49674,
+        "cache_read_input_tokens": 48299,
+        "input_tokens": 6,
+        "output_tokens": 3380
+      }
+    },
+    {
+      "answer_correctness": 0.0,
+      "case_id": "PROS-011",
+      "citation_count": 13,
+      "citation_grounded": 13,
+      "citation_grounding": 1.0,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 8,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/setup.py->role_permission->shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json"
+      ],
+      "elapsed_ms": 65913,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 8,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/setup.py->shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json"
+      ],
+      "graphify_commands": [
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; $G query \"SN Stock Transfer Config permissions Inventory Viewer role\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G affected \"SNStockTransferConfig\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G explain \"SNStockTransferConfig\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; $G query \"get_role_permissions has_permission custom docperm single doctype get_single\" --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json; $G query \"Inventory Viewer role permission stock\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; F=$R/t170u_frappe_pin_codeonly/graphify-out/graph.json; $G explain \"get_valid_perms\" --graph $F; $G explain \"get_all_perms\" --graph $F; $G path \"has_permission\" \"get_valid_perms\" --graph $F; $G path \"_ensure_roles\" \"after_migrate\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; cat shopnova/hooks.py shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py; cat shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json; grep -rnE \"Custom DocPerm|add_permission|has_permission|\\\"role\\\"|get_list|get_all\" shopnova --include=*.py --include=*.json --include=*.js; find . -path ./graphify-out -prune -o \\( -name '*test*' -o -name 'custom_docperm*' -o -name 'patches.txt' -o -path '*fixtures*' \\) -print",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; F=$R/t170u_frappe_pin_codeonly/graphify-out/graph.json; $G explain \"frappe_permissions_has_permission\" --graph $F | head -40; $G path \"frappe_permissions_has_permission\" \"frappe_permissions_get_role_permissions\" --graph $F; $G explain \"import_file_by_path\" --graph $F | head -30"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 0.6666666666666666,
+        "false_negative": 1,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 0.5,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json",
+        "shopnova/setup.py"
+      ],
+      "key_facts_covered": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json",
+        "shopnova/setup.py"
+      ],
+      "num_turns": 18,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "SN Stock Transfer Config->docperm_role_reference (to be added)->Inventory Viewer",
+        "shopnova/setup.py->creates_role->Inventory Viewer",
+        "shopnova/setup.py->calls->shopnova/setup.py",
+        "shopnova/setup.py->workspace_link->SN Stock Transfer Config",
+        "SN Stock Transfer Config->child_table->SN Stock Transfer Rule",
+        "frappe/permissions.py->calls->frappe/permissions.py",
+        "frappe/permissions.py->reads_doctype_permissions->SN Stock Transfer Config",
+        "frappe/model/meta.py->overrides_doctype_permissions->Custom DocPerm"
+      ],
+      "predicted_file_pairs": [
+        "SN Stock Transfer Config->Inventory Viewer",
+        "shopnova/setup.py->Inventory Viewer",
+        "shopnova/setup.py->shopnova/setup.py",
+        "shopnova/setup.py->SN Stock Transfer Config",
+        "SN Stock Transfer Config->SN Stock Transfer Rule",
+        "frappe/permissions.py->frappe/permissions.py",
+        "frappe/permissions.py->SN Stock Transfer Config",
+        "frappe/model/meta.py->Custom DocPerm"
+      ],
+      "predicted_impact": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json"
+      ],
+      "required_impact": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json",
+        "shopnova/setup.py"
+      ],
+      "split": "tuning",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Bash",
+        "Bash",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Bash",
+        "Grep",
+        "Grep",
+        "Grep",
+        "Read",
+        "Read",
+        "Bash",
+        "Grep",
+        "Grep"
+      ],
+      "total_cost_usd": 0.5870639999999999,
+      "usage": {
+        "cache_creation_input_tokens": 56660,
+        "cache_read_input_tokens": 113860,
+        "input_tokens": 8,
+        "output_tokens": 5549
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-012",
+      "citation_count": 13,
+      "citation_grounded": 8,
+      "citation_grounding": 0.6153846153846154,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 6,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/hooks.py->doctype_js->shopnova/public/js/ops_dashboard.js"
+      ],
+      "elapsed_ms": 33832,
+      "error": null,
+      "false_positives": [
+        "shopnova/scripts/seed_phase3.py",
+        "playwright/recapture_banners.py",
+        "playwright/capture_phase3.py"
+      ],
+      "file_pair_dependencies": {
+        "f1": 0.2857142857142857,
+        "false_negative": 0,
+        "false_positive": 5,
+        "possible_matched": [],
+        "precision": 0.16666666666666666,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/hooks.py->shopnova/public/js/ops_dashboard.js"
+      ],
+      "graphify_commands": [
+        "./.venv/bin/graphify query \"SN Ops Dashboard empty health banner\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; J=./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json\n$G explain \"render_banner()\" --graph $J; $G affected \"render_banner()\" --graph $J; $G query \"SN Ops Dashboard doctype controller health demo seed\" --graph $J"
+      ],
+      "graphify_ops": [
+        "query",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 0.4,
+        "false_negative": 0,
+        "false_positive": 3,
+        "possible_matched": [],
+        "precision": 0.25,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/hooks.py"
+      ],
+      "key_facts_covered": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/hooks.py"
+      ],
+      "num_turns": 13,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/hooks.py->doctype_js registration->shopnova/public/js/ops_dashboard.js",
+        "shopnova/public/js/ops_dashboard.js->calls->shopnova/public/js/ops_dashboard.js",
+        "shopnova/public/js/ops_dashboard.js->calls->shopnova/public/js/ops_dashboard.js",
+        "shopnova/public/js/ops_dashboard.js->calls->shopnova/public/js/ops_dashboard.js",
+        "shopnova/public/js/ops_dashboard.js->calls->shopnova/public/js/ops_dashboard.js",
+        "shopnova/public/js/ops_dashboard.js->reads fields banner_mode and banner_text; renders into health_html->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+        "shopnova/scripts/seed_phase3.py->seeds records whose banner_text overrides the JS default->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+        "playwright/recapture_banners.py->duplicates default copy (no code link)->shopnova/public/js/ops_dashboard.js",
+        "playwright/capture_phase3.py->duplicates default copy as fallback (no code link)->shopnova/public/js/ops_dashboard.js"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/hooks.py->shopnova/public/js/ops_dashboard.js",
+        "shopnova/public/js/ops_dashboard.js->shopnova/public/js/ops_dashboard.js",
+        "shopnova/public/js/ops_dashboard.js->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+        "shopnova/scripts/seed_phase3.py->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+        "playwright/recapture_banners.py->shopnova/public/js/ops_dashboard.js",
+        "playwright/capture_phase3.py->shopnova/public/js/ops_dashboard.js"
+      ],
+      "predicted_impact": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/scripts/seed_phase3.py",
+        "playwright/recapture_banners.py",
+        "playwright/capture_phase3.py"
+      ],
+      "required_impact": [
+        "shopnova/public/js/ops_dashboard.js"
+      ],
+      "split": "tuning",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Read",
+        "Read",
+        "Grep",
+        "Bash",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Read"
+      ],
+      "total_cost_usd": 0.528893,
+      "usage": {
+        "cache_creation_input_tokens": 52951,
+        "cache_read_input_tokens": 98365,
+        "input_tokens": 8,
+        "output_tokens": 4279
+      }
+    },
+    {
+      "answer_correctness": 0.0,
+      "case_id": "PROS-013",
+      "citation_count": 16,
+      "citation_grounded": 16,
+      "citation_grounding": 1.0,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 6,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->child_table->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "elapsed_ms": 55152,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 6,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "graphify_commands": [
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G query \"transfer rule item group validation\" --graph $R; $G --help | head -60",
+        "G=./.venv/bin/graphify; B=./data/eval/spikes/734/.run/graphify; S=$B/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G explain SNStockTransferConfig --graph $S; $G explain SNStockTransferRule --graph $S; $G affected SNStockTransferConfig --graph $S; $G affected SNStockTransferRule --graph $S; $G path \"run()\" \"SNStockTransferConfig\" --graph $S; $G explain \"_validate_links()\" --graph $B/t170u_frappe_pin_codeonly/graphify-out/graph.json; $G explain \"get_invalid_links()\" --graph $B/t170u_frappe_pin_codeonly/graphify-out/graph.json; $G explain \"ItemGroup\" --graph $B/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json",
+        "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; sed -n '85,127p;425,500p' shopnova/scripts/seed_phase2.py | cat -n; grep -n \"\" shopnova/scripts/seed_phase3.py | sed -n '390,430p'; grep -rnE \"Stock Transfer (Config|Rule)|ignore_links\" . --include=*.py --include=*.js --include=*.md --include=*.json --exclude-dir=graphify-out | cut -c1-260; find . -name \"test*\" -not -path \"*/graphify-out/*\"",
+        "cd ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly; grep -n \"_validate_links\\|ignore_links\\|run_before_save_methods()\" -r frappe/model/document.py; grep -n \"def _validate_links\" -A32 frappe/model/document.py; grep -n \"def get_invalid_links\" -A95 frappe/model/base_document.py; find ../t170u_erpnext_snapshot_codeonly -path \"*doctype/item_group/item_group.*\"",
+        "G=./.venv/bin/graphify; $G explain frappe_model_document_document_validate_links --graph graphify-out/graph.json; $G affected frappe_model_document_document_validate_links --depth 1 --graph graphify-out/graph.json | head -30"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected",
+        "def"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 0.6666666666666666,
+        "false_negative": 1,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 0.5,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 0.5,
+      "key_facts": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "key_facts_covered": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py"
+      ],
+      "num_turns": 11,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json->child_table->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json->link_field->erpnext/setup/doctype/item_group/item_group.json",
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->inherits->frappe/model/document.py",
+        "frappe/model/document.py->calls->frappe/model/document.py",
+        "frappe/model/document.py->calls->frappe/model/document.py",
+        "frappe/model/document.py->calls->frappe/model/document.py",
+        "shopnova/scripts/seed_phase2.py->creates_document->shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/scripts/seed_phase3.py->creates_document->shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json->erpnext/setup/doctype/item_group/item_group.json",
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->frappe/model/document.py",
+        "frappe/model/document.py->frappe/model/document.py",
+        "shopnova/scripts/seed_phase2.py->shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/scripts/seed_phase3.py->shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py"
+      ],
+      "predicted_impact": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py"
+      ],
+      "required_impact": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "split": "tuning",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Read",
+        "Read",
+        "Grep"
+      ],
+      "total_cost_usd": 0.4887966000000001,
+      "usage": {
+        "cache_creation_input_tokens": 45823,
+        "cache_read_input_tokens": 100903,
+        "input_tokens": 8,
+        "output_tokens": 5100
+      }
+    },
+    {
+      "answer_correctness": 0.0,
+      "case_id": "PROS-014",
+      "citation_count": 18,
+      "citation_grounded": 18,
+      "citation_grounding": 1.0,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 7,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/setup.py->workspace_link->shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.json"
+      ],
+      "elapsed_ms": 76652,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 7,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/setup.py->shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.json"
+      ],
+      "graphify_commands": [
+        "./.venv/bin/graphify query \"ShopNova Ops workspace SN Transfer Partner\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "./.venv/bin/graphify query \"how are workspace files synced and imported during migrate\" --graph ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; S=$R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; F=$R/t170u_frappe_pin_codeonly/graphify-out/graph.json; $G affected \"_ensure_workspace()\" --graph $S; $G explain \"_ensure_workspace()\" --graph $S; $G explain \"SNTransferPartner\" --graph $S; $G path \"after_migrate()\" \"_ensure_workspace()\" --graph $S; $G query \"Workspace build_links_table_from_card is_item_allowed get_links\" --graph $F | head -60",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; $G query \"Workspace shortcut doctype\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | head -30",
+        "G=./.venv/bin/graphify; F=./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/graphify-out/graph.json; $G explain \"is_item_allowed()\" --graph $F; $G affected \"is_item_allowed()\" --graph $F; $G explain \"build_permissions()\" --graph $F | head -40"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 0.6666666666666666,
+        "false_negative": 1,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 0.5,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 0.5,
+      "key_facts": [
+        "shopnova/setup.py",
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.json"
+      ],
+      "key_facts_covered": [
+        "shopnova/setup.py"
+      ],
+      "num_turns": 25,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/setup.py->calls->shopnova/setup.py",
+        "shopnova/setup.py->calls->shopnova/setup.py",
+        "shopnova/hooks.py->hook_registration->shopnova/setup.py",
+        "shopnova/hooks.py->hook_registration->shopnova/setup.py",
+        "shopnova/setup.py->proposed_workspace_link->SN Transfer Partner",
+        "SN Stock Item Ops.partners->child_table->SN Transfer Partner",
+        "SN Transfer Partner.partner_warehouse->link_field->Warehouse",
+        "frappe/desk/desktop.py->calls->frappe/desk/utils.py",
+        "frappe/desk/utils.py->data_dependency_can_read->frappe/utils/user.py"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/setup.py->shopnova/setup.py",
+        "shopnova/hooks.py->shopnova/setup.py",
+        "shopnova/setup.py->SN Transfer Partner",
+        "SN Stock Item Ops.partners->SN Transfer Partner",
+        "SN Transfer Partner.partner_warehouse->Warehouse",
+        "frappe/desk/desktop.py->frappe/desk/utils.py",
+        "frappe/desk/utils.py->frappe/utils/user.py"
+      ],
+      "predicted_impact": [
+        "shopnova/setup.py"
+      ],
+      "required_impact": [
+        "shopnova/setup.py",
+        "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.json"
+      ],
+      "split": "tuning",
+      "tool_names": [
+        "Bash",
+        "Bash",
+        "Grep",
+        "Glob",
+        "Read",
+        "Read",
+        "Grep",
+        "Bash",
+        "Grep",
+        "Grep",
+        "Bash",
+        "Grep",
+        "Read",
+        "Read",
+        "Grep",
+        "Grep",
+        "Grep",
+        "Bash",
+        "Read",
+        "Grep",
+        "Read",
+        "Read",
+        "Grep",
+        "Grep"
+      ],
+      "total_cost_usd": 0.6893012,
+      "usage": {
+        "cache_creation_input_tokens": 64265,
+        "cache_read_input_tokens": 152406,
+        "input_tokens": 10,
+        "output_tokens": 7233
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-015",
+      "citation_count": 14,
+      "citation_grounded": 12,
+      "citation_grounding": 0.8571428571428571,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 9,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/scripts/seed_phase2.py->fixture_for_formatter->shopnova/public/js/sre_list.js"
+      ],
+      "elapsed_ms": 51023,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 9,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/scripts/seed_phase2.py->shopnova/public/js/sre_list.js"
+      ],
+      "graphify_commands": [
+        "./.venv/bin/graphify query \"seeded blank product name fixture item list formatter\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; S=$R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G affected \"ensure_items()\" --graph $S; $G explain \"item_code()\" --graph $S; $G path \"ensure_items()\" \"item_code()\" --graph $S; $G explain \"seed_phase2.py\" --graph $S; $G query \"Item validate item_name defaults to item_code\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | head -40; $G query \"list view formatters column html\" --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json | head -40",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; $G explain \"shopnova/scripts/seed_phase2.py\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G affected \"_seed_warehouses_items()\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": null,
+        "false_negative": 0,
+        "false_positive": 0,
+        "precision": null,
+        "reason": "empty_gold",
+        "recall": null,
+        "scored": false,
+        "true_positive": 0
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/scripts/seed_phase2.py",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "key_facts_covered": [
+        "shopnova/scripts/seed_phase2.py",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "num_turns": 17,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/scripts/seed_phase3.py->calls->shopnova/scripts/seed_phase3.py",
+        "shopnova/scripts/seed_phase2.py->calls->shopnova/scripts/seed_phase2.py",
+        "shopnova/scripts/seed_phase3.py->triggers_on_insert->erpnext/stock/doctype/item/item.py",
+        "shopnova/scripts/seed_phase2.py->triggers_on_insert->erpnext/stock/doctype/item/item.py",
+        "shopnova/scripts/seed_phase2.py->creates_reservation_for->Item SKU-NOVA-BLANK",
+        "shopnova/public/js/sre_list.js->hardcoded_item_code->Item SKU-NOVA-BLANK",
+        "shopnova/hooks.py->registers_list_script->shopnova/public/js/sre_list.js",
+        "frappe/public/js/frappe/list/list_view.js->invokes_formatter->shopnova/public/js/sre_list.js",
+        "playwright/capture_phase2.py->depends_on_rendered_markup->shopnova/public/js/sre_list.js"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/scripts/seed_phase3.py->shopnova/scripts/seed_phase3.py",
+        "shopnova/scripts/seed_phase2.py->shopnova/scripts/seed_phase2.py",
+        "shopnova/scripts/seed_phase3.py->erpnext/stock/doctype/item/item.py",
+        "shopnova/scripts/seed_phase2.py->erpnext/stock/doctype/item/item.py",
+        "shopnova/scripts/seed_phase2.py->Item SKU-NOVA-BLANK",
+        "shopnova/public/js/sre_list.js->Item SKU-NOVA-BLANK",
+        "shopnova/hooks.py->shopnova/public/js/sre_list.js",
+        "frappe/public/js/frappe/list/list_view.js->shopnova/public/js/sre_list.js",
+        "playwright/capture_phase2.py->shopnova/public/js/sre_list.js"
+      ],
+      "predicted_impact": [
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "required_impact": [],
+      "split": "tuning",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Glob",
+        "Read",
+        "Read",
+        "Read",
+        "Bash",
+        "Grep",
+        "Grep",
+        "Grep",
+        "Bash",
+        "Read",
+        "Grep",
+        "Read",
+        "Read",
+        "Read"
+      ],
+      "total_cost_usd": 0.6079862,
+      "usage": {
+        "cache_creation_input_tokens": 59772,
+        "cache_read_input_tokens": 111491,
+        "input_tokens": 8,
+        "output_tokens": 5374
+      }
+    },
+    {
+      "answer_correctness": 0.0,
+      "case_id": "PROS-016",
+      "citation_count": 13,
+      "citation_grounded": 13,
+      "citation_grounding": 1.0,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 6,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json->table_options->shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.json"
+      ],
+      "elapsed_ms": 73475,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.2857142857142857,
+        "false_negative": 0,
+        "false_positive": 5,
+        "possible_matched": [],
+        "precision": 0.16666666666666666,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json->shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.json"
+      ],
+      "graphify_commands": [
+        "./.venv/bin/graphify query \"SN Ops Dashboard metrics table form render\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "cd ./data/eval/spikes/734/.run/graphify; G=./.venv/bin/graphify; S=shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G explain \"ops_dashboard.js\" --graph $S; $G affected \"render_banner()\" --graph $S; $G path \"refresh()\" \"banner_host()\" --graph $S; $G explain \"SNOpsDashboard\" --graph $S; $G query \"layout render HTML field ControlHTML set_value doctype_js add_code_hook\" --graph t170u_frappe_pin_codeonly/graphify-out/graph.json | head -60; $G query \"dashboard metrics table html form\" --graph t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | head -25",
+        "cd ./data/eval/spikes/734/.run/graphify; G=./.venv/bin/graphify; S=shopnova_snapshot_v1_codeonly/graphify-out/graph.json; F=t170u_frappe_pin_codeonly/graphify-out/graph.json; $G path \"shopnova_public_js_ops_dashboard_refresh\" \"banner_host()\" --graph $S; $G explain \"SNOpsMetricRow\" --graph $S; $G explain \"frappe/public/js/frappe/form/controls/table.js\" --graph $F | head -40; $G explain \"frappe/public/js/frappe/form/controls/html.js\" --graph $F | head -30; $G explain \"ControlTable\" --graph $F | head -30; $G query \"grid setup_visible_columns in_list_view\" --graph $F | head -40",
+        "./.venv/bin/graphify affected \"SNOpsMetricRow\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; F=./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/graphify-out/graph.json; $G explain \"frappe_public_js_frappe_form_grid_grid_setup_visible_columns\" --graph $F | head -25 & $G path \"frappe_public_js_frappe_form_controls_table\" \"frappe_public_js_frappe_form_grid_grid_setup_visible_columns\" --graph $F & wait"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 0.3333333333333333,
+      "key_facts": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+        "shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.json"
+      ],
+      "key_facts_covered": [
+        "shopnova/public/js/ops_dashboard.js"
+      ],
+      "num_turns": 25,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json->child_table_schema->shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.json",
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json->framework_renders_table_field->frappe/public/js/frappe/form/controls/table.js",
+        "frappe/public/js/frappe/form/controls/table.js->imports->frappe/public/js/frappe/form/grid.js",
+        "frappe/public/js/frappe/form/grid.js->reads_in_list_view_metadata->shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.json",
+        "shopnova/hooks.py->doctype_js_hook->shopnova/public/js/ops_dashboard.js",
+        "shopnova/scripts/seed_phase3.py->seeds_metrics_rows->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json->shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.json",
+        "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json->frappe/public/js/frappe/form/controls/table.js",
+        "frappe/public/js/frappe/form/controls/table.js->frappe/public/js/frappe/form/grid.js",
+        "frappe/public/js/frappe/form/grid.js->shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.json",
+        "shopnova/hooks.py->shopnova/public/js/ops_dashboard.js",
+        "shopnova/scripts/seed_phase3.py->shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json"
+      ],
+      "predicted_impact": [],
+      "required_impact": [
+        "shopnova/public/js/ops_dashboard.js"
+      ],
+      "split": "held_out",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Glob",
+        "Bash",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Read",
+        "Read",
+        "Bash",
+        "Bash",
+        "Read",
+        "Read",
+        "Grep",
+        "Read",
+        "Read",
+        "Grep",
+        "Read",
+        "Grep",
+        "Grep",
+        "Bash"
+      ],
+      "total_cost_usd": 0.625065,
+      "usage": {
+        "cache_creation_input_tokens": 57876,
+        "cache_read_input_tokens": 160285,
+        "input_tokens": 10,
+        "output_tokens": 6498
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-017",
+      "citation_count": 21,
+      "citation_grounded": 10,
+      "citation_grounding": 0.47619047619047616,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 6,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/public/js/sre_list.js->js_to_python_api->shopnova/api.py"
+      ],
+      "elapsed_ms": 48050,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.2857142857142857,
+        "false_negative": 0,
+        "false_positive": 5,
+        "possible_matched": [],
+        "precision": 0.16666666666666666,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/public/js/sre_list.js->shopnova/api.py"
+      ],
+      "graphify_commands": [
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; $G query \"Playwright capture screenshots Stock Reservation Entry counter selectors\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; echo ======; $G query \"Stock Reservation Entry list counter playwright screenshot\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json; echo =====; $G query \"list view count selector list-count\" --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; S=$R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G affected \"reservation_counters()\" --graph $S; $G explain \"sre_list.js\" --graph $S; $G explain \"reservation_counters()\" --graph $S; $G explain \"capture_one()\" --graph $S; $G path \"capture_phase2.py\" \"reservation_counters()\" --graph $S; $G explain \"stock_reservation_entry_list.js\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": null,
+        "false_negative": 0,
+        "false_positive": 0,
+        "precision": null,
+        "reason": "empty_gold",
+        "recall": null,
+        "scored": false,
+        "true_positive": 0
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/public/js/sre_list.js",
+        "shopnova/api.py"
+      ],
+      "key_facts_covered": [
+        "shopnova/public/js/sre_list.js",
+        "shopnova/api.py"
+      ],
+      "num_turns": 15,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "playwright/capture_phase2.py->reads_scenario_config->scenarios/phase2.json",
+        "playwright/capture_phase2.py->dom_selector_contract->shopnova/public/js/sre_list.js",
+        "scenarios/phase2.json->dom_selector_contract->shopnova/public/js/sre_list.js",
+        "shopnova/hooks.py->doctype_list_js_hook->shopnova/public/js/sre_list.js",
+        "shopnova/public/js/sre_list.js->frappe_call_rpc->shopnova/api.py",
+        "shopnova/public/js/sre_list.js->extends_listview_settings->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+      ],
+      "predicted_file_pairs": [
+        "playwright/capture_phase2.py->scenarios/phase2.json",
+        "playwright/capture_phase2.py->shopnova/public/js/sre_list.js",
+        "scenarios/phase2.json->shopnova/public/js/sre_list.js",
+        "shopnova/hooks.py->shopnova/public/js/sre_list.js",
+        "shopnova/public/js/sre_list.js->shopnova/api.py",
+        "shopnova/public/js/sre_list.js->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+      ],
+      "predicted_impact": [
+        "playwright/capture_phase2.py"
+      ],
+      "required_impact": [],
+      "split": "held_out",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Glob",
+        "Bash",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Read",
+        "Read",
+        "Read"
+      ],
+      "total_cost_usd": 0.5966716,
+      "usage": {
+        "cache_creation_input_tokens": 60259,
+        "cache_read_input_tokens": 64178,
+        "input_tokens": 6,
+        "output_tokens": 5087
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-018",
+      "citation_count": 12,
+      "citation_grounded": 10,
+      "citation_grounding": 0.8333333333333334,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 6,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/hooks.py->doctype_js->shopnova/public/js/stock_item_ops.js"
+      ],
+      "elapsed_ms": 44572,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.2857142857142857,
+        "false_negative": 0,
+        "false_positive": 5,
+        "possible_matched": [],
+        "precision": 0.16666666666666666,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/hooks.py->shopnova/public/js/stock_item_ops.js"
+      ],
+      "graphify_commands": [
+        "./.venv/bin/graphify query \"SN Stock Item Ops missing item return link\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "G=./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; B=./.venv/bin/graphify; $B explain \"stock_item_ops.js\" --graph $G; $B affected \"stock_item_ops.js\" --graph $G; $B explain \"ensure_stock_item_ops()\" --graph $G; $B affected \"ensure_stock_item_ops()\" --graph $G; $B path \"stock_item_ops.js\" \"ensure_stock_item_ops()\" --graph $G",
+        "R=./data/eval/spikes/734/.run/graphify; B=./.venv/bin/graphify; S=$R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json\n$B explain shopnova_public_js_stock_item_ops_render_empty --graph $S; $B affected shopnova_public_js_stock_item_ops_render_empty --graph $S; $B path shopnova_public_js_stock_item_ops_refresh shopnova_public_js_stock_item_ops_render_empty --graph $S\n$B query \"router desk route convert_to_standard_route strip_prefix\" --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json | cut -c1-220 | head -40\n$B query \"item list listview_settings Item\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | cut -c1-220 | head -20"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py"
+      ],
+      "key_facts_covered": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py"
+      ],
+      "num_turns": 13,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/hooks.py->doctype_js registration (source-verified)->shopnova/public/js/stock_item_ops.js",
+        "shopnova/public/js/stock_item_ops.js->calls (Graphify and source-verified)->shopnova/public/js/stock_item_ops.js",
+        "shopnova/public/js/stock_item_ops.js->reads not_found and writes to empty_state_html (source-verified)->shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json",
+        "shopnova/public/js/stock_item_ops.js->hard-coded navigation link, resolved by the Frappe desk router->ERPNext Item list at /desk/item",
+        "shopnova/scripts/seed_phase3.py->seeds the fixture that shows the link->SN Stock Item Ops record SIO-NOT-FOUND",
+        "scenarios/phase3.json->capture scenario SHN-941 for the not-found state->SN Stock Item Ops record SIO-NOT-FOUND"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/hooks.py->shopnova/public/js/stock_item_ops.js",
+        "shopnova/public/js/stock_item_ops.js->shopnova/public/js/stock_item_ops.js",
+        "shopnova/public/js/stock_item_ops.js->shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json",
+        "shopnova/public/js/stock_item_ops.js->ERPNext Item list at /desk/item",
+        "shopnova/scripts/seed_phase3.py->SN Stock Item Ops record SIO-NOT-FOUND",
+        "scenarios/phase3.json->SN Stock Item Ops record SIO-NOT-FOUND"
+      ],
+      "predicted_impact": [
+        "shopnova/public/js/stock_item_ops.js"
+      ],
+      "required_impact": [
+        "shopnova/public/js/stock_item_ops.js"
+      ],
+      "split": "held_out",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Read",
+        "Bash",
+        "Grep",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Bash",
+        "Grep",
+        "Grep"
+      ],
+      "total_cost_usd": 0.5123,
+      "usage": {
+        "cache_creation_input_tokens": 50744,
+        "cache_read_input_tokens": 89780,
+        "input_tokens": 8,
+        "output_tokens": 4418
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-019",
+      "citation_count": 9,
+      "citation_grounded": 9,
+      "citation_grounding": 1.0,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 6,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json->child_table->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "elapsed_ms": 58670,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.2857142857142857,
+        "false_negative": 0,
+        "false_positive": 5,
+        "possible_matched": [],
+        "precision": 0.16666666666666666,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "graphify_commands": [
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; $G --help | head -80; $G query \"default transfer rule priority\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G query \"transfer rule priority\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | head -60",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; S=$R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G affected SNStockTransferRule --graph $S; $G explain SNStockTransferRule --graph $S; $G callers SNStockTransferRule --graph $S; $G explain SNStockTransferConfig --graph $S; $G path SNStockTransferConfig SNStockTransferRule --undirected --graph $S; $G query \"set default values new doc child row\" --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json --budget 1200; $G def _set_defaults --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json;  $G def get_static_default_value --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; F=./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/graphify-out/graph.json; $G callers get_static_default_value --graph $F; $G callers _set_defaults --graph $F; $G explain import_file_by_path --graph $F"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected",
+        "def",
+        "callers"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 0.5,
+      "key_facts": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json"
+      ],
+      "key_facts_covered": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "num_turns": 16,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json->child_table_reference (transfer_rules; no modification needed)->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->iterates_child_rows (reads warehouses only, not priority)->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+        "shopnova/scripts/seed_phase2.py->creates_rows_with_explicit_priority (default not used)->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+        "shopnova/scripts/seed_phase3.py->copies_seeded_config (STC-CAIRO-HUB)->shopnova/scripts/seed_phase2.py",
+        "frappe/model/document.py->runtime_default_application (_set_defaults calls frappe.new_doc for child rows; static default resolved in get_static_default_value)->frappe/model/create_new.py",
+        "frappe/modules/import_file.py->schema_sync (hash-based DocType import)->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+        "shopnova/scripts/seed_phase2.py->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+        "shopnova/scripts/seed_phase3.py->shopnova/scripts/seed_phase2.py",
+        "frappe/model/document.py->frappe/model/create_new.py",
+        "frappe/modules/import_file.py->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "predicted_impact": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "required_impact": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+      ],
+      "split": "held_out",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Grep",
+        "Bash",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Grep",
+        "Grep",
+        "Bash",
+        "Read",
+        "Read",
+        "Grep"
+      ],
+      "total_cost_usd": 0.5112898,
+      "usage": {
+        "cache_creation_input_tokens": 49275,
+        "cache_read_input_tokens": 106489,
+        "input_tokens": 8,
+        "output_tokens": 4788
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-020",
+      "citation_count": 17,
+      "citation_grounded": 16,
+      "citation_grounding": 0.9411764705882353,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 6,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/scripts/seed_phase3.py->seed_doctype->shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.json"
+      ],
+      "elapsed_ms": 41792,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.2857142857142857,
+        "false_negative": 0,
+        "false_positive": 5,
+        "possible_matched": [],
+        "precision": 0.16666666666666666,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/scripts/seed_phase3.py->shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.json"
+      ],
+      "graphify_commands": [
+        "./.venv/bin/graphify query \"SN Channel Metric fill rate percentage seed\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; S=$R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json\n$G explain \"ensure_channels()\" --graph $S; $G affected \"ensure_channels()\" --graph $S; $G affected \"SNChannelMetric\" --graph $S; $G path \"run()\" \"ensure_channels()\" --graph $S\n$G query \"Percent field cast flt database type_map\" --budget 1200 --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json | cut -c1-250 | head -40\n$G query \"SN Channel Metric fill_rate_pct\" --budget 800 --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | cut -c1-250 | head -15"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 2,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.json",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "key_facts_covered": [
+        "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.json",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "num_turns": 10,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/scripts/seed_phase3.py->calls->shopnova/scripts/seed_phase3.py",
+        "shopnova/scripts/seed_phase3.py->calls->shopnova/scripts/seed_phase3.py",
+        "shopnova/scripts/seed_phase3.py->writes_field->shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.json",
+        "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.py->inherits->frappe.model.document.Document",
+        "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.json->stored_as->frappe/database/mariadb/database.py",
+        "shopnova/setup.py->workspace_link->SN Channel Metric",
+        "scenarios/phase3.json->ui_route_reference->SN Channel Metric"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/scripts/seed_phase3.py->shopnova/scripts/seed_phase3.py",
+        "shopnova/scripts/seed_phase3.py->shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.json",
+        "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.py->frappe.model.document.Document",
+        "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.json->frappe/database/mariadb/database.py",
+        "shopnova/setup.py->SN Channel Metric",
+        "scenarios/phase3.json->SN Channel Metric"
+      ],
+      "predicted_impact": [
+        "shopnova/scripts/seed_phase3.py",
+        "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.json"
+      ],
+      "required_impact": [
+        "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.json",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "split": "held_out",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Bash",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Grep",
+        "Glob"
+      ],
+      "total_cost_usd": 0.47311539999999996,
+      "usage": {
+        "cache_creation_input_tokens": 46905,
+        "cache_read_input_tokens": 50957,
+        "input_tokens": 6,
+        "output_tokens": 4383
+      }
+    },
+    {
+      "answer_correctness": 0.0,
+      "case_id": "PROS-021",
+      "citation_count": 12,
+      "citation_grounded": 10,
+      "citation_grounding": 0.8333333333333334,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 4,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/scripts/seed_phase3.py->seed_doctype->shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.json"
+      ],
+      "elapsed_ms": 56216,
+      "error": null,
+      "false_positives": [
+        "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.py"
+      ],
+      "file_pair_dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 4,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/scripts/seed_phase3.py->shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.json"
+      ],
+      "graphify_commands": [
+        "G=./.venv/bin/graphify; S=./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G query \"SN KPI Policy numeric limit handling validation\" --graph $S; $G explain \"SNKPIPolicy\" --graph $S; $G affected \"SNKPIPolicy\" --graph $S",
+        "G=./.venv/bin/graphify; B=./data/eval/spikes/734/.run/graphify; F=$B/t170u_frappe_pin_codeonly/graphify-out/graph.json; E=$B/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json; S=$B/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G query \"validate numeric field non_negative length limit integer overflow\" --graph $F --budget 1500; $G explain \"_validate_non_negative\" --graph $F; $G explain \"_validate_length\" --graph $F; $G query \"SN KPI Policy\" --graph $E --budget 500; $G affected \"seed_phase3.py\" --graph $S; $G path \"seed_phase3.py\" \"SNKPIPolicy\" --graph $S",
+        "cd ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/frappe; sed -n '1066,1140p' model/document.py | cat -n | sed 's/^/+1065 /'; grep -n \"def run_before_save_methods\" -A28 model/document.py; grep -n \"seed_phase3\\|ensure_kpi_policies\" -r ../../../snapshots/shopnova_v1 --include=*.py --include=*.md --include=*.sh --include=*.toml; find ../../../snapshots/shopnova_v1 -iname \"*test*\" -not -path \"*/graphify-out/*\"",
+        "G=./.venv/bin/graphify; S=./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G explain \"ensure_kpi_policies\" --graph $S; $G affected \"ensure_kpi_policies\" --graph $S; $G explain \"inject_dialog\" --graph $S"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected",
+        "def"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 0.0,
+        "false_negative": 2,
+        "false_positive": 1,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 0.5,
+      "key_facts": [
+        "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.json",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "key_facts_covered": [
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "num_turns": 12,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.py->inherits (SNKPIPolicy -> Document; validate lifecycle)->frappe/model/document.py",
+        "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.py->controller_uses_schema (threshold, metric)->shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.json",
+        "shopnova/scripts/seed_phase3.py->runtime_doctype_reference (insert/save triggers validate)->shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.py",
+        "playwright/capture_phase3.py->reads_scenario (SHN-477 mocked threshold dialog)->scenarios/phase3.json"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.py->frappe/model/document.py",
+        "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.py->shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.json",
+        "shopnova/scripts/seed_phase3.py->shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.py",
+        "playwright/capture_phase3.py->scenarios/phase3.json"
+      ],
+      "predicted_impact": [
+        "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.py"
+      ],
+      "required_impact": [
+        "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.json",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "split": "held_out",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Bash",
+        "Read",
+        "Read",
+        "Bash",
+        "Grep",
+        "Grep",
+        "Bash",
+        "Bash",
+        "Grep"
+      ],
+      "total_cost_usd": 0.470646,
+      "usage": {
+        "cache_creation_input_tokens": 43859,
+        "cache_read_input_tokens": 92410,
+        "input_tokens": 8,
+        "output_tokens": 5063
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-022",
+      "citation_count": 18,
+      "citation_grounded": 14,
+      "citation_grounding": 0.7777777777777778,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 7,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/scripts/seed_phase3.py->fixture_for_form->shopnova/public/js/stock_item_ops.js"
+      ],
+      "elapsed_ms": 41038,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 7,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/scripts/seed_phase3.py->shopnova/public/js/stock_item_ops.js"
+      ],
+      "graphify_commands": [
+        "./.venv/bin/graphify query \"phase 3 seed warehouse utilization fixtures SN Stock Item Ops\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; J=./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G explain \"ensure_stock_item_ops()\" --graph $J; $G affected \"ensure_stock_item_ops()\" --graph $J; $G path \"run()\" \"ensure_stock_item_ops()\" --graph $J; $G explain \"stock_item_ops.js\" --graph $J; $G affected \"seed_phase3.py\" --graph $J",
+        "G=./.venv/bin/graphify; J=./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G path \"shopnova/scripts/seed_phase3.py::run()\" \"ensure_stock_item_ops()\" --graph $J; $G explain \"capture_phase3.py\" --graph $J; $G explain \"render_empty()\" --graph $J"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/scripts/seed_phase3.py",
+        "shopnova/public/js/stock_item_ops.js"
+      ],
+      "key_facts_covered": [
+        "shopnova/scripts/seed_phase3.py",
+        "shopnova/public/js/stock_item_ops.js"
+      ],
+      "num_turns": 14,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/scripts/seed_phase3.py->calls->shopnova/scripts/seed_phase3.py",
+        "shopnova/scripts/seed_phase3.py->calls->shopnova/scripts/seed_phase3.py",
+        "shopnova/scripts/seed_phase3.py->creates_records_of->shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json->child_table->shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.json",
+        "shopnova/public/js/stock_item_ops.js->reads_field_show_warehouse_util->shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json",
+        "shopnova/hooks.py->registers_client_script->shopnova/public/js/stock_item_ops.js",
+        "scenarios/phase3.json->references_seeded_records_by_route->shopnova/scripts/seed_phase3.py",
+        "playwright/capture_phase3.py->reads->scenarios/phase3.json"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/scripts/seed_phase3.py->shopnova/scripts/seed_phase3.py",
+        "shopnova/scripts/seed_phase3.py->shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json",
+        "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json->shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.json",
+        "shopnova/public/js/stock_item_ops.js->shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json",
+        "shopnova/hooks.py->shopnova/public/js/stock_item_ops.js",
+        "scenarios/phase3.json->shopnova/scripts/seed_phase3.py",
+        "playwright/capture_phase3.py->scenarios/phase3.json"
+      ],
+      "predicted_impact": [
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "required_impact": [
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "split": "held_out",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Bash",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Bash",
+        "Grep",
+        "Read",
+        "Read",
+        "Read"
+      ],
+      "total_cost_usd": 0.5429054000000001,
+      "usage": {
+        "cache_creation_input_tokens": 52601,
+        "cache_read_input_tokens": 100127,
+        "input_tokens": 8,
+        "output_tokens": 5102
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-023",
+      "citation_count": 14,
+      "citation_grounded": 13,
+      "citation_grounding": 0.9285714285714286,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 5,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/setup.py->shared_superseded_list->shopnova/scripts/drop_superseded.py"
+      ],
+      "elapsed_ms": 46643,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 5,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/setup.py->shopnova/scripts/drop_superseded.py"
+      ],
+      "graphify_commands": [
+        "./.venv/bin/graphify query \"drop superseded DocTypes during setup and force drop script\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify\n$G affected \"_drop_superseded_doctypes()\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json\n$G explain \"drop_superseded.py\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json\n$G explain \"delete_doc()\" --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json | head -60",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify\n$G explain frappe_model_delete_doc_delete_doc --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json | head -50\n$G path frappe_init_delete_doc frappe_model_delete_doc_delete_doc --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json\n$G query \"DocType deletion delete_doc\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | head -20"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 2,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/scripts/drop_superseded.py",
+        "shopnova/setup.py"
+      ],
+      "key_facts_covered": [
+        "shopnova/scripts/drop_superseded.py",
+        "shopnova/setup.py"
+      ],
+      "num_turns": 15,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/hooks.py->hook_registration->shopnova/setup.py",
+        "shopnova/hooks.py->hook_registration->shopnova/setup.py",
+        "shopnova/setup.py->calls->shopnova/setup.py",
+        "shopnova/setup.py->calls->shopnova/setup.py",
+        "shopnova/setup.py->calls->frappe/__init__.py",
+        "frappe/__init__.py->calls->frappe/model/delete_doc.py",
+        "shopnova/scripts/drop_superseded.py->duplicated_list_must_stay_in_sync->shopnova/setup.py"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/hooks.py->shopnova/setup.py",
+        "shopnova/setup.py->shopnova/setup.py",
+        "shopnova/setup.py->frappe/__init__.py",
+        "frappe/__init__.py->frappe/model/delete_doc.py",
+        "shopnova/scripts/drop_superseded.py->shopnova/setup.py"
+      ],
+      "predicted_impact": [
+        "shopnova/setup.py",
+        "shopnova/scripts/drop_superseded.py"
+      ],
+      "required_impact": [
+        "shopnova/scripts/drop_superseded.py",
+        "shopnova/setup.py"
+      ],
+      "split": "held_out",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Glob",
+        "Bash",
+        "Grep",
+        "Read",
+        "Read",
+        "Bash",
+        "Grep",
+        "Grep"
+      ],
+      "total_cost_usd": 0.4889474,
+      "usage": {
+        "cache_creation_input_tokens": 47035,
+        "cache_read_input_tokens": 92577,
+        "input_tokens": 8,
+        "output_tokens": 4706
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-024",
+      "citation_count": 17,
+      "citation_grounded": 17,
+      "citation_grounding": 1.0,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 2,
+        "false_positive": 9,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/scripts/ensure_erpnext_masters.py->writes_stock_settings->erpnext/stock/doctype/stock_settings/stock_settings.json",
+        "shopnova/scripts/seed_phase2.py->writes_stock_settings->erpnext/stock/doctype/stock_settings/stock_settings.json"
+      ],
+      "elapsed_ms": 70486,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.3636363636363636,
+        "false_negative": 0,
+        "false_positive": 7,
+        "possible_matched": [],
+        "precision": 0.2222222222222222,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 2,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/scripts/ensure_erpnext_masters.py->erpnext/stock/doctype/stock_settings/stock_settings.json",
+        "shopnova/scripts/seed_phase2.py->erpnext/stock/doctype/stock_settings/stock_settings.json"
+      ],
+      "graphify_commands": [
+        "./.venv/bin/graphify query \"stock reservation enable_stock_reservation seed master data phase 2\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "./.venv/bin/graphify query \"enable_stock_reservation Stock Settings validate stock reservation\" --graph ./data/eval/spikes/734/.run/graphify/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; S=./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; E=./data/eval/spikes/734/.run/graphify/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json; $G explain \"_enable_stock_reservation()\" --graph $S; $G affected \"_enable_stock_reservation()\" --graph $S; $G explain \"ensure_erpnext_masters.py\" --graph $S; $G path \"_enable_stock_reservation()\" \"_seed_native_reservations()\" --graph $S; $G explain \"validate_stock_reservation_settings()\" --graph $E; $G query \"StockSettings validate_stock_reservation\" --graph $E --budget 1200",
+        "G=./.venv/bin/graphify; B=./data/eval/spikes/734/.run/graphify; $G affected \"validate_stock_reservation_settings()\" --graph $B/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json; $G query \"get_single Document save has_value_changed\" --budget 1000 --graph $B/t170u_frappe_pin_codeonly/graphify-out/graph.json"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": null,
+        "false_negative": 0,
+        "false_positive": 0,
+        "precision": null,
+        "reason": "empty_gold",
+        "recall": null,
+        "scored": false,
+        "true_positive": 0
+      },
+      "key_fact_coverage": 0.6666666666666666,
+      "key_facts": [
+        "shopnova/scripts/ensure_erpnext_masters.py",
+        "erpnext/stock/doctype/stock_settings/stock_settings.json",
+        "shopnova/scripts/seed_phase2.py"
+      ],
+      "key_facts_covered": [
+        "shopnova/scripts/ensure_erpnext_masters.py",
+        "shopnova/scripts/seed_phase2.py"
+      ],
+      "num_turns": 19,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/scripts/seed_phase2.py->calls->shopnova/scripts/seed_phase2.py",
+        "shopnova/scripts/seed_phase2.py->calls->shopnova/scripts/seed_phase2.py",
+        "shopnova/scripts/seed_phase2.py->writes_setting->erpnext/stock/doctype/stock_settings/stock_settings.json",
+        "shopnova/scripts/ensure_erpnext_masters.py->writes_setting->erpnext/stock/doctype/stock_settings/stock_settings.json",
+        "shopnova/scripts/seed_phase2.py->triggers_validation_on_save->erpnext/stock/doctype/stock_settings/stock_settings.py",
+        "shopnova/scripts/ensure_erpnext_masters.py->triggers_validation_on_save->erpnext/stock/doctype/stock_settings/stock_settings.py",
+        "shopnova/scripts/seed_phase2.py->calls->erpnext/selling/doctype/sales_order/sales_order.py",
+        "erpnext/selling/doctype/sales_order/sales_order.py->calls->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py->calls->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py->reads_setting->erpnext/stock/doctype/stock_settings/stock_settings.json"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/scripts/seed_phase2.py->shopnova/scripts/seed_phase2.py",
+        "shopnova/scripts/seed_phase2.py->erpnext/stock/doctype/stock_settings/stock_settings.json",
+        "shopnova/scripts/ensure_erpnext_masters.py->erpnext/stock/doctype/stock_settings/stock_settings.json",
+        "shopnova/scripts/seed_phase2.py->erpnext/stock/doctype/stock_settings/stock_settings.py",
+        "shopnova/scripts/ensure_erpnext_masters.py->erpnext/stock/doctype/stock_settings/stock_settings.py",
+        "shopnova/scripts/seed_phase2.py->erpnext/selling/doctype/sales_order/sales_order.py",
+        "erpnext/selling/doctype/sales_order/sales_order.py->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py->erpnext/stock/doctype/stock_settings/stock_settings.json"
+      ],
+      "predicted_impact": [],
+      "required_impact": [],
+      "split": "held_out",
+      "tool_names": [
+        "Bash",
+        "Bash",
+        "Grep",
+        "Grep",
+        "Read",
+        "Read",
+        "Bash",
+        "Grep",
+        "Grep",
+        "Grep",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Read",
+        "Bash",
+        "Read",
+        "Grep"
+      ],
+      "total_cost_usd": 0.7177734,
+      "usage": {
+        "cache_creation_input_tokens": 69436,
+        "cache_read_input_tokens": 127267,
+        "input_tokens": 8,
+        "output_tokens": 6840
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-025",
+      "citation_count": 19,
+      "citation_grounded": 17,
+      "citation_grounding": 0.8947368421052632,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 11,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/hooks.py->doctype_js->shopnova/public/js/stock_item_ops.js"
+      ],
+      "elapsed_ms": 62858,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.16666666666666669,
+        "false_negative": 0,
+        "false_positive": 10,
+        "possible_matched": [],
+        "precision": 0.09090909090909091,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/hooks.py->shopnova/public/js/stock_item_ops.js"
+      ],
+      "graphify_commands": [
+        "G=./.venv/bin/graphify; S=./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G query \"SN Stock Item Ops page title refresh\" --graph $S; $G --help | head -60",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; S=$R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; F=$R/t170u_frappe_pin_codeonly/graphify-out/graph.json; $G explain \"shopnova/public/js/stock_item_ops.js\" --graph $S; $G affected \"stock_item_ops.js\" --graph $S; $G path \"stock_item_ops.js\" \"render_header()\" --graph $S; $G query \"set_title page form toolbar\" --graph $F | head -50; $G explain \"set_title()\" --graph $F | head -40; $G query \"Stock Item Ops page title\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | head -15",
+        "G=./.venv/bin/graphify; F=./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/graphify-out/graph.json; for n in frappe_public_js_frappe_ui_page_set_title frappe_public_js_frappe_form_toolbar_set_title; do $G explain $n --graph $F | head -30; $G affected $n --graph $F | head -25; done"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py"
+      ],
+      "key_facts_covered": [
+        "shopnova/public/js/stock_item_ops.js",
+        "shopnova/hooks.py"
+      ],
+      "num_turns": 16,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/hooks.py->registers_doctype_js->shopnova/public/js/stock_item_ops.js",
+        "shopnova/public/js/stock_item_ops.js->calls->shopnova/public/js/stock_item_ops.js",
+        "shopnova/public/js/stock_item_ops.js->reads_field->shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json",
+        "shopnova/public/js/stock_item_ops.js->reads_field->shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json",
+        "shopnova/public/js/stock_item_ops.js->calls_framework_api->frappe/public/js/frappe/utils/utils.js",
+        "shopnova/public/js/stock_item_ops.js->calls_framework_api->frappe/public/js/frappe/ui/page.js",
+        "frappe/public/js/frappe/ui/page.js->conditionally_calls->frappe/public/js/frappe/utils/utils.js",
+        "frappe/public/js/frappe/form/form.js->triggers_event->shopnova/public/js/stock_item_ops.js",
+        "frappe/public/js/frappe/form/form.js->calls->frappe/public/js/frappe/form/toolbar.js",
+        "frappe/public/js/frappe/form/toolbar.js->calls->frappe/public/js/frappe/form/toolbar.js",
+        "shopnova/scripts/seed_phase3.py->seeds_field_value->shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json",
+        "scenarios/phase3.json->exercises_via_route->shopnova/public/js/stock_item_ops.js"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/hooks.py->shopnova/public/js/stock_item_ops.js",
+        "shopnova/public/js/stock_item_ops.js->shopnova/public/js/stock_item_ops.js",
+        "shopnova/public/js/stock_item_ops.js->shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json",
+        "shopnova/public/js/stock_item_ops.js->frappe/public/js/frappe/utils/utils.js",
+        "shopnova/public/js/stock_item_ops.js->frappe/public/js/frappe/ui/page.js",
+        "frappe/public/js/frappe/ui/page.js->frappe/public/js/frappe/utils/utils.js",
+        "frappe/public/js/frappe/form/form.js->shopnova/public/js/stock_item_ops.js",
+        "frappe/public/js/frappe/form/form.js->frappe/public/js/frappe/form/toolbar.js",
+        "frappe/public/js/frappe/form/toolbar.js->frappe/public/js/frappe/form/toolbar.js",
+        "shopnova/scripts/seed_phase3.py->shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.json",
+        "scenarios/phase3.json->shopnova/public/js/stock_item_ops.js"
+      ],
+      "predicted_impact": [
+        "shopnova/public/js/stock_item_ops.js"
+      ],
+      "required_impact": [
+        "shopnova/public/js/stock_item_ops.js"
+      ],
+      "split": "held_out",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Bash",
+        "Read",
+        "Grep",
+        "Grep",
+        "Read",
+        "Bash",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Read",
+        "Read",
+        "Read"
+      ],
+      "total_cost_usd": 0.5723162,
+      "usage": {
+        "cache_creation_input_tokens": 53957,
+        "cache_read_input_tokens": 100241,
+        "input_tokens": 8,
+        "output_tokens": 6029
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-026",
+      "citation_count": 14,
+      "citation_grounded": 13,
+      "citation_grounding": 0.9285714285714286,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 5,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/scripts/seed_phase3.py->seed_doctype->shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.json"
+      ],
+      "elapsed_ms": 48513,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.33333333333333337,
+        "false_negative": 0,
+        "false_positive": 4,
+        "possible_matched": [],
+        "precision": 0.2,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/scripts/seed_phase3.py->shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.json"
+      ],
+      "graphify_commands": [
+        "./.venv/bin/graphify query \"SN Warehouse Transfer Link authorization flag default seed\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; J=./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json\n$G affected \"SNWarehouseTransferLink\" --graph $J; $G affected \"ensure_transfer_links()\" --graph $J; $G explain \"ensure_transfer_links()\" --graph $J; $G path \"run()\" \"ensure_transfer_links()\" --graph $J\n$G query \"set_new_name default Check field new_doc make_new_doc defaults\" --budget 1000 --graph ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/graphify-out/graph.json | head -40\n$G query \"Warehouse transfer link authorized\" --budget 800 --graph ./data/eval/spikes/734/.run/graphify/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | head -25",
+        "./.venv/bin/graphify path \"shopnova_scripts_seed_phase3_run\" \"shopnova_scripts_seed_phase3_ensure_transfer_links\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 2,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.json",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "key_facts_covered": [
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.json",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "num_turns": 15,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/scripts/seed_phase3.py->calls->shopnova/scripts/seed_phase3.py",
+        "shopnova/scripts/seed_phase3.py->calls->shopnova/scripts/seed_phase3.py",
+        "shopnova/scripts/seed_phase3.py->writes_doctype_records->shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.json",
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py->inherits->frappe.model.document.Document",
+        "shopnova/setup.py->workspace_link->SN Warehouse Transfer Link",
+        "scenarios/phase3.json->route_reference->SN Warehouse Transfer Link"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/scripts/seed_phase3.py->shopnova/scripts/seed_phase3.py",
+        "shopnova/scripts/seed_phase3.py->shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.json",
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py->frappe.model.document.Document",
+        "shopnova/setup.py->SN Warehouse Transfer Link",
+        "scenarios/phase3.json->SN Warehouse Transfer Link"
+      ],
+      "predicted_impact": [
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.json",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "required_impact": [
+        "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.json",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "split": "held_out",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Bash",
+        "Bash",
+        "Read",
+        "Read",
+        "Glob",
+        "Grep",
+        "Grep",
+        "Read"
+      ],
+      "total_cost_usd": 0.4721018,
+      "usage": {
+        "cache_creation_input_tokens": 43645,
+        "cache_read_input_tokens": 94549,
+        "input_tokens": 8,
+        "output_tokens": 5200
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-027",
+      "citation_count": 5,
+      "citation_grounded": 5,
+      "citation_grounding": 1.0,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.5,
+        "false_negative": 0,
+        "false_positive": 2,
+        "possible_matched": [],
+        "precision": 0.3333333333333333,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/hooks.py->app_include_css->shopnova/public/css/shopnova.css"
+      ],
+      "elapsed_ms": 20930,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.5,
+        "false_negative": 0,
+        "false_positive": 2,
+        "possible_matched": [],
+        "precision": 0.3333333333333333,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/hooks.py->shopnova/public/css/shopnova.css"
+      ],
+      "graphify_commands": [
+        "./.venv/bin/graphify query \"ShopNova brand CSS color stylesheet theme\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "G=./.venv/bin/graphify; J=./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G explain \"shopnova.css\" --graph $J; $G affected \"shopnova.css\" --graph $J; $G explain \"shopnova/hooks.py\" --graph $J; $G affected \"shopnova/hooks.py\" --graph $J"
+      ],
+      "graphify_ops": [
+        "query",
+        "explain",
+        "affected"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/public/css/shopnova.css",
+        "shopnova/hooks.py"
+      ],
+      "key_facts_covered": [
+        "shopnova/public/css/shopnova.css",
+        "shopnova/hooks.py"
+      ],
+      "num_turns": 8,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/hooks.py->app_include_css->shopnova/public/css/shopnova.css",
+        "shopnova/public/css/shopnova.css:.sn-brand-badge .sn-mark->css_variable_reference->shopnova/public/css/shopnova.css:--sn-brand",
+        "shopnova/public/css/shopnova.css:.sn-brand-badge->css_variable_reference->shopnova/public/css/shopnova.css:--sn-brand-dark"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/hooks.py->shopnova/public/css/shopnova.css",
+        "shopnova/public/css/shopnova.css:.sn-brand-badge .sn-mark->shopnova/public/css/shopnova.css:--sn-brand",
+        "shopnova/public/css/shopnova.css:.sn-brand-badge->shopnova/public/css/shopnova.css:--sn-brand-dark"
+      ],
+      "predicted_impact": [
+        "shopnova/public/css/shopnova.css"
+      ],
+      "required_impact": [
+        "shopnova/public/css/shopnova.css"
+      ],
+      "split": "held_out",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Glob",
+        "Read",
+        "Read",
+        "Grep",
+        "Bash"
+      ],
+      "total_cost_usd": 0.28705,
+      "usage": {
+        "cache_creation_input_tokens": 28906,
+        "cache_read_input_tokens": 47690,
+        "input_tokens": 6,
+        "output_tokens": 2312
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-028",
+      "citation_count": 17,
+      "citation_grounded": 17,
+      "citation_grounding": 1.0,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 8,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->document_validate_lifecycle->frappe/model/document.py"
+      ],
+      "elapsed_ms": 63961,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.2222222222222222,
+        "false_negative": 0,
+        "false_positive": 7,
+        "possible_matched": [],
+        "precision": 0.125,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->frappe/model/document.py"
+      ],
+      "graphify_commands": [
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; $G --help | head -80; $G query \"SN Stock Transfer Config validation validate save\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G query \"Document save run_before_save_methods validate run_method\" --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json | head -60",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; S=$R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; F=$R/t170u_frappe_pin_codeonly/graphify-out/graph.json; E=$R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json\n$G explain SNStockTransferConfig --graph $S; $G affected SNStockTransferConfig --graph $S; $G callers ensure_transfer_configs --graph $S; $G callers run_before_save_methods --graph $F | head -30; $G callees run_before_save_methods --graph $F | head -30; $G callees _save --graph $F | head -50; $G path \".save()\" \".run_before_save_methods()\" --graph $F | head -20; $G query \"Warehouse validate\" --budget 600 --graph $E | head -30",
+        "G=./.venv/bin/graphify; F=./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/graphify-out/graph.json\n$G path frappe_model_document_document_save \"document.py::.run_before_save_methods()\" --graph $F; $G explain \"frappe/model/document.py::.run_before_save_methods()\" --graph $F; $G def _seed_transfer_config --graph ${F/t170u_frappe_pin_codeonly/shopnova_snapshot_v1_codeonly}; $G callers _seed_transfer_config --graph ${F/t170u_frappe_pin_codeonly/shopnova_snapshot_v1_codeonly}"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected",
+        "def",
+        "callers",
+        "callees"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": null,
+        "false_negative": 0,
+        "false_positive": 0,
+        "precision": null,
+        "reason": "empty_gold",
+        "recall": null,
+        "scored": false,
+        "true_positive": 0
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "frappe/model/document.py"
+      ],
+      "key_facts_covered": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "frappe/model/document.py"
+      ],
+      "num_turns": 18,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->inherits->frappe/model/document.py",
+        "frappe/model/document.py->calls->frappe/model/document.py",
+        "frappe/model/document.py->calls->frappe/model/document.py",
+        "frappe/model/document.py->calls->frappe/model/document.py",
+        "frappe/model/document.py->calls->frappe/model/document.py",
+        "frappe/model/document.py->dynamic_dispatch->shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json->child_table->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json->link_field->erpnext/stock/doctype/warehouse/warehouse.json",
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->database_lookup->erpnext/stock/doctype/warehouse/warehouse.json",
+        "shopnova/scripts/seed_phase2.py->calls->frappe/model/document.py",
+        "shopnova/scripts/seed_phase3.py->calls->frappe/model/document.py"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->frappe/model/document.py",
+        "frappe/model/document.py->frappe/model/document.py",
+        "frappe/model/document.py->shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json->shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+        "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json->erpnext/stock/doctype/warehouse/warehouse.json",
+        "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py->erpnext/stock/doctype/warehouse/warehouse.json",
+        "shopnova/scripts/seed_phase2.py->frappe/model/document.py",
+        "shopnova/scripts/seed_phase3.py->frappe/model/document.py"
+      ],
+      "predicted_impact": [],
+      "required_impact": [],
+      "split": "held_out",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Bash",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Glob",
+        "Bash",
+        "Grep",
+        "Read",
+        "Read",
+        "Grep",
+        "Grep"
+      ],
+      "total_cost_usd": 0.5523088,
+      "usage": {
+        "cache_creation_input_tokens": 51061,
+        "cache_read_input_tokens": 106944,
+        "input_tokens": 8,
+        "output_tokens": 6120
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-029",
+      "citation_count": 21,
+      "citation_grounded": 20,
+      "citation_grounding": 0.9523809523809523,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 1,
+        "false_positive": 12,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/scripts/ensure_erpnext_masters.py->writes_stock_settings->erpnext/stock/doctype/stock_settings/stock_settings.json"
+      ],
+      "elapsed_ms": 81980,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.15384615384615385,
+        "false_negative": 0,
+        "false_positive": 11,
+        "possible_matched": [],
+        "precision": 0.08333333333333333,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/scripts/ensure_erpnext_masters.py->erpnext/stock/doctype/stock_settings/stock_settings.json"
+      ],
+      "graphify_commands": [
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; $G query \"stock settings stock reservation enable setup\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json | head -80; echo =====; $G query \"StockSettings enable_stock_reservation validate\" --graph $R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json | head -80; $G --help | head -80",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; S=$R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; E=$R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json; F=$R/t170u_frappe_pin_codeonly/graphify-out/graph.json\n$G callers _enable_stock_reservation --graph $S; $G affected \"_enable_stock_reservation()\" --graph $S; $G query \"ensure_erpnext_masters stock settings\" --seed shopnova/scripts/ensure_erpnext_masters.py --graph $S | head -40\necho ==E; $G explain \".validate_stock_reservation()\" --graph $E; $G callers has_open_stock_reservation --graph $E; $G callers validate_stock_reservation_settings --graph $E; $G path \"StockSettings\" \"has_open_stock_reservation()\" --graph $E; $G affected \".validate_stock_reservation()\" --graph $E | head -30\necho ==F; $G def get_single --graph $F; $G def get_single_value --graph $F",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; E=$R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json; $G def validate_stock_reservation_settings --graph $E; $G def create_stock_reservation_entries --graph $E; $G callers create_stock_reservation_entries_for_so_items --graph $E; $G path \".create_stock_reservation_entries()\" \"validate_stock_reservation_settings()\" --graph $E",
+        "G=./.venv/bin/graphify; F=./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/graphify-out/graph.json; $G explain \"get_single()\" --graph $F | head -20; $G query \"get_single load single doctype document save\" --graph $F --budget 800 | head -25"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected",
+        "def",
+        "callers"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "possible_matched": [],
+        "precision": 1.0,
+        "reason": "ok",
+        "recall": 1.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 2,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "key_fact_coverage": 0.6666666666666666,
+      "key_facts": [
+        "shopnova/scripts/ensure_erpnext_masters.py",
+        "shopnova/scripts/seed_phase2.py",
+        "erpnext/stock/doctype/stock_settings/stock_settings.json"
+      ],
+      "key_facts_covered": [
+        "shopnova/scripts/ensure_erpnext_masters.py",
+        "shopnova/scripts/seed_phase2.py"
+      ],
+      "num_turns": 21,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/scripts/seed_phase2.py->calls->shopnova/scripts/seed_phase2.py",
+        "shopnova/scripts/seed_phase2.py->writes_field->erpnext/stock/doctype/stock_settings/stock_settings.json",
+        "shopnova/scripts/ensure_erpnext_masters.py->writes_field->erpnext/stock/doctype/stock_settings/stock_settings.json",
+        "shopnova/scripts/seed_phase2.py->calls_framework_api->frappe/model/document.py",
+        "shopnova/scripts/ensure_erpnext_masters.py->calls_framework_api->frappe/model/document.py",
+        "shopnova/scripts/seed_phase2.py->triggers_on_save->erpnext/stock/doctype/stock_settings/stock_settings.py",
+        "shopnova/scripts/ensure_erpnext_masters.py->triggers_on_save->erpnext/stock/doctype/stock_settings/stock_settings.py",
+        "erpnext/stock/doctype/stock_settings/stock_settings.py->calls->erpnext/stock/doctype/stock_settings/stock_settings.py",
+        "erpnext/stock/doctype/stock_settings/stock_settings.py->calls->erpnext/stock/doctype/stock_settings/stock_settings.py",
+        "shopnova/scripts/seed_phase2.py->calls->erpnext/selling/doctype/sales_order/sales_order.py",
+        "erpnext/selling/doctype/sales_order/sales_order.py->calls->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py->calls->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py->reads_field->erpnext/stock/doctype/stock_settings/stock_settings.json"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/scripts/seed_phase2.py->shopnova/scripts/seed_phase2.py",
+        "shopnova/scripts/seed_phase2.py->erpnext/stock/doctype/stock_settings/stock_settings.json",
+        "shopnova/scripts/ensure_erpnext_masters.py->erpnext/stock/doctype/stock_settings/stock_settings.json",
+        "shopnova/scripts/seed_phase2.py->frappe/model/document.py",
+        "shopnova/scripts/ensure_erpnext_masters.py->frappe/model/document.py",
+        "shopnova/scripts/seed_phase2.py->erpnext/stock/doctype/stock_settings/stock_settings.py",
+        "shopnova/scripts/ensure_erpnext_masters.py->erpnext/stock/doctype/stock_settings/stock_settings.py",
+        "erpnext/stock/doctype/stock_settings/stock_settings.py->erpnext/stock/doctype/stock_settings/stock_settings.py",
+        "shopnova/scripts/seed_phase2.py->erpnext/selling/doctype/sales_order/sales_order.py",
+        "erpnext/selling/doctype/sales_order/sales_order.py->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py->erpnext/stock/doctype/stock_settings/stock_settings.json"
+      ],
+      "predicted_impact": [
+        "shopnova/scripts/seed_phase2.py",
+        "shopnova/scripts/ensure_erpnext_masters.py"
+      ],
+      "required_impact": [
+        "shopnova/scripts/ensure_erpnext_masters.py",
+        "shopnova/scripts/seed_phase2.py"
+      ],
+      "split": "held_out",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Grep",
+        "Bash",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Grep",
+        "Read",
+        "Grep",
+        "Bash",
+        "Grep",
+        "Grep",
+        "Read",
+        "Read",
+        "Grep",
+        "Bash",
+        "Grep"
+      ],
+      "total_cost_usd": 0.8209373999999999,
+      "usage": {
+        "cache_creation_input_tokens": 79901,
+        "cache_read_input_tokens": 126187,
+        "input_tokens": 8,
+        "output_tokens": 7823
+      }
+    },
+    {
+      "answer_correctness": 1.0,
+      "case_id": "PROS-030",
+      "citation_count": 11,
+      "citation_grounded": 11,
+      "citation_grounding": 1.0,
+      "config_id": "N1",
+      "dependencies": {
+        "f1": 0.0,
+        "false_negative": 2,
+        "false_positive": 6,
+        "possible_matched": [],
+        "precision": 0.0,
+        "reason": "ok",
+        "recall": 0.0,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 0,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "dependency_gold": [
+        "shopnova/public/js/sre_list.js->js_to_python_api->shopnova/api.py",
+        "shopnova/api.py->whitelist_dispatch->frappe/handler.py"
+      ],
+      "elapsed_ms": 44927,
+      "error": null,
+      "false_positives": [],
+      "file_pair_dependencies": {
+        "f1": 0.25,
+        "false_negative": 1,
+        "false_positive": 5,
+        "possible_matched": [],
+        "precision": 0.16666666666666666,
+        "reason": "ok",
+        "recall": 0.5,
+        "scored": true,
+        "true_negative": 0,
+        "true_positive": 1,
+        "unknown_abstained": [],
+        "unknown_is_not_true_negative": true,
+        "unknown_status": "unknown"
+      },
+      "file_pair_gold": [
+        "shopnova/public/js/sre_list.js->shopnova/api.py",
+        "shopnova/api.py->frappe/handler.py"
+      ],
+      "graphify_commands": [
+        "cd /private/tmp/t177u_agent; G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; $G --help | head -80; $G query \"reservation counter API whitelisted method\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; $G query \"frappe whitelist decorator is_whitelisted\" --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json | head -60",
+        "cd /private/tmp/t177u_agent; G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; S=$R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json; F=$R/t170u_frappe_pin_codeonly/graphify-out/graph.json; E=$R/t170u_erpnext_snapshot_codeonly/graphify-out/graph.json\n$G def reservation_counters --graph $S; $G callers reservation_counters --graph $S; $G affected \"reservation_counters()\" --graph $S; $G explain \"reservation_counters()\" --graph $S; $G path \"sre_list.js\" \"reservation_counters()\" --undirected --graph $S; $G explain sre_list.js --graph $S\necho ==F; $G def is_whitelisted --graph $F; $G callers is_whitelisted --graph $F | head -30; $G def execute_cmd --graph $F; $G path \"execute_cmd()\" \"is_whitelisted()\" --graph $F\necho ==E; $G def StockReservationEntry --graph $E; $G query \"Stock Reservation Entry status update_status\" --budget 800 --graph $E",
+        "cd /private/tmp/t177u_agent; ./.venv/bin/graphify affected \"shopnova/api.py\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json"
+      ],
+      "graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected",
+        "def",
+        "callers"
+      ],
+      "graphify_used": true,
+      "impact": {
+        "f1": null,
+        "false_negative": 0,
+        "false_positive": 0,
+        "precision": null,
+        "reason": "empty_gold",
+        "recall": null,
+        "scored": false,
+        "true_positive": 0
+      },
+      "key_fact_coverage": 1.0,
+      "key_facts": [
+        "shopnova/public/js/sre_list.js",
+        "shopnova/api.py",
+        "frappe/handler.py"
+      ],
+      "key_facts_covered": [
+        "shopnova/public/js/sre_list.js",
+        "shopnova/api.py",
+        "frappe/handler.py"
+      ],
+      "num_turns": 11,
+      "parse_fallback": false,
+      "predicted_dependencies": [
+        "shopnova/api.py->decorator->frappe/__init__.py",
+        "shopnova/public/js/sre_list.js->rpc_call_by_string->shopnova/api.py",
+        "shopnova/hooks.py->hook_registration->shopnova/public/js/sre_list.js",
+        "frappe/handler.py->runtime_whitelist_check->frappe/__init__.py",
+        "frappe/handler.py->dynamic_dispatch->shopnova/api.py",
+        "shopnova/api.py->doctype_status_query->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json"
+      ],
+      "predicted_file_pairs": [
+        "shopnova/api.py->frappe/__init__.py",
+        "shopnova/public/js/sre_list.js->shopnova/api.py",
+        "shopnova/hooks.py->shopnova/public/js/sre_list.js",
+        "frappe/handler.py->frappe/__init__.py",
+        "frappe/handler.py->shopnova/api.py",
+        "shopnova/api.py->erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json"
+      ],
+      "predicted_impact": [],
+      "required_impact": [],
+      "split": "held_out",
+      "tool_names": [
+        "Bash",
+        "Grep",
+        "Bash",
+        "Bash",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Grep"
+      ],
+      "total_cost_usd": 0.4453056,
+      "usage": {
+        "cache_creation_input_tokens": 44482,
+        "cache_read_input_tokens": 56428,
+        "input_tokens": 6,
+        "output_tokens": 3907
+      }
+    }
+  ],
+  "config_id": "N1",
+  "summary": {
+    "all": {
+      "graphify_used_cases": 30,
+      "mean_answer_correctness": 0.8,
+      "mean_citation_grounding": 0.9275238120439359,
+      "mean_cost_usd": 0.5634118,
+      "mean_dependency_f1": 0.016666666666666666,
+      "mean_false_positives": 0.13333333333333333,
+      "mean_file_pair_f1": 0.19076793576793577,
+      "mean_file_pair_precision": 0.114498556998557,
+      "mean_file_pair_recall": 0.6277777777777778,
+      "mean_impact_f1": 0.8361111111111111,
+      "mean_impact_precision": 0.8854166666666666,
+      "mean_impact_recall": 0.8333333333333334,
+      "mean_key_fact_coverage": 0.8088888888888889,
+      "mean_latency_ms": 57680.2,
+      "mean_tokens": 168043.33333333334,
+      "mean_turns": 16.766666666666666,
+      "n_cases": 30
+    },
+    "held_out": {
+      "graphify_used_cases": 15,
+      "mean_answer_correctness": 0.8666666666666667,
+      "mean_citation_grounding": 0.9044048028568152,
+      "mean_cost_usd": 0.53924892,
+      "mean_dependency_f1": 0.03333333333333333,
+      "mean_false_positives": 0.06666666666666667,
+      "mean_file_pair_f1": 0.2278850778850779,
+      "mean_file_pair_precision": 0.136986531986532,
+      "mean_file_pair_recall": 0.7666666666666667,
+      "mean_impact_f1": 0.8181818181818182,
+      "mean_impact_precision": 0.8181818181818182,
+      "mean_impact_recall": 0.8181818181818182,
+      "mean_key_fact_coverage": 0.8444444444444444,
+      "mean_latency_ms": 53607.4,
+      "mean_tokens": 151629.4,
+      "mean_turns": 15.2,
+      "n_cases": 15
+    },
+    "tuning": {
+      "graphify_used_cases": 15,
+      "mean_answer_correctness": 0.7333333333333333,
+      "mean_citation_grounding": 0.9506428212310565,
+      "mean_cost_usd": 0.5875746799999999,
+      "mean_dependency_f1": 0.0,
+      "mean_false_positives": 0.2,
+      "mean_file_pair_f1": 0.15365079365079368,
+      "mean_file_pair_precision": 0.09201058201058201,
+      "mean_file_pair_recall": 0.4888888888888889,
+      "mean_impact_f1": 0.8512820512820513,
+      "mean_impact_precision": 0.9423076923076923,
+      "mean_impact_recall": 0.8461538461538461,
+      "mean_key_fact_coverage": 0.7733333333333333,
+      "mean_latency_ms": 61753.0,
+      "mean_tokens": 184457.26666666666,
+      "mean_turns": 18.333333333333332,
+      "n_cases": 15
+    }
+  }
+}

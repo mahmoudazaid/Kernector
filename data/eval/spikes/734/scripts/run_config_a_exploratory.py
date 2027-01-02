@@ -18,6 +18,7 @@ import re
 import subprocess
 import sys
 import traceback
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -618,6 +619,7 @@ def _citation_context_for_case(
         evidence_cutoff_at=evidence_cutoff_at,
         authorized_artifact_ids=frozenset(authorized),
         index=index,
+        identity_resolver=identity.try_catalog,
     )
 
 
@@ -638,6 +640,50 @@ def _planning_snapshot(ticket: dict[str, Any], *, evidence_cutoff_at: str) -> di
     }
 
 
+def _decoding_for_chat_model(chat_model: str) -> dict[str, Any]:
+    """Return frozen decoding settings for the exploratory chat model.
+
+    Args:
+        chat_model (str): OpenRouter chat model identifier.
+
+    Returns:
+        dict[str, Any]: Temperature-only historical pins, plus DeepSeek
+        reasoning-disabled inference when that model family is selected.
+    """
+    decoding: dict[str, Any] = {"temperature": 0.0}
+    if "deepseek" in chat_model.lower():
+        decoding["reasoning_effort"] = "none"
+    return decoding
+
+
+def install_deepseek_eval_inference(chat_model: str) -> None:
+    """Disable DeepSeek reasoning on the eval OpenRouter adapter only.
+
+    DeepSeek v4.1 Flash spends the completion budget on reasoning tokens unless
+    OpenRouter receives ``reasoning.effort=none``. Production settings stay
+    allowlisted to temperature/max_tokens/top_p. This patch is evaluation-only.
+
+    Args:
+        chat_model (str): Resolved OpenRouter chat model identifier.
+    """
+    if "deepseek" not in chat_model.lower():
+        return
+    import infrastructure.llm.openrouter as openrouter_mod
+    from langchain_openai import ChatOpenAI
+
+    def _deepseek_chat_model(config: Any, settings: Mapping[str, object]) -> Any:
+        return ChatOpenAI(
+            model=config.model,
+            api_key=config.api_key,
+            base_url=config.base_url,
+            timeout=config.timeout,
+            extra_body={"reasoning": {"effort": "none"}},
+            **dict(settings),
+        )
+
+    openrouter_mod._default_chat_model = _deepseek_chat_model
+
+
 def _build_pins(
     *,
     dataset_sha256: str,
@@ -653,7 +699,7 @@ def _build_pins(
         "model_id": chat_model,
         "model_version": chat_model,
         "prompt_content_hashes": {IMPACT_PROMPT_KEY: impact_prompt_content_hash()},
-        "decoding": {"temperature": 0.0},
+        "decoding": _decoding_for_chat_model(chat_model),
         "retrieval_limit": 8,
         "assemble_token_budget": 4000,
         "case_set_version": "exploratory-smoke-v1",
@@ -715,6 +761,74 @@ def _serialize_ask_run(ask_run: dict[str, Any] | None) -> dict[str, Any] | None:
     }
 
 
+_CODE_FILE_SUFFIXES = (".py", ".js", ".ts", ".tsx", ".jsx", ".json")
+
+
+def _looks_like_code_file(value: str) -> bool:
+    text = str(value or "").replace("\\", "/").strip()
+    if not text:
+        return False
+    return "/" in text or text.endswith(_CODE_FILE_SUFFIXES)
+
+
+def _retrieved_files_from_run(
+    ask_run: dict[str, Any] | None,
+    prediction: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Persist retrieved citation identifiers and code files for GV8 scoring.
+
+    Config A citations are typically Jira identifiers. Code-file lists stay
+    empty unless a retrieved reference is an actual source path. Citation
+    validity remains independent of dependency-discovery scoring.
+
+    Args:
+        ask_run (dict[str, Any] | None): AskKnowledge run metadata.
+        prediction (dict[str, Any] | None): Validated prediction payload.
+
+    Returns:
+        dict[str, Any]: Citation identifiers, code files, and counts.
+    """
+    citations: list[str] = []
+    files: list[str] = []
+
+    def _consume(value: Any) -> None:
+        text = str(value or "").strip()
+        if not text:
+            return
+        citations.append(text)
+        if _looks_like_code_file(text):
+            files.append(text.replace("\\", "/"))
+
+    payload = ask_run or {}
+    for key in ("citations", "retrieved", "hits", "sources", "documents"):
+        raw = payload.get(key)
+        if isinstance(raw, list):
+            for item in raw:
+                if isinstance(item, dict):
+                    _consume(
+                        item.get("source_id")
+                        or item.get("reference")
+                        or item.get("file")
+                        or item.get("source_file")
+                    )
+                else:
+                    _consume(item)
+    prediction_payload = prediction or {}
+    for impact in prediction_payload.get("impacts") or []:
+        if not isinstance(impact, dict):
+            continue
+        for ref in impact.get("evidence_refs") or []:
+            _consume(ref)
+    unique_citations = sorted(set(citations))
+    unique_files = sorted(set(files))
+    return {
+        "retrieved_citation_ids": unique_citations,
+        "unique_source_files": unique_files,
+        "retrieved_code_file_count": len(unique_files),
+        "retrieved_citation_count": len(unique_citations),
+    }
+
+
 def run(args: argparse.Namespace) -> int:
     dataset = load_shopnova_v1()
     exploratory_gate = evaluate_exploratory_readiness(
@@ -739,6 +853,7 @@ def run(args: argparse.Namespace) -> int:
         raise SystemExit(f"case ids not in corpus: {missing}")
 
     openrouter = _resolve_openrouter()
+    install_deepseek_eval_inference(openrouter["chat_model"])
     master_key_b64 = (
         os.environ.get("WORKSPACE_CREDENTIAL_MASTER_KEY")
         or _parse_commented_env(REPO / ".env").get("WORKSPACE_CREDENTIAL_MASTER_KEY")
@@ -782,25 +897,38 @@ def run(args: argparse.Namespace) -> int:
     tickets = _select_tickets_for_index(
         dataset.corpus, case_ids=case_ids, max_docs=args.max_docs
     )
+    skip_index = bool(getattr(args, "skip_index", False))
+    catalog_ready = (workspace / "catalog.sqlite").is_file()
+    chroma_ready = (workspace / "chroma").is_dir()
+    if skip_index and not (catalog_ready and chroma_ready):
+        raise SystemExit("skip-index requires an existing catalog and chroma workspace")
     print(
         json.dumps(
             {
-                "phase": "index_start",
+                "phase": "index_start" if not skip_index else "index_skip",
                 "workspace": str(workspace),
                 "documents": len(tickets),
                 "cases": list(case_ids),
                 "chat_model": openrouter["chat_model"],
                 "embedding_model": openrouter["embedding_model"],
+                "skip_index": skip_index,
             }
         ),
         flush=True,
     )
-    index_meta = _index_documents(
-        settings,
-        tickets,
-        workspace_id=WORKSPACE_ID,
-        corpus_timezone=str(dataset.meta.get("corpus_timezone") or "UTC"),
-    )
+    if skip_index:
+        index_meta = {
+            "indexed": 0,
+            "skipped": True,
+            "failures": [],
+        }
+    else:
+        index_meta = _index_documents(
+            settings,
+            tickets,
+            workspace_id=WORKSPACE_ID,
+            corpus_timezone=str(dataset.meta.get("corpus_timezone") or "UTC"),
+        )
     print(
         json.dumps({"phase": "index_done", **{k: v for k, v in index_meta.items() if k != "failures"}, "failure_count": len(index_meta["failures"])}),
         flush=True,
@@ -899,6 +1027,7 @@ def run(args: argparse.Namespace) -> int:
                 )
             ]
             ask_meta = _serialize_ask_run(result.ask_run)
+            retrieved = _retrieved_files_from_run(result.ask_run, prediction)
             record.update(
                 {
                     "status": "ok",
@@ -918,6 +1047,10 @@ def run(args: argparse.Namespace) -> int:
                     "latency_ms": (ask_meta or {}).get("latency_ms"),
                     "token_usage": (ask_meta or {}).get("usage"),
                     "model": (ask_meta or {}).get("model"),
+                    "retrieved_citation_ids": retrieved["retrieved_citation_ids"],
+                    "unique_source_files": retrieved["unique_source_files"],
+                    "retrieved_code_file_count": retrieved["retrieved_code_file_count"],
+                    "retrieved_citation_count": retrieved["retrieved_citation_count"],
                 }
             )
         except ConfigARunnerError as exc:
@@ -1074,6 +1207,11 @@ def main() -> None:
         "--smoke",
         action="store_true",
         help="Alias for default 5-case smoke set",
+    )
+    parser.add_argument(
+        "--skip-index",
+        action="store_true",
+        help="Reuse an existing workspace index without re-ingesting documents",
     )
     args = parser.parse_args()
     if args.smoke and args.case_ids is None:

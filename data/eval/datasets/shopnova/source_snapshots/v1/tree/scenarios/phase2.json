@@ -1,0 +1,43 @@
+{
+  "name": "phase2",
+  "description": "Combined Phase-2 fixtures for SHN-185, SHN-533, SHN-563, SHN-1012, SHN-662",
+  "seed_scenario": "phase2",
+  "shots": [
+    {
+      "ticket_id": "SHN-185",
+      "filename": "shn-185-attachment-1.png",
+      "route": "/app/stock-reservation-entry",
+      "wait_for": ".sn-reservation-counters, .sn-sre-counters",
+      "note": "Native SRE list with Total / Reserved / Delivered counters"
+    },
+    {
+      "ticket_id": "SHN-533",
+      "filename": "shn-533-attachment-1.png",
+      "route": "/app/stock-reservation-entry?status=Reserved",
+      "wait_for": ".list-row, .list-row-container",
+      "highlight_blank_product": true,
+      "note": "Blank Item name for SKU-NOVA-BLANK under Reserved filter"
+    },
+    {
+      "ticket_id": "SHN-563",
+      "filename": "image (19).png",
+      "route": "/app/sn-stock-transfer-config",
+      "open_first": true,
+      "wait_for": "[data-fieldname='tpg_name'], [data-fieldname='transfer_rules']"
+    },
+    {
+      "ticket_id": "SHN-1012",
+      "filename": "SHN-901-channels-panel-missing-summary.png",
+      "route": "/app/sn-order-fulfillment/OF-87043",
+      "wait_for": "#fulfillment-lines-panel, [data-fieldname='fulfillment_lines']",
+      "note": "Fulfillment Lines table; header summary intentionally absent"
+    },
+    {
+      "ticket_id": "SHN-662",
+      "filename": "selenium-screenshot-20.png",
+      "route": "/app/item/SKU-EQ-87042",
+      "wait_for": ".form-message, .headline, [data-fieldname='item_name']",
+      "note": "CANCELLING lifecycle with defective Stock Availability banner"
+    }
+  ]
+}

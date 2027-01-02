@@ -1,0 +1,105 @@
+dataset_id,scenario_id,source_provenance,dataset_version,dataset_hash,evidence_cutoff,expected_findings,expected_impacted_entities,supporting_evidence,applicable_capabilities,reviewer_id,reviewer_decision,disagreement_notes
+shopnova_planning_time,SHN-187,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-187,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-533,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-533,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-337,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-337,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-738,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-738,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-508,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-508,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1012,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1012,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1013,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1013,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1014,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1014,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1023,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1023,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1024,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1024,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1025,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1025,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1026,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1026,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1027,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1027,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1028,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1028,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1030,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1030,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1031,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1031,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1032,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1032,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1033,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1033,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1034,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1034,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1036,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1036,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1037,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1037,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1038,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1038,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1039,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1039,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1040,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1040,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1041,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1041,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1042,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1042,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1043,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1043,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1044,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1044,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1052,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1052,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+shopnova_planning_time,SHN-1056,shopnova v1 corpus; owner reapproval pending for hash drift,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,planning_time_impact,,,
+graphify_standalone_retrieval,SHN-1056,ShopNova diagnostic retrieval labels; not acceptance ground truth,v1,216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195,,,,,dependency_retrieval,,,
+private_planning_time,,private planning-time corpus; identifiers stay in the local Gitignored worksheet,,,planning_time_impact,,,BLOCKED pending owner hash approval and dual review
+openapi_public_historical,openai-45a7d3cc-5b2ca280,public openai-openapi revision pair,v1,64a7bf1fa18cff1d2379dac10e10e94e70d7634d7aa477562fbf23df4e5c893d,,,,,contract_change_detection,,,
+openapi_public_historical,openai-a27cad2f-d9c3021a,public openai-openapi revision pair,v1,64a7bf1fa18cff1d2379dac10e10e94e70d7634d7aa477562fbf23df4e5c893d,,,,,contract_change_detection,,,
+openapi_public_historical,openai-0873050c-f66aba4f,public openai-openapi revision pair,v1,64a7bf1fa18cff1d2379dac10e10e94e70d7634d7aa477562fbf23df4e5c893d,,,,,contract_change_detection,,,
+openapi_public_historical,openai-d79e72eb-84a02f9a,public openai-openapi revision pair,v1,64a7bf1fa18cff1d2379dac10e10e94e70d7634d7aa477562fbf23df4e5c893d,,,,,contract_change_detection,,,
+openapi_public_historical,openai-84a02f9a-bcebb19e,public openai-openapi revision pair,v1,64a7bf1fa18cff1d2379dac10e10e94e70d7634d7aa477562fbf23df4e5c893d,,,,,contract_change_detection,,,
+REAL_API_CONTROLLED_CHANGES,private_spec_a-remove-query-param,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_a-description-only,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_a-require-security,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-description-only,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_a-add-error-response,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_a-add-optional-header,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_a-add-optional-path,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_a-add-optional-query-param,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_a-add-optional-schema-property,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_a-add-required-header,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_a-add-required-query-param,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_a-add-required-schema-property,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_a-add-security-scheme,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_a-deprecate-operation,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_a-remove-path,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_a-remove-schema,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-add-error-response,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-add-optional-header,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-add-optional-path,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-add-optional-query-param,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-add-optional-schema-property,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-add-required-header,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-add-required-query-param,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-add-required-schema-property,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-add-security-scheme,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-change-property-type,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-deprecate-operation,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-remove-path,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-remove-schema,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-require-security,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_a-change-property-type,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_a-restrict-enum,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_a-add-enum-value,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_a-remove-response-200,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-remove-query-param,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-restrict-enum,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-add-enum-value,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE
+REAL_API_CONTROLLED_CHANGES,private_spec_b-remove-response-200,"private_spec alias; controlled change, not historical",local-v1,,,,,,contract_change_detection,,,downstream_impact=NOT_APPLICABLE

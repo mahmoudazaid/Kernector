@@ -1,0 +1,20 @@
+{
+  "acceptance_grade": false,
+  "acceptance_status": "INCONCLUSIVE",
+  "dual_review_capacity": false,
+  "eligible_core": 0,
+  "gt_freeze_id": null,
+  "labels_source": "single-author diagnostic source review; not dual-reviewed frozen GT",
+  "minimum_dual_reviewed_core_cases_required": 30,
+  "note": "Diagnostic experiments continue. Acceptance remains INCONCLUSIVE until owner hash approval and independent dual review.",
+  "owner_hash_approval": "pending",
+  "predictions_not_used_as_labels": true,
+  "reviewers_simulated": false,
+  "shopnova_approved_corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
+  "shopnova_observed_corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "temporal_split": "first 15 ShopNova IDs tuning; remaining 15 held-out; labels unused for split",
+  "worksheets": {
+    "gt_review.csv": "header_only_not_ground_truth",
+    "snapshot_review.csv": "present_not_ground_truth"
+  }
+}

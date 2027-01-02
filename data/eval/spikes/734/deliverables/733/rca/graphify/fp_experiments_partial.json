@@ -1,0 +1,154 @@
+{
+  "acceptance_grade": false,
+  "evidence_category": "DIAGNOSTIC",
+  "experiments": {
+    "baseline_default": {
+      "false_positive": 2447,
+      "false_negative": 18,
+      "hooks_retrieved_cases": 19,
+      "mean_elapsed_ms": 23840.5,
+      "mean_hit_count": 161.0,
+      "retrieval_f1": 0.0537,
+      "retrieval_precision": 0.0278,
+      "retrieval_recall": 0.7955,
+      "selected_false_positive": 454,
+      "selected_f1": 0.2142,
+      "selected_precision": 0.1252,
+      "selected_recall": 0.7386
+    },
+    "budget_600": {
+      "false_positive": 2352,
+      "false_negative": 22,
+      "hooks_retrieved_cases": 19,
+      "mean_elapsed_ms": 24566.4,
+      "mean_hit_count": 115.8,
+      "retrieval_f1": 0.0527,
+      "retrieval_precision": 0.0273,
+      "retrieval_recall": 0.75,
+      "selected_false_positive": 520,
+      "selected_f1": 0.1878,
+      "selected_precision": 0.1081,
+      "selected_recall": 0.7159
+    },
+    "no_frappe": {
+      "false_positive": 806,
+      "false_negative": 18,
+      "hooks_retrieved_cases": 19,
+      "mean_elapsed_ms": 12022.6,
+      "mean_hit_count": 80.367,
+      "retrieval_f1": 0.1452,
+      "retrieval_precision": 0.0799,
+      "retrieval_recall": 0.7955,
+      "selected_false_positive": 398,
+      "selected_f1": 0.2423,
+      "selected_precision": 0.1441,
+      "selected_recall": 0.7614,
+      "note": "Unique recall matched baseline. Selected-40 recall rose 0.7386 to 0.7614. Frappe graph hits were a large unique false-positive source."
+    },
+    "query_only": {
+      "false_positive": 1050,
+      "false_negative": 18,
+      "hooks_retrieved_cases": 19,
+      "mean_elapsed_ms": 6717.9,
+      "mean_hit_count": 102.767,
+      "retrieval_f1": 0.1159,
+      "retrieval_precision": 0.0625,
+      "retrieval_recall": 0.7955,
+      "selected_false_positive": 457,
+      "selected_f1": 0.2131,
+      "selected_precision": 0.1245,
+      "selected_recall": 0.7386
+    },
+    "query_depth_1_affected_depth_2": {
+      "false_positive": 2333,
+      "false_negative": 22,
+      "hooks_retrieved_cases": 19,
+      "mean_elapsed_ms": 24347.1,
+      "mean_hit_count": 140.0,
+      "retrieval_f1": 0.0531,
+      "retrieval_precision": 0.0275,
+      "retrieval_recall": 0.75,
+      "selected_false_positive": 403,
+      "selected_f1": 0.221,
+      "selected_precision": 0.1315,
+      "selected_recall": 0.6932,
+      "note": "Mixed-depth artifact. Query used depth 1 while affected expansion still used hardcoded depth 2 because the process started before the plumbing fix. Do not treat this as a clean depth-1 result."
+    },
+    "depth_1_clean": {
+      "false_positive": 1000,
+      "false_negative": 22,
+      "hooks_retrieved_cases": 19,
+      "mean_elapsed_ms": 23931.6,
+      "mean_hit_count": 89.533,
+      "retrieval_f1": 0.1144,
+      "retrieval_precision": 0.0619,
+      "retrieval_recall": 0.75,
+      "selected_false_positive": 404,
+      "selected_f1": 0.2206,
+      "selected_precision": 0.1312,
+      "selected_recall": 0.6932,
+      "note": "Clean depth-1 after affected-depth plumbing. Unique precision rose versus baseline, but unique recall dropped 0.7955 to 0.75. Do not adopt as the default retrieval depth."
+    },
+    "no_recover_registration": {
+      "false_positive": 2435,
+      "false_negative": 37,
+      "hooks_retrieved_cases": 0,
+      "mean_elapsed_ms": 24182.2,
+      "mean_hit_count": 159.967,
+      "retrieval_f1": 0.0396,
+      "retrieval_precision": 0.0205,
+      "retrieval_recall": 0.5795,
+      "selected_false_positive": 456,
+      "selected_f1": 0.1559,
+      "selected_precision": 0.0916,
+      "selected_recall": 0.5227,
+      "true_positive": 51,
+      "note": "Real --no-recover-registration probe. Unique precision and recall match the earlier hooks-stripped proxy. Unique recall fell from 0.7955 to 0.5795 and hooks_retrieved_cases fell from 19 to 0. Registration recovery remains the default. Do not disable it."
+    },
+    "shopnova_only": {
+      "false_positive": 201,
+      "false_negative": 21,
+      "hooks_retrieved_cases": 19,
+      "mean_elapsed_ms": 1470.3,
+      "mean_hit_count": 31.333,
+      "retrieval_f1": 0.3764,
+      "retrieval_precision": 0.25,
+      "retrieval_recall": 0.7614,
+      "selected_false_positive": 184,
+      "selected_f1": 0.3858,
+      "selected_precision": 0.261,
+      "selected_recall": 0.7386,
+      "lost_true_positives_vs_baseline": [
+        {
+          "case_id": "SHN-187",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+        },
+        {
+          "case_id": "SHN-187",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+        },
+        {
+          "case_id": "SHN-533",
+          "file": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+        }
+      ],
+      "note": "Evaluation isolation of the ShopNova graph. Unique recall dropped because three expected ERPNext files were no longer retrieved. ShopNova-specific; do not adopt as a production default. Unique precision 25% remains far below the 90% acceptance floor."
+    }
+  },
+  "invalid_score_discarded": "baseline_without_registration_score.json",
+  "hooks_stripped_proxy": {
+    "retrieval_precision": 0.0205,
+    "retrieval_recall": 0.5795,
+    "note": "Proxy only. Confirmed by the later real --no-recover-registration probe, which produced the same unique precision 0.0205 and unique recall 0.5795."
+  },
+  "policy_decision": {
+    "adopt_for_rerun": "baseline_default",
+    "evaluation_candidate": "no_frappe",
+    "keep_recover_registration": true,
+    "keep_retrieve_depth": 2,
+    "reason": "no_frappe is the only experiment that raised unique precision without unique recall loss. It is recorded as an evaluation candidate. The citation-fix A/B/C rerun keeps default retrieval so the comparison stays isolated. Production Graphify integration remains deferred to #731."
+  },
+  "note": "Diagnostic unique-file and selected-40 scores. Lower query budget reduced unique recall. Query-only and no-frappe raised unique precision without unique recall loss. Clean depth-1 raised unique precision and dropped unique recall. ShopNova-only raised diagnostic precision and dropped three cross-repo expected files. Disabling registration recovery collapsed unique recall. Citation-fix reruns keep the default retrieval policy.",
+  "remaining": [],
+  "sample_size": 30
+}

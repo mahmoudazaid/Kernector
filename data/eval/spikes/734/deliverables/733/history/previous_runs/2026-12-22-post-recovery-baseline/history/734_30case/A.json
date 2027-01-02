@@ -1,0 +1,23 @@
+{
+  "acceptance_grade": false,
+  "citation_accuracy": 0.04807692307692308,
+  "citation_validation_failure": 18,
+  "claim_citation_total": 104,
+  "claim_citation_valid": 5,
+  "config": "A",
+  "f1": null,
+  "invalid_model_response": 12,
+  "latency_p50_ms": 21423.5,
+  "latency_p95_ms": 30909.4,
+  "measured": true,
+  "mode": "exploratory",
+  "notes": "Sanitized historical Config A 30-case metrics. Absolute paths and raw predictions omitted.",
+  "ok": 30,
+  "precision": null,
+  "recall": null,
+  "sample_size": 30,
+  "source": "historical_734_stage2_589doc_30case",
+  "status": "exploratory_partial",
+  "total_impacts": 104,
+  "valid_model_response": 18
+}

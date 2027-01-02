@@ -1,0 +1,144 @@
+{
+  "acceptance_grade": false,
+  "answers": {
+    "combined_justified": "Current DeepSeek runtime hybrids succeeded 2/2 with 0 impacts and citations_valid null. Config E, H1, and H2 did not produce citation-valid impacts on the pets fixture. Two synthetic pets cases do not justify production combination.",
+    "graphify_consumer_code": "Standalone Graphify code-dependency retrieval recall is 0.7955 with precision 0.0278 against single-author labels. Configs H1/H2 retrieved 102 Graphify hits on SHN-1030 and 127 on SHN-187. That is coverage, not consumer-code accuracy.",
+    "kernector_downstream_impacts_oasdiff_cannot": "Config A on SHN-1030 produced 2 exploratory impacts with citation_validation_failure; SHN-187 produced 7 exploratory impacts with citation_validation_failure. Config B abstained on both hybrid cases. Standalone oasdiff cannot identify Jira or test impacts. Config C abstained on both hybrid cases.",
+    "minimum_architecture": "RAG remains the baseline. oasdiff is applicable only when a valid OpenAPI revision pair exists. Graphify stays evaluation-only DEFER. Combining Graphify and oasdiff is not the minimum effective architecture.",
+    "oasdiff_detects_changes_rag_misses": "On the synthetic pets pair used by runtime D/E/H1/H2, oasdiff reports api-version-changed and endpoint-added. Configs A/B/C do not run oasdiff, so those contract findings are absent there. ShopNova and private corpus same-contract scoring remains NOT_APPLICABLE."
+  },
+  "cases": [
+    "SHN-1030",
+    "SHN-187"
+  ],
+  "chat_model": "deepseek/deepseek-v4.1-flash",
+  "configs": {
+    "A": {
+      "SHN-1030": {
+        "claim_citation_total": 2,
+        "claim_citation_valid": 0,
+        "impact_count": 2,
+        "latency_ms": 661,
+        "outcome": "citation_validation_failure",
+        "query_truncated": false
+      },
+      "SHN-187": {
+        "claim_citation_total": 7,
+        "claim_citation_valid": 3,
+        "impact_count": 7,
+        "latency_ms": 1325,
+        "outcome": "citation_validation_failure",
+        "query_truncated": false
+      },
+      "code_dependency_detection": "NOT_APPLICABLE",
+      "contract_change_detection": "NOT_APPLICABLE"
+    },
+    "B": {
+      "SHN-1030": {
+        "claim_citation_total": 0,
+        "claim_citation_valid": 0,
+        "graphify_hit_count": 102,
+        "impact_count": 0,
+        "latency_ms": 612,
+        "outcome": "legitimate_abstention",
+        "query_truncated": false
+      },
+      "SHN-187": {
+        "claim_citation_total": 0,
+        "claim_citation_valid": 0,
+        "graphify_hit_count": 127,
+        "impact_count": 0,
+        "latency_ms": 644,
+        "outcome": "legitimate_abstention",
+        "query_truncated": false
+      },
+      "contract_change_detection": "NOT_APPLICABLE"
+    },
+    "C": {
+      "SHN-1030": {
+        "graphify_hit_count": 102,
+        "impact_count": 0,
+        "latency_ms": 1074,
+        "outcome": "legitimate_abstention",
+        "rag_fallback_used": false
+      },
+      "SHN-187": {
+        "graphify_hit_count": 127,
+        "impact_count": 0,
+        "latency_ms": 1311,
+        "outcome": "legitimate_abstention",
+        "rag_fallback_used": false
+      },
+      "contract_change_detection": "NOT_APPLICABLE"
+    },
+    "D": {
+      "cross_repository_impact": "NOT_APPLICABLE",
+      "cross_source_impact": "NOT_APPLICABLE",
+      "private_applicable_pairs": 0,
+      "requirement_impact": "NOT_APPLICABLE",
+      "runtime_pets_change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "runtime_pets_finding_count": 2,
+      "shopnova_applicable_pairs": 0,
+      "test_impact": "NOT_APPLICABLE"
+    },
+    "E": {
+      "SHN-1030": {
+        "citations_valid": null,
+        "elapsed_ms": 34141,
+        "finding_count": 2,
+        "impact_count": 0,
+        "ok": true
+      },
+      "SHN-187": {
+        "citations_valid": null,
+        "elapsed_ms": 44441,
+        "finding_count": 2,
+        "impact_count": 0,
+        "ok": true
+      },
+      "successful_cases": 2
+    },
+    "H1": {
+      "SHN-1030": {
+        "citations_valid": null,
+        "elapsed_ms": 75065,
+        "finding_count": 2,
+        "graphify_hit_count": 102,
+        "impact_count": 0,
+        "ok": true
+      },
+      "SHN-187": {
+        "citations_valid": null,
+        "elapsed_ms": 26750,
+        "finding_count": 2,
+        "graphify_hit_count": 127,
+        "impact_count": 0,
+        "ok": true
+      },
+      "successful_cases": 2
+    },
+    "H2": {
+      "SHN-1030": {
+        "citations_valid": null,
+        "elapsed_ms": 22029,
+        "finding_count": 2,
+        "graphify_hit_count": 102,
+        "impact_count": 0,
+        "ok": true
+      },
+      "SHN-187": {
+        "citations_valid": null,
+        "elapsed_ms": 21257,
+        "finding_count": 2,
+        "graphify_hit_count": 127,
+        "impact_count": 0,
+        "ok": true
+      },
+      "successful_cases": 2
+    }
+  },
+  "note": "Hybrid cases attach a synthetic pets OpenAPI pair labeled runtime_not_dataset. ShopNova has 0 same-contract OpenAPI revision pairs. Acceptance P/R/F1 stay null. H2 successful_cases counts runtime completion with abstention, not citation-valid impacts. Historical GPT-5-mini hybrid scores remain archived and are not current-run metrics."
+}

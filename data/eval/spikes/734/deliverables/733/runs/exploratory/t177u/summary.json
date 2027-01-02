@@ -1,0 +1,176 @@
+{
+  "acceptance_grade": false,
+  "approval_status": "draft",
+  "archive": {
+    "dir": "733-t177u-prearchive-20261229T161951Z",
+    "files": {
+      "canonical": {
+        "path": "history/previous_runs/733-t177u-prearchive-20261229T161951Z/comparative_dashboard.html",
+        "sha256": "0baa1ae7fd0644d4a4520a2a638087a7cc353455152dcfb7a59a6c2a59957309"
+      },
+      "t175u": {
+        "path": "history/previous_runs/733-t177u-prearchive-20261229T161951Z/t175u_comparative_dashboard.html",
+        "sha256": "4ead58675dcd4907c6fcfdf98497b0c1da0a18d3a2d411fabd35da520100e67c"
+      }
+    }
+  },
+  "dashboard": "data/eval/spikes/734/deliverables/733/comparative_dashboard.html",
+  "generated_at": "2026-12-29T16:19:51.582071+00:00",
+  "graph_rebuild": false,
+  "k0": {
+    "reason": "Actual Kernector Hybrid RAG cannot run on snapshot-bound prospective cases.",
+    "status": "BLOCKED"
+  },
+  "k1": {
+    "reason": "K1 requires actual Hybrid RAG plus integrated Graphify; Hybrid RAG is blocked.",
+    "status": "BLOCKED"
+  },
+  "n0": {
+    "all": {
+      "graphify_used_cases": 0,
+      "mean_answer_correctness": 0.8,
+      "mean_citation_grounding": 0.9358274528475766,
+      "mean_cost_usd": 0.45852804666666663,
+      "mean_dependency_f1": 0.013333333333333334,
+      "mean_false_positives": 0.1,
+      "mean_file_pair_f1": 0.24400192400192403,
+      "mean_file_pair_precision": 0.14644179894179893,
+      "mean_file_pair_recall": 0.8055555555555556,
+      "mean_impact_f1": 0.9097222222222222,
+      "mean_impact_precision": 0.9583333333333334,
+      "mean_impact_recall": 0.8958333333333334,
+      "mean_key_fact_coverage": 0.8255555555555555,
+      "mean_latency_ms": 34697.2,
+      "mean_tokens": 129749.76666666666,
+      "mean_turns": 14.9,
+      "n_cases": 30
+    },
+    "held_out": {
+      "graphify_used_cases": 0,
+      "mean_answer_correctness": 0.9333333333333333,
+      "mean_citation_grounding": 0.9127227130168306,
+      "mean_cost_usd": 0.44832376,
+      "mean_dependency_f1": 0.02666666666666667,
+      "mean_false_positives": 0.06666666666666667,
+      "mean_file_pair_f1": 0.2453054353054353,
+      "mean_file_pair_precision": 0.14616402116402114,
+      "mean_file_pair_recall": 0.8333333333333334,
+      "mean_impact_f1": 0.9545454545454546,
+      "mean_impact_precision": 0.9545454545454546,
+      "mean_impact_recall": 0.9545454545454546,
+      "mean_key_fact_coverage": 0.8777777777777778,
+      "mean_latency_ms": 35269.4,
+      "mean_tokens": 126456.06666666667,
+      "mean_turns": 14.533333333333333,
+      "n_cases": 15
+    },
+    "tuning": {
+      "graphify_used_cases": 0,
+      "mean_answer_correctness": 0.6666666666666666,
+      "mean_citation_grounding": 0.9589321926783226,
+      "mean_cost_usd": 0.46873233333333336,
+      "mean_dependency_f1": 0.0,
+      "mean_false_positives": 0.13333333333333333,
+      "mean_file_pair_f1": 0.2426984126984127,
+      "mean_file_pair_precision": 0.14671957671957672,
+      "mean_file_pair_recall": 0.7777777777777778,
+      "mean_impact_f1": 0.8717948717948718,
+      "mean_impact_precision": 0.9615384615384616,
+      "mean_impact_recall": 0.8461538461538461,
+      "mean_key_fact_coverage": 0.7733333333333333,
+      "mean_latency_ms": 34125.0,
+      "mean_tokens": 133043.46666666667,
+      "mean_turns": 15.266666666666667,
+      "n_cases": 15
+    }
+  },
+  "n1": {
+    "all": {
+      "graphify_used_cases": 30,
+      "mean_answer_correctness": 0.8,
+      "mean_citation_grounding": 0.9275238120439359,
+      "mean_cost_usd": 0.5634118,
+      "mean_dependency_f1": 0.016666666666666666,
+      "mean_false_positives": 0.13333333333333333,
+      "mean_file_pair_f1": 0.19076793576793577,
+      "mean_file_pair_precision": 0.114498556998557,
+      "mean_file_pair_recall": 0.6277777777777778,
+      "mean_impact_f1": 0.8361111111111111,
+      "mean_impact_precision": 0.8854166666666666,
+      "mean_impact_recall": 0.8333333333333334,
+      "mean_key_fact_coverage": 0.8088888888888889,
+      "mean_latency_ms": 57680.2,
+      "mean_tokens": 168043.33333333334,
+      "mean_turns": 16.766666666666666,
+      "n_cases": 30
+    },
+    "held_out": {
+      "graphify_used_cases": 15,
+      "mean_answer_correctness": 0.8666666666666667,
+      "mean_citation_grounding": 0.9044048028568152,
+      "mean_cost_usd": 0.53924892,
+      "mean_dependency_f1": 0.03333333333333333,
+      "mean_false_positives": 0.06666666666666667,
+      "mean_file_pair_f1": 0.2278850778850779,
+      "mean_file_pair_precision": 0.136986531986532,
+      "mean_file_pair_recall": 0.7666666666666667,
+      "mean_impact_f1": 0.8181818181818182,
+      "mean_impact_precision": 0.8181818181818182,
+      "mean_impact_recall": 0.8181818181818182,
+      "mean_key_fact_coverage": 0.8444444444444444,
+      "mean_latency_ms": 53607.4,
+      "mean_tokens": 151629.4,
+      "mean_turns": 15.2,
+      "n_cases": 15
+    },
+    "tuning": {
+      "graphify_used_cases": 15,
+      "mean_answer_correctness": 0.7333333333333333,
+      "mean_citation_grounding": 0.9506428212310565,
+      "mean_cost_usd": 0.5875746799999999,
+      "mean_dependency_f1": 0.0,
+      "mean_false_positives": 0.2,
+      "mean_file_pair_f1": 0.15365079365079368,
+      "mean_file_pair_precision": 0.09201058201058201,
+      "mean_file_pair_recall": 0.4888888888888889,
+      "mean_impact_f1": 0.8512820512820513,
+      "mean_impact_precision": 0.9423076923076923,
+      "mean_impact_recall": 0.8461538461538461,
+      "mean_key_fact_coverage": 0.7733333333333333,
+      "mean_latency_ms": 61753.0,
+      "mean_tokens": 184457.26666666666,
+      "mean_turns": 18.333333333333332,
+      "n_cases": 15
+    }
+  },
+  "oasdiff_rerun": false,
+  "official_benchmark": {
+    "blockers": [
+      "official six questions unpublished in Graphify-Labs/graphify v8 tree",
+      "crosstool harness unpublished",
+      "MOONSHOT_API_KEY unset; Kimi K2.6 judge unavailable",
+      "available coding-agent model is claude-opus-5-6, not Opus 4.8",
+      "no paid API or additional paid services installed"
+    ],
+    "claimed_scores_are_not_kernector_measurements": true,
+    "documented": {
+      "agent": "Claude Opus 4.8",
+      "claimed_graphify_coverage": 0.82,
+      "claimed_grep_coverage": 0.708,
+      "claimed_tokens_per_query": 140000,
+      "floor": "grep/read/list plus one code-intelligence tool",
+      "judge": "Kimi K2.6",
+      "max_turns": 14,
+      "metric": "key-fact coverage = (covered + 0.5*partial)/total",
+      "n_questions": 6,
+      "suite": "ERPNext cross-tool"
+    },
+    "label": "methodology-inspired replication",
+    "official_reproduction": false,
+    "replication_corpus": "prospective v2 ShopNova cases with ShopNova/ERPNext/Frappe snapshots",
+    "replication_max_turns_requested": 14,
+    "replication_model": "claude-opus-5-6",
+    "source": "https://github.com/Graphify-Labs/graphify/blob/v8/BENCHMARKS.md"
+  },
+  "run_id": "t177u"
+}

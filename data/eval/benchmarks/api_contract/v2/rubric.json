@@ -1,0 +1,15 @@
+{
+  "acceptance_grade": false,
+  "approval_status": "draft",
+  "breaking_definition": "Independent compatibility expectation, not oasdiff severity",
+  "dataset_id": "kernector.datasets.openapi.v2",
+  "dataset_version": "v2",
+  "dual_reviewed": false,
+  "frozen": false,
+  "invalid_specs_excluded_from_breaking_change_accuracy": true,
+  "note": "Expected results must come from independent YAML review, not oasdiff.",
+  "preserves_dataset": "datasets/openapi/v1",
+  "requires_git_repository": false,
+  "schema_version": "kernector.benchmarks.api_contract.v2",
+  "source_branch": "feat/733-comparative-benchmark"
+}

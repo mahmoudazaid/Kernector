@@ -1,0 +1,78 @@
+{
+  "acceptance_grade": false,
+  "blocked": 0,
+  "classification_mismatches": [
+    {
+      "category": "parameter_removal",
+      "change_ids": [
+        "request-parameter-removed"
+      ],
+      "classification": "unknown",
+      "expected_breaking": true,
+      "origin": "oasdiff WARN mapped to unknown by ADR 0021; engine severity is not API compatibility",
+      "reason_code": "unconfirmed_change",
+      "scenario_id": "private_spec_a-remove-query-param",
+      "severities": [
+        "warn"
+      ]
+    },
+    {
+      "category": "documentation_only",
+      "classification": "unknown",
+      "expected_breaking": false,
+      "finding_count": 0,
+      "origin": "fingerprint mismatch with empty structural diff maps to unknown, not non_breaking",
+      "reason_code": "unconfirmed_change",
+      "scenario_id": "private_spec_a-description-only"
+    },
+    {
+      "category": "authentication_requirement",
+      "change_ids": [
+        "api-global-security-added",
+        "api-security-component-added"
+      ],
+      "classification": "non_breaking",
+      "expected_breaking": true,
+      "origin": "oasdiff reported INFO; ADR 0021 maps INFO-only to non_breaking when opaque surfaces match",
+      "scenario_id": "private_spec_a-require-security",
+      "severities": [
+        "info",
+        "info"
+      ]
+    },
+    {
+      "category": "documentation_only",
+      "classification": "unknown",
+      "expected_breaking": false,
+      "finding_count": 0,
+      "origin": "fingerprint mismatch with empty structural diff maps to unknown, not non_breaking",
+      "reason_code": "unconfirmed_change",
+      "scenario_id": "private_spec_b-description-only"
+    }
+  ],
+  "dataset": "REAL_API_CONTROLLED_CHANGES",
+  "downstream_impact": "NOT_APPLICABLE",
+  "downstream_reason": "no genuine consumer, requirement, or test evidence bound to these APIs",
+  "evidence_category": "REAL_API_CONTROLLED_CHANGES",
+  "executed": 28,
+  "matched_expected": 24,
+  "not_applicable": 10,
+  "note": "Controlled candidate revisions are not genuine historical API changes. Private specification bodies stay local and Gitignored. Schema-removal mutations were skipped when every schema was referenced, so those scenarios are NOT_APPLICABLE rather than comparison failures.",
+  "originals": [
+    {
+      "alias": "private_spec_a",
+      "independent_valid": true,
+      "openapi": "3.0.0",
+      "product_ok": true,
+      "sha256": "1821f191482a4ebb6031cde75a39f8a9558a9307d523d715491f918361f596ed"
+    },
+    {
+      "alias": "private_spec_b",
+      "independent_valid": true,
+      "openapi": "3.0.0",
+      "product_ok": true,
+      "sha256": "bf1d2a8c91d218aeef591924e7b923963d2ef9e91378a8c0a9d599784b53bd8b"
+    }
+  ],
+  "scenario_count": 38
+}

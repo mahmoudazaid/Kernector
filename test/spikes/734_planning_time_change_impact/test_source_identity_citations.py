@@ -61,36 +61,37 @@ def test_ambiguous_external_mapping_rejected() -> None:
 
 
 def test_valid_direct_evidence_with_catalog_targets() -> None:
-    identity = _map("SHN-337")
+    identity = _map("SHN-337", "SHN-338")
     catalog = identity.to_catalog("SHN-337")
+    related = identity.to_catalog("SHN-338")
     impact = PredictedImpact(
         kind="requirement",
         target_id=catalog,
-        evidence_refs=(catalog,),
+        evidence_refs=(related,),
         confidence=None,
     )
     entry = EvidenceIndexEntry(
-        artifact_id=catalog,
+        artifact_id=related,
         workspace_id="ws",
         project_id="proj",
         revision_at="2023-01-01T00:00:00Z",
-        content="self",
-        supports_targets=frozenset({catalog}),
+        content="related evidence",
+        supports_targets=frozenset({catalog, related}),
         supports_kinds=impact_kinds_for_source_type("technical_story"),
     )
     ctx = CitationContext(
         workspace_id="ws",
         project_id="proj",
         evidence_cutoff_at="2024-01-01T00:00:00Z",
-        authorized_artifact_ids=frozenset({catalog}),
-        index={catalog: entry},
+        authorized_artifact_ids=frozenset({related}),
+        index={related: entry},
     )
     validate_citations_for_impact(impact, context=ctx)
 
 
 def test_valid_relationship_evidence_catalogized() -> None:
     identity = _map("SHN-187", "SHN-361")
-    cited = identity.to_catalog("SHN-361")
+    cited = identity.to_catalog("SHN-187")
     target = identity.to_catalog("SHN-361")
     impact = PredictedImpact(
         kind="conflict",
@@ -98,13 +99,13 @@ def test_valid_relationship_evidence_catalogized() -> None:
         evidence_refs=(cited,),
         confidence=None,
     )
-    # Citing SHN-361 for a claim about SHN-361 (self) after Relates from 187.
+    # Citing SHN-187 (related story) for a conflict claim about SHN-361.
     entry = EvidenceIndexEntry(
         artifact_id=cited,
         workspace_id="ws",
         project_id="proj",
         revision_at="2023-01-01T00:00:00Z",
-        content="related bug",
+        content="related story",
         supports_targets=frozenset(
             {
                 identity.to_catalog("SHN-361"),
@@ -154,6 +155,15 @@ def test_unsupported_target_shn508_does_not_support_shn188() -> None:
     )
     with pytest.raises(CitationValidationError, match="does not support"):
         validate_citations_for_impact(impact, context=ctx)
+
+
+def test_test_plan_and_test_execution_support_test_kinds() -> None:
+    assert impact_kinds_for_source_type("test_plan") == frozenset(
+        {"test", "regression_risk"}
+    )
+    assert impact_kinds_for_source_type("test_execution") == frozenset(
+        {"test", "regression_risk"}
+    )
 
 
 def test_unsupported_impact_kind_for_source_type() -> None:
@@ -237,7 +247,8 @@ def test_claim_level_diagnostics_validate_every_claim() -> None:
         PredictedImpact(
             kind="conflict",
             target_id=c361,
-            evidence_refs=(c361,),
+            # Independent evidence (not sole self-cite).
+            evidence_refs=(c187,),
             confidence=None,
         ),
         PredictedImpact(
@@ -271,11 +282,11 @@ def test_external_id_in_supports_targets_fails_against_catalog_claim() -> None:
     impact = PredictedImpact(
         kind="conflict",
         target_id=f"{PREFIX}SHN-361",
-        evidence_refs=(f"{PREFIX}SHN-361",),
+        evidence_refs=(f"{PREFIX}SHN-187",),
         confidence=None,
     )
     entry = EvidenceIndexEntry(
-        artifact_id=f"{PREFIX}SHN-361",
+        artifact_id=f"{PREFIX}SHN-187",
         workspace_id="ws",
         project_id="proj",
         revision_at="2023-01-01T00:00:00Z",
@@ -288,8 +299,8 @@ def test_external_id_in_supports_targets_fails_against_catalog_claim() -> None:
         workspace_id="ws",
         project_id="proj",
         evidence_cutoff_at="2024-01-01T00:00:00Z",
-        authorized_artifact_ids=frozenset({f"{PREFIX}SHN-361"}),
-        index={f"{PREFIX}SHN-361": entry},
+        authorized_artifact_ids=frozenset({f"{PREFIX}SHN-187"}),
+        index={f"{PREFIX}SHN-187": entry},
     )
     with pytest.raises(CitationValidationError, match="does not support"):
         validate_citations_for_impact(impact, context=ctx)

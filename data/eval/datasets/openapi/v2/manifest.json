@@ -1,0 +1,88 @@
+{
+  "acceptance_grade": false,
+  "contract_identity": "OpenAI API",
+  "contract_path": "openapi.yaml",
+  "dataset_id": "kernector.datasets.openapi.v2",
+  "dataset_version": "v2",
+  "dual_reviewed": false,
+  "pairs": [
+    {
+      "baseline_commit": "8fc7f83b17d2c10bc2025ad503b5de55319e8d6b",
+      "baseline_committed_at": "2022-10-20T01:53:13Z",
+      "baseline_sha256": "76b4a3abea0243dc93aecdcb501415d4464b2ef9a55e09748a2b32cc7bc4f8fd",
+      "baseline_spec": "specs/openai_8fc7f83b17d2c10bc2025ad503b5de55319e8d6b.yaml",
+      "candidate_commit": "45a7d3cc4c6ea83ee8670c8335d4f89be35a9246",
+      "candidate_committed_at": "2022-11-02T22:42:40Z",
+      "candidate_ref": "datasets/openapi/v1/specs/openai_45a7d3cc4c6ea83ee8670c8335d4f89be35a9246.yaml",
+      "candidate_sha256": "1c98d2b3c54c2f9c12f9e7d955c03461a257bef62ef8949adfa2140cef0dd31e",
+      "candidate_spec": null,
+      "excluded_from_breaking_change_accuracy": false,
+      "independent_openapi_valid": true,
+      "openapi": "3.0.0",
+      "pair_id": "openai-8fc7f83b-45a7d3cc",
+      "revision_kind": "historical_public_revision_pair"
+    },
+    {
+      "baseline_commit": "a9b863bda6f269a40990ef413a4cc5262dfecd63",
+      "baseline_committed_at": "2022-06-07T19:00:08Z",
+      "baseline_sha256": "7dab9849170d1859ab500b5b7f5484a9636852a2e9e60b97131d71a6f74c65d7",
+      "baseline_spec": "specs/openai_a9b863bda6f269a40990ef413a4cc5262dfecd63.yaml",
+      "candidate_commit": "8fc7f83b17d2c10bc2025ad503b5de55319e8d6b",
+      "candidate_committed_at": "2022-10-20T01:53:13Z",
+      "candidate_ref": null,
+      "candidate_sha256": "76b4a3abea0243dc93aecdcb501415d4464b2ef9a55e09748a2b32cc7bc4f8fd",
+      "candidate_spec": "specs/openai_8fc7f83b17d2c10bc2025ad503b5de55319e8d6b.yaml",
+      "excluded_from_breaking_change_accuracy": true,
+      "independent_openapi_valid": false,
+      "openapi": "3.0.0",
+      "pair_id": "openai-a9b863bd-8fc7f83b",
+      "revision_kind": "historical_public_revision_pair",
+      "validation_negative_reason": "Baseline specification is independently invalid: 'oaiMeta' does not match any of the regexes: '^x-'."
+    }
+  ],
+  "preserved_v1_pairs": [
+    {
+      "baseline_ref": "datasets/openapi/v1/specs/openai_45a7d3cc4c6ea83ee8670c8335d4f89be35a9246.yaml",
+      "baseline_sha256": "1c98d2b3c54c2f9c12f9e7d955c03461a257bef62ef8949adfa2140cef0dd31e",
+      "candidate_ref": "datasets/openapi/v1/specs/openai_5b2ca2802bbe07c128d9ec1c4a6f9f5b3766201b.yaml",
+      "candidate_sha256": "303a54ce70f3168728d8aa03e07257f007504649ee325076851a04c5fff9f4c9",
+      "pair_id": "openai-45a7d3cc-5b2ca280"
+    },
+    {
+      "baseline_ref": "datasets/openapi/v1/specs/openai_a27cad2f601ad3a91d13931dd8679c3042bbae94.yaml",
+      "baseline_sha256": "72880aa285b86580554af8c4e523be5678f1e3036575fd999dd99cb9f6b0f570",
+      "candidate_ref": "datasets/openapi/v1/specs/openai_d9c3021a243c502a902d71c88b60800151425bf7.yaml",
+      "candidate_sha256": "de860dedf5991b88799b586bd1d3b52656c5e991c3a3939316b597d68a45686a",
+      "pair_id": "openai-a27cad2f-d9c3021a"
+    },
+    {
+      "baseline_ref": "datasets/openapi/v1/specs/openai_0873050c19e6aa01ab8529c96108bfa97b86ecbb.yaml",
+      "baseline_sha256": "11291470dc342ce585a4859fe0dccc70448f9f8872ea48b66a4c7d757ac27686",
+      "candidate_ref": "datasets/openapi/v1/specs/openai_f66aba4f16fbb060068e042110a01cc8e041545f.yaml",
+      "candidate_sha256": "af8f37509628d036514d79ed04becf9a4a712c35222fab32f387a1c43c52a487",
+      "pair_id": "openai-0873050c-f66aba4f"
+    },
+    {
+      "baseline_ref": "datasets/openapi/v1/specs/openai_d79e72ebf4fc5aeb0c9e37cf9f883014d0e05c1a.yaml",
+      "baseline_sha256": "539026a855ce9a14af5a9a673857f25b61e755aebb1bdf36352afaf563ceaf9b",
+      "candidate_ref": "datasets/openapi/v1/specs/openai_84a02f9accbb47ea4a377d271406f0e571c64bcb.yaml",
+      "candidate_sha256": "44f9636d0d85d6545b2e21594fa2222f18094855d64397bcd2152d55aab93c6d",
+      "pair_id": "openai-d79e72eb-84a02f9a"
+    },
+    {
+      "baseline_ref": "datasets/openapi/v1/specs/openai_84a02f9accbb47ea4a377d271406f0e571c64bcb.yaml",
+      "baseline_sha256": "44f9636d0d85d6545b2e21594fa2222f18094855d64397bcd2152d55aab93c6d",
+      "candidate_ref": "datasets/openapi/v1/specs/openai_bcebb19ea6f419e0aa129b54b0ee1079017536e7.yaml",
+      "candidate_sha256": "ea7b2ecc70628591ad27c818ae8d96f6d8a7ca97d263f4f805488b2c63bdd8fe",
+      "pair_id": "openai-84a02f9a-bcebb19e"
+    }
+  ],
+  "preserves_dataset": "datasets/openapi/v1",
+  "producer_repo": "https://github.com/openai/openai-openapi",
+  "separate_from": [
+    "shopnova",
+    "private_corpus"
+  ],
+  "synthetic_fixtures_excluded": true,
+  "v1_spec_bytes_copied": false
+}

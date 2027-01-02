@@ -1,0 +1,22 @@
+{
+  "config": "A",
+  "mode": "exploratory",
+  "acceptance_grade": false,
+  "measured": true,
+  "status": "exploratory_partial",
+  "sample_size": 5,
+  "latency_p50_ms": 25814,
+  "latency_p95_ms": 27794,
+  "cost_per_analysis_usd": null,
+  "citation_accuracy": 0.05555555555555555,
+  "claim_citation_valid": 1,
+  "claim_citation_total": 18,
+  "case_citation_valid": 0,
+  "case_citation_applicable": 3,
+  "precision": null,
+  "recall": null,
+  "f1": null,
+  "corpus": "shopnova",
+  "snapshot_origin": "current_content",
+  "notes": "Exploratory AskKnowledge smoke on 5 ShopNova cases. Current-content snapshots are not historical planning revisions. Citation validation failed closed on confirmed findings. Precision/Recall/F1 remain null without frozen GT."
+}

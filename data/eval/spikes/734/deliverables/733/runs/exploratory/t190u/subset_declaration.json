@@ -1,0 +1,15 @@
+{
+  "chat_model": "deepseek/deepseek-v4.1-flash",
+  "declared_at": "2026-12-30T11:07:25.758554+00:00",
+  "embedding_model": "qwen/qwen3-embedding-8b",
+  "held_out_included": false,
+  "note": "K0/K1 use isolated Kernector Hybrid RAG and DeepSeek chat. They are not mixed with N0s/N1s Claude Code scores.",
+  "reused_from": "t185u",
+  "subset": [
+    "PROS-001",
+    "PROS-004",
+    "PROS-008",
+    "PROS-009",
+    "PROS-012"
+  ]
+}

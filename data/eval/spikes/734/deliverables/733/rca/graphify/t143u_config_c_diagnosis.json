@@ -1,0 +1,12 @@
+{
+  "claim_citation_total": 0,
+  "generated_at": "2026-12-26T10:30:00+02:00",
+  "legitimate_abstention_cases": 30,
+  "llm_rerun": false,
+  "mean_graphify_hits": 161.0,
+  "reason": "Config C returns zero impacts because Graphify evidence identifiers are not independent Jira, requirement, or test citations. The citation catalog requires those independent supporting IDs, so every case legitimately abstains despite retrieval hits.",
+  "run_label": "t143u",
+  "sample_size": 30,
+  "source_run": "t137u",
+  "total_impacts": 0
+}

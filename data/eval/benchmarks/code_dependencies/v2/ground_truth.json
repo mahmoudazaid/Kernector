@@ -1,0 +1,1892 @@
+{
+  "acceptance_grade": false,
+  "approval_status": "draft",
+  "cases": [
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-001",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "doctype_list_js",
+          "source": "shopnova/hooks.py",
+          "target": "shopnova/public/js/sre_list.js"
+        },
+        {
+          "kind": "js_to_python_api",
+          "source": "shopnova/public/js/sre_list.js",
+          "target": "shopnova/api.py"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/api.py",
+          "reason": "reservation_counters currently returns total, reserved, and delivered only."
+        },
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/public/js/sre_list.js",
+          "reason": "inject_counter_bar currently renders Total, Reserved, and Delivered."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [
+        {
+          "label": "POSSIBLE_IMPACT",
+          "path": "shopnova/hooks.py",
+          "reason": "sre_list.js is already registered; registration need not change."
+        }
+      ],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 9,
+          "path": "shopnova/api.py",
+          "sha256": "3d6d6725345189ad63d952d44569ea23bc3cc1d8d148fc31ea21178fccc850c5",
+          "symbol": "reservation_counters"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 78,
+          "path": "shopnova/public/js/sre_list.js",
+          "sha256": "48f6b1ef64cd0f27fe47a2c11df5d3c479e1d5d6d9df1f64c7a41874e64df4cc",
+          "symbol": "inject_counter_bar"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 13,
+          "path": "shopnova/hooks.py",
+          "sha256": "1bb3b8f47f79696e3a016c7a90d5d51eb59fa9f034d8cb22acc2567e06882617",
+          "symbol": "doctype_list_js"
+        },
+        {
+          "dataset": "erpnext",
+          "line": 1,
+          "path": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "sha256": "1a1b0842b87d25d613ac91ba696ddb30cbdae3b028b89ebba6d31d2ee62304b7",
+          "symbol": "Stock Reservation Entry"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "reason": "Native status options include Cancelled."
+        }
+      ],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-002",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "consumes_item_name",
+          "source": "shopnova/public/js/sre_list.js",
+          "target": "erpnext/stock/doctype/item/item.json"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/public/js/sre_list.js",
+          "reason": "item_code formatter currently blanks the name only for SKU-NOVA-BLANK."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [
+        {
+          "label": "POSSIBLE_IMPACT",
+          "path": "shopnova/scripts/seed_phase3.py",
+          "reason": "ensure_items still seeds SKU-NOVA-BLANK with an empty name."
+        }
+      ],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 25,
+          "path": "shopnova/public/js/sre_list.js",
+          "sha256": "48f6b1ef64cd0f27fe47a2c11df5d3c479e1d5d6d9df1f64c7a41874e64df4cc",
+          "symbol": "item_code"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 72,
+          "path": "shopnova/scripts/seed_phase3.py",
+          "sha256": "307fd16ec965464d36262e96d1f64d2f34959f44bc26e0cde8a69a7e3dae06a3",
+          "symbol": "ensure_items"
+        },
+        {
+          "dataset": "erpnext",
+          "line": 1,
+          "path": "erpnext/stock/doctype/item/item.json",
+          "sha256": "e2e90063aa388a923bff521cb2ce31a7824deab10588129d5f3c61bf8bf00297",
+          "symbol": "Item"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "erpnext/stock/doctype/item/item.json",
+          "reason": "Item.item_name is the native product name source."
+        }
+      ],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-003",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "list_field_binding",
+          "source": "shopnova/public/js/sre_list.js",
+          "target": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/public/js/sre_list.js",
+          "reason": "add_fields includes reserved_qty, but no reserved_qty formatter exists."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 19,
+          "path": "shopnova/public/js/sre_list.js",
+          "sha256": "48f6b1ef64cd0f27fe47a2c11df5d3c479e1d5d6d9df1f64c7a41874e64df4cc",
+          "symbol": "add_fields reserved_qty"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 46,
+          "path": "shopnova/public/js/sre_list.js",
+          "sha256": "48f6b1ef64cd0f27fe47a2c11df5d3c479e1d5d6d9df1f64c7a41874e64df4cc",
+          "symbol": "delivered_qty"
+        },
+        {
+          "dataset": "erpnext",
+          "line": 1,
+          "path": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "sha256": "1a1b0842b87d25d613ac91ba696ddb30cbdae3b028b89ebba6d31d2ee62304b7",
+          "symbol": "reserved_qty"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "reason": "Native reserved_qty field."
+        }
+      ],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-004",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "title_field_list_column",
+          "source": "frappe/public/js/frappe/list/list_view.js",
+          "target": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json"
+        },
+        {
+          "kind": "title_field_list_fields",
+          "source": "frappe/model/meta.py",
+          "target": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json"
+        },
+        {
+          "kind": "list_overlay_registration",
+          "source": "shopnova/hooks.py",
+          "target": "shopnova/public/js/sre_list.js"
+        }
+      ],
+      "expected_impacts": [],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [
+        {
+          "label": "POSSIBLE_IMPACT",
+          "path": "shopnova/hooks.py",
+          "reason": "List overlay registration is already present."
+        }
+      ],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 14,
+          "path": "shopnova/public/js/sre_list.js",
+          "sha256": "48f6b1ef64cd0f27fe47a2c11df5d3c479e1d5d6d9df1f64c7a41874e64df4cc",
+          "symbol": "add_fields"
+        },
+        {
+          "dataset": "erpnext",
+          "line": 95,
+          "path": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "sha256": "1a1b0842b87d25d613ac91ba696ddb30cbdae3b028b89ebba6d31d2ee62304b7",
+          "symbol": "voucher_no"
+        },
+        {
+          "dataset": "erpnext",
+          "line": 485,
+          "path": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "sha256": "1a1b0842b87d25d613ac91ba696ddb30cbdae3b028b89ebba6d31d2ee62304b7",
+          "symbol": "title_field"
+        },
+        {
+          "dataset": "erpnext",
+          "line": 4,
+          "path": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+          "sha256": "df5e39df037c65603d0a22b44c35be56f564cda89bea02004fdf54e6b302bab1",
+          "symbol": "listview_settings"
+        },
+        {
+          "dataset": "frappe",
+          "line": 700,
+          "path": "frappe/public/js/frappe/list/list_view.js",
+          "sha256": "4c0f5185579140194665d9c09883c67fcea381520b5e4a853a5c1d73aea4b1aa",
+          "symbol": "title_field first column"
+        },
+        {
+          "dataset": "frappe",
+          "line": 368,
+          "path": "frappe/model/meta.py",
+          "sha256": "31f340657c5d15f3c0dc94922444added4362035b187778f58afac899276048e",
+          "symbol": "title_field list fields"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "shopnova/public/js/sre_list.js",
+          "reason": "ShopNova add_fields omits voucher_no, but the native list subject column already uses title_field."
+        },
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "reason": "voucher_no is the native title_field and is already the list subject column."
+        },
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+          "reason": "Native list settings do not add columns; title_field remains the subject column."
+        },
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "frappe/public/js/frappe/list/list_view.js",
+          "reason": "The first list column is the DocType title_field."
+        },
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "frappe/model/meta.py",
+          "reason": "get_list_fields includes title_field when it is missing from in_list_view."
+        }
+      ],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-005",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "js_to_python_api",
+          "source": "shopnova/public/js/sre_list.js",
+          "target": "shopnova/api.py"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/api.py",
+          "reason": "reserved currently counts Reserved, Partially Reserved, and Partially Used."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [
+        {
+          "label": "POSSIBLE_IMPACT",
+          "path": "shopnova/public/js/sre_list.js",
+          "reason": "Counter bar displays the reserved total returned by the API."
+        }
+      ],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 14,
+          "path": "shopnova/api.py",
+          "sha256": "3d6d6725345189ad63d952d44569ea23bc3cc1d8d148fc31ea21178fccc850c5",
+          "symbol": "reserved status bucket"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 97,
+          "path": "shopnova/public/js/sre_list.js",
+          "sha256": "48f6b1ef64cd0f27fe47a2c11df5d3c479e1d5d6d9df1f64c7a41874e64df4cc",
+          "symbol": "reserved callback"
+        },
+        {
+          "dataset": "erpnext",
+          "line": 1,
+          "path": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "sha256": "1a1b0842b87d25d613ac91ba696ddb30cbdae3b028b89ebba6d31d2ee62304b7",
+          "symbol": "status"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json",
+          "reason": "Native status values include Partially Used."
+        }
+      ],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-006",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "custom_field_default",
+          "source": "shopnova/setup.py",
+          "target": "shopnova/public/js/shopnova.js"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/public/js/shopnova.js",
+          "reason": "CANCELLING banner reads custom_banner_mode with default defect."
+        },
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/setup.py",
+          "reason": "custom_banner_mode default is defect."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 9,
+          "path": "shopnova/public/js/shopnova.js",
+          "sha256": "13d523db9ab3fb36d05999e72d76fbcc99d1e0ea07f0610661a79b39202364ba",
+          "symbol": "custom_banner_mode"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 42,
+          "path": "shopnova/setup.py",
+          "sha256": "7ac479a762f4c799dd76dc2ee3fa3fe5c6daeb2a3af75243c131bd8ff8d8325e",
+          "symbol": "custom_banner_mode"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-007",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "form_field_binding",
+          "source": "shopnova/public/js/shopnova.js",
+          "target": "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/public/js/shopnova.js",
+          "reason": "Summary is skipped only when hide_header_summary is set."
+        },
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json",
+          "reason": "hide_header_summary currently defaults off."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 35,
+          "path": "shopnova/public/js/shopnova.js",
+          "sha256": "13d523db9ab3fb36d05999e72d76fbcc99d1e0ea07f0610661a79b39202364ba",
+          "symbol": "hide_header_summary"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 50,
+          "path": "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.json",
+          "sha256": "b35dcf37a00b53805fb4c1301f66dc6c49fc71baa0733683b56d4080e8b48191",
+          "symbol": "hide_header_summary"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-008",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "child_table",
+          "source": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+          "target": "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+          "reason": "validate checks missing, unknown, and duplicate pairs, not equal source and target."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 6,
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+          "sha256": "aa8a41f5713467f53fbe963066d57efe5634cfd2a9276c1ca96e60744387e483",
+          "symbol": "validate"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 1,
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+          "sha256": "296100d9e392c152b321275f61f731012d26e88bb5ed9b7d2a44ed0ce10170a4",
+          "symbol": "SN Stock Transfer Rule"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+          "reason": "Transfer rule schema holds source_warehouse and target_warehouse."
+        }
+      ],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-009",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "form_field_binding",
+          "source": "shopnova/public/js/ops_dashboard.js",
+          "target": "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/public/js/ops_dashboard.js",
+          "reason": "Form script currently renders only the health banner."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [
+        {
+          "label": "POSSIBLE_IMPACT",
+          "path": "shopnova/scripts/seed_phase3.py",
+          "reason": "ensure_dashboards already seeds warehouse_summary values."
+        }
+      ],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 25,
+          "path": "shopnova/public/js/ops_dashboard.js",
+          "sha256": "bc18a30cd3f5fb9d7ddd2e603e35fd334627e1c7e797a85dc6f6a0321f603d37",
+          "symbol": "render_banner"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 79,
+          "path": "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+          "sha256": "bcc5f92403309b6653fb1ed4f380fff2efd0b9fd4b7303655dbeb6105da688f7",
+          "symbol": "warehouse_summary"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 193,
+          "path": "shopnova/scripts/seed_phase3.py",
+          "sha256": "307fd16ec965464d36262e96d1f64d2f34959f44bc26e0cde8a69a7e3dae06a3",
+          "symbol": "ensure_dashboards"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+          "reason": "warehouse_summary already exists on the doctype and is not rendered."
+        }
+      ],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-010",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "doctype_js",
+          "source": "shopnova/hooks.py",
+          "target": "shopnova/public/js/stock_item_ops.js"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "reason": "render_empty currently shows Warehouse Utilization section is empty for this active stock item."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 88,
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "sha256": "40339dc848b7748857aa45565330459df362af2b234aaa4e91f7d6f2ec62c632",
+          "symbol": "render_empty"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 18,
+          "path": "shopnova/hooks.py",
+          "sha256": "1bb3b8f47f79696e3a016c7a90d5d51eb59fa9f034d8cb22acc2567e06882617",
+          "symbol": "SN Stock Item Ops"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-011",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "role_permission",
+          "source": "shopnova/setup.py",
+          "target": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json",
+          "reason": "Permissions currently list System Manager and Fulfillment Ops Admin only."
+        },
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/setup.py",
+          "reason": "Inventory Viewer role is created and currently has no transfer-config permission row."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 88,
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json",
+          "sha256": "a631b3d1ce49b3f717703fc242bb3fabd7cf9751acd6342f576cf27ea1a02364",
+          "symbol": "permissions"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 23,
+          "path": "shopnova/setup.py",
+          "sha256": "7ac479a762f4c799dd76dc2ee3fa3fe5c6daeb2a3af75243c131bd8ff8d8325e",
+          "symbol": "_ensure_roles"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-012",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "doctype_js",
+          "source": "shopnova/hooks.py",
+          "target": "shopnova/public/js/ops_dashboard.js"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/public/js/ops_dashboard.js",
+          "reason": "empty mode currently shows No warehouses configured."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 33,
+          "path": "shopnova/public/js/ops_dashboard.js",
+          "sha256": "bc18a30cd3f5fb9d7ddd2e603e35fd334627e1c7e797a85dc6f6a0321f603d37",
+          "symbol": "empty banner copy"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 17,
+          "path": "shopnova/hooks.py",
+          "sha256": "1bb3b8f47f79696e3a016c7a90d5d51eb59fa9f034d8cb22acc2567e06882617",
+          "symbol": "SN Ops Dashboard"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-013",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "child_table",
+          "source": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+          "target": "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+          "reason": "validate currently does not check item_group existence."
+        },
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+          "reason": "item_group is an optional Link to Item Group."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 6,
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+          "sha256": "aa8a41f5713467f53fbe963066d57efe5634cfd2a9276c1ca96e60744387e483",
+          "symbol": "validate"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 31,
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+          "sha256": "296100d9e392c152b321275f61f731012d26e88bb5ed9b7d2a44ed0ce10170a4",
+          "symbol": "item_group"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-014",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "workspace_link",
+          "source": "shopnova/setup.py",
+          "target": "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.json"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/setup.py",
+          "reason": "_ensure_workspace links omit SN Transfer Partner."
+        },
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.json",
+          "reason": "SN Transfer Partner doctype exists and is not linked."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 95,
+          "path": "shopnova/setup.py",
+          "sha256": "7ac479a762f4c799dd76dc2ee3fa3fe5c6daeb2a3af75243c131bd8ff8d8325e",
+          "symbol": "_ensure_workspace"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 1,
+          "path": "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.json",
+          "sha256": "626738b3c67fc56a13adb8ebd702150e57412e90fdd007bb99ea8260c6f412d5",
+          "symbol": "SN Transfer Partner"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-015",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "fixture_for_formatter",
+          "source": "shopnova/scripts/seed_phase2.py",
+          "target": "shopnova/public/js/sre_list.js"
+        }
+      ],
+      "expected_impacts": [],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [
+        {
+          "label": "POSSIBLE_IMPACT",
+          "path": "shopnova/scripts/seed_phase3.py",
+          "reason": "Phase-3 seed already retains the same blank-name fixture."
+        }
+      ],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 166,
+          "path": "shopnova/scripts/seed_phase2.py",
+          "sha256": "c96614d96132e7b0d7660a98ddbfae6132d692ebc7e142c72d0fe4d3ad99c46a",
+          "symbol": "SKU-NOVA-BLANK"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 27,
+          "path": "shopnova/public/js/sre_list.js",
+          "sha256": "48f6b1ef64cd0f27fe47a2c11df5d3c479e1d5d6d9df1f64c7a41874e64df4cc",
+          "symbol": "SKU-NOVA-BLANK"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 76,
+          "path": "shopnova/scripts/seed_phase3.py",
+          "sha256": "307fd16ec965464d36262e96d1f64d2f34959f44bc26e0cde8a69a7e3dae06a3",
+          "symbol": "SKU-NOVA-BLANK"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "shopnova/scripts/seed_phase2.py",
+          "reason": "Phase-2 seed already creates the blank-name fixture."
+        },
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "shopnova/public/js/sre_list.js",
+          "reason": "The list formatter already special-cases the blank-name fixture."
+        }
+      ],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-016",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "table_options",
+          "source": "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+          "target": "shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.json"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/public/js/ops_dashboard.js",
+          "reason": "Form script currently renders only the health banner."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [
+        {
+          "label": "POSSIBLE_IMPACT",
+          "path": "shopnova/scripts/seed_phase3.py",
+          "reason": "ensure_dashboards already seeds metrics rows."
+        }
+      ],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 25,
+          "path": "shopnova/public/js/ops_dashboard.js",
+          "sha256": "bc18a30cd3f5fb9d7ddd2e603e35fd334627e1c7e797a85dc6f6a0321f603d37",
+          "symbol": "render_banner"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 68,
+          "path": "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+          "sha256": "bcc5f92403309b6653fb1ed4f380fff2efd0b9fd4b7303655dbeb6105da688f7",
+          "symbol": "metrics"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 1,
+          "path": "shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.json",
+          "sha256": "f317bb78f6d2c72466144d7d59b9e360e1b0da9f5f5c05da014288882fb08502",
+          "symbol": "SN Ops Metric Row"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 200,
+          "path": "shopnova/scripts/seed_phase3.py",
+          "sha256": "307fd16ec965464d36262e96d1f64d2f34959f44bc26e0cde8a69a7e3dae06a3",
+          "symbol": "metrics seed"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json",
+          "reason": "The metrics table already exists and is not rendered."
+        },
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "shopnova/shopnova/doctype/sn_ops_metric_row/sn_ops_metric_row.json",
+          "reason": "The metrics child doctype already exists as the table options."
+        }
+      ],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-017",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "js_to_python_api",
+          "source": "shopnova/public/js/sre_list.js",
+          "target": "shopnova/api.py"
+        }
+      ],
+      "expected_impacts": [],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [
+        {
+          "label": "POSSIBLE_IMPACT",
+          "path": "playwright/capture_phase2.py",
+          "reason": "Phase-2 capture is screenshot capture, not an assertion test."
+        }
+      ],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 84,
+          "path": "shopnova/public/js/sre_list.js",
+          "sha256": "48f6b1ef64cd0f27fe47a2c11df5d3c479e1d5d6d9df1f64c7a41874e64df4cc",
+          "symbol": "data-key"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 1,
+          "path": "playwright/capture_phase2.py",
+          "sha256": "d6d70433e735fde89e524a1e99fb9617b92cd7a86efafb6586e7455564030524",
+          "symbol": "capture_phase2"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 9,
+          "path": "shopnova/api.py",
+          "sha256": "3d6d6725345189ad63d952d44569ea23bc3cc1d8d148fc31ea21178fccc850c5",
+          "symbol": "reservation_counters"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "shopnova/public/js/sre_list.js",
+          "reason": "Counter pills already expose selectors; production code need not change to add an assertion."
+        },
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "shopnova/api.py",
+          "reason": "reservation_counters supplies the values shown by the pills."
+        }
+      ],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-018",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "doctype_js",
+          "source": "shopnova/hooks.py",
+          "target": "shopnova/public/js/stock_item_ops.js"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "reason": "not_found currently links to /desk/item."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 74,
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "sha256": "40339dc848b7748857aa45565330459df362af2b234aaa4e91f7d6f2ec62c632",
+          "symbol": "not_found return link"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 18,
+          "path": "shopnova/hooks.py",
+          "sha256": "1bb3b8f47f79696e3a016c7a90d5d51eb59fa9f034d8cb22acc2567e06882617",
+          "symbol": "SN Stock Item Ops"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-019",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "child_table",
+          "source": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json",
+          "target": "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+          "reason": "priority default is currently 10."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [
+        {
+          "label": "POSSIBLE_IMPACT",
+          "path": "shopnova/scripts/seed_phase2.py",
+          "reason": "Phase-2 seed writes explicit transfer-rule priorities 10, 20 and 30."
+        }
+      ],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 38,
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json",
+          "sha256": "296100d9e392c152b321275f61f731012d26e88bb5ed9b7d2a44ed0ce10170a4",
+          "symbol": "priority"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 74,
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json",
+          "sha256": "a631b3d1ce49b3f717703fc242bb3fabd7cf9751acd6342f576cf27ea1a02364",
+          "symbol": "transfer_rules"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 462,
+          "path": "shopnova/scripts/seed_phase2.py",
+          "sha256": "c96614d96132e7b0d7660a98ddbfae6132d692ebc7e142c72d0fe4d3ad99c46a",
+          "symbol": "priority"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json",
+          "reason": "transfer_rules is the child-table binding to SN Stock Transfer Rule."
+        }
+      ],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-020",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "seed_doctype",
+          "source": "shopnova/scripts/seed_phase3.py",
+          "target": "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.json"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.json",
+          "reason": "fill_rate_pct is a stored channel metric field."
+        },
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/scripts/seed_phase3.py",
+          "reason": "ensure_channels writes fill_rate_pct fixtures."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 60,
+          "path": "shopnova/shopnova/doctype/sn_channel_metric/sn_channel_metric.json",
+          "sha256": "75579e89767f2b933cfa9e17aeb89e80ec7cb60a9d13fe2c74ca26aac3f15514",
+          "symbol": "fill_rate_pct"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 166,
+          "path": "shopnova/scripts/seed_phase3.py",
+          "sha256": "307fd16ec965464d36262e96d1f64d2f34959f44bc26e0cde8a69a7e3dae06a3",
+          "symbol": "ensure_channels"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-021",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "seed_doctype",
+          "source": "shopnova/scripts/seed_phase3.py",
+          "target": "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.json"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.json",
+          "reason": "threshold is a stored KPI policy field."
+        },
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/scripts/seed_phase3.py",
+          "reason": "ensure_kpi_policies seeds policy rows."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 56,
+          "path": "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.json",
+          "sha256": "57e6cd58540dc532ff95e06e6fb074d5c3b139c1c2ab26552e4eb1e13bf4ebd7",
+          "symbol": "threshold"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 111,
+          "path": "shopnova/scripts/seed_phase3.py",
+          "sha256": "307fd16ec965464d36262e96d1f64d2f34959f44bc26e0cde8a69a7e3dae06a3",
+          "symbol": "ensure_kpi_policies"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-022",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "fixture_for_form",
+          "source": "shopnova/scripts/seed_phase3.py",
+          "target": "shopnova/public/js/stock_item_ops.js"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/scripts/seed_phase3.py",
+          "reason": "ensure_stock_item_ops writes utilization fixtures and show_warehouse_util."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [
+        {
+          "label": "POSSIBLE_IMPACT",
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "reason": "render_empty uses show_warehouse_util."
+        }
+      ],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 244,
+          "path": "shopnova/scripts/seed_phase3.py",
+          "sha256": "307fd16ec965464d36262e96d1f64d2f34959f44bc26e0cde8a69a7e3dae06a3",
+          "symbol": "ensure_stock_item_ops"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 88,
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "sha256": "40339dc848b7748857aa45565330459df362af2b234aaa4e91f7d6f2ec62c632",
+          "symbol": "show_warehouse_util"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-023",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "shared_superseded_list",
+          "source": "shopnova/setup.py",
+          "target": "shopnova/scripts/drop_superseded.py"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/scripts/drop_superseded.py",
+          "reason": "Force-drop currently lists four superseded DocTypes."
+        },
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/setup.py",
+          "reason": "_drop_superseded_doctypes lists the same four DocTypes."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 9,
+          "path": "shopnova/scripts/drop_superseded.py",
+          "sha256": "5197152465531e58f67c5c6038f4f84115aa52341a075dd3b89ac0d839863180",
+          "symbol": "superseded"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 196,
+          "path": "shopnova/setup.py",
+          "sha256": "7ac479a762f4c799dd76dc2ee3fa3fe5c6daeb2a3af75243c131bd8ff8d8325e",
+          "symbol": "_drop_superseded_doctypes"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-024",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "writes_stock_settings",
+          "source": "shopnova/scripts/ensure_erpnext_masters.py",
+          "target": "erpnext/stock/doctype/stock_settings/stock_settings.json"
+        },
+        {
+          "kind": "writes_stock_settings",
+          "source": "shopnova/scripts/seed_phase2.py",
+          "target": "erpnext/stock/doctype/stock_settings/stock_settings.json"
+        }
+      ],
+      "expected_impacts": [],
+      "expected_tests": [
+        "erpnext/stock/doctype/stock_reservation_entry/test_stock_reservation_entry.py"
+      ],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 110,
+          "path": "shopnova/scripts/ensure_erpnext_masters.py",
+          "sha256": "fc50ebbd62a0aae5fde3cba69281e8533c4d80cf724076342984e47acbb154e0",
+          "symbol": "enable_stock_reservation"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 29,
+          "path": "shopnova/scripts/seed_phase2.py",
+          "sha256": "c96614d96132e7b0d7660a98ddbfae6132d692ebc7e142c72d0fe4d3ad99c46a",
+          "symbol": "_enable_stock_reservation"
+        },
+        {
+          "dataset": "erpnext",
+          "line": 63,
+          "path": "erpnext/stock/doctype/stock_settings/stock_settings.json",
+          "sha256": "8acf634a3a76738321c5e701a85a811d194244cfde96f5c49cf2db37225d8083",
+          "symbol": "enable_stock_reservation"
+        },
+        {
+          "dataset": "erpnext",
+          "line": 31,
+          "path": "erpnext/stock/doctype/stock_reservation_entry/test_stock_reservation_entry.py",
+          "sha256": "1ad67fa78250d540154d7d60e0d52f4309be18b15276e44d74fff92752f8a9ee",
+          "symbol": "test_validate_stock_reservation_settings"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "shopnova/scripts/ensure_erpnext_masters.py",
+          "reason": "Master-data setup already keeps native stock reservation enabled."
+        },
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "shopnova/scripts/seed_phase2.py",
+          "reason": "Phase-2 seed already keeps native stock reservation enabled."
+        },
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "erpnext/stock/doctype/stock_settings/stock_settings.json",
+          "reason": "enable_stock_reservation is a native Stock Settings field."
+        }
+      ],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-025",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "doctype_js",
+          "source": "shopnova/hooks.py",
+          "target": "shopnova/public/js/stock_item_ops.js"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "reason": "refresh currently applies page_title to the form and page title."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 8,
+          "path": "shopnova/public/js/stock_item_ops.js",
+          "sha256": "40339dc848b7748857aa45565330459df362af2b234aaa4e91f7d6f2ec62c632",
+          "symbol": "page_title"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 18,
+          "path": "shopnova/hooks.py",
+          "sha256": "1bb3b8f47f79696e3a016c7a90d5d51eb59fa9f034d8cb22acc2567e06882617",
+          "symbol": "SN Stock Item Ops"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-026",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "seed_doctype",
+          "source": "shopnova/scripts/seed_phase3.py",
+          "target": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.json"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.json",
+          "reason": "authorized is a stored transfer-link field."
+        },
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/scripts/seed_phase3.py",
+          "reason": "ensure_transfer_links seeds authorized=1."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 75,
+          "path": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.json",
+          "sha256": "7779ae7eeb8c59dff810b6ba59067e836d6206952410b17ec0a0412e75eea238",
+          "symbol": "authorized"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 138,
+          "path": "shopnova/scripts/seed_phase3.py",
+          "sha256": "307fd16ec965464d36262e96d1f64d2f34959f44bc26e0cde8a69a7e3dae06a3",
+          "symbol": "ensure_transfer_links"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-027",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "app_include_css",
+          "source": "shopnova/hooks.py",
+          "target": "shopnova/public/css/shopnova.css"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/public/css/shopnova.css",
+          "reason": "--sn-brand is currently #0f766e."
+        }
+      ],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 3,
+          "path": "shopnova/public/css/shopnova.css",
+          "sha256": "a2763167a770215bb0001198cf6c379d614c6984590602632378a39c62c3ac87",
+          "symbol": "--sn-brand"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 8,
+          "path": "shopnova/hooks.py",
+          "sha256": "1bb3b8f47f79696e3a016c7a90d5d51eb59fa9f034d8cb22acc2567e06882617",
+          "symbol": "app_include_css"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "shopnova/hooks.py",
+          "reason": "app_include_css already loads shopnova.css; registration need not change to alter the brand color."
+        }
+      ],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-028",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "document_validate_lifecycle",
+          "source": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+          "target": "frappe/model/document.py"
+        }
+      ],
+      "expected_impacts": [],
+      "expected_tests": [
+        "frappe/tests/test_document.py"
+      ],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 6,
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+          "sha256": "aa8a41f5713467f53fbe963066d57efe5634cfd2a9276c1ca96e60744387e483",
+          "symbol": "validate"
+        },
+        {
+          "dataset": "frappe",
+          "line": 1074,
+          "path": "frappe/model/document.py",
+          "sha256": "1978715199c79c33ca94aa0993931f4f290e10e21b0a9db72ace4bbd8045ab56",
+          "symbol": "_validate"
+        },
+        {
+          "dataset": "frappe",
+          "line": 1740,
+          "path": "frappe/model/document.py",
+          "sha256": "1978715199c79c33ca94aa0993931f4f290e10e21b0a9db72ace4bbd8045ab56",
+          "symbol": "run_method validate"
+        },
+        {
+          "dataset": "frappe",
+          "line": 370,
+          "path": "frappe/tests/test_document.py",
+          "sha256": "4215d0554d7be7a60afa69e330f87c6759e23e5155581149fe4b46b234ca272e",
+          "symbol": "test_validate"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+          "reason": "SNStockTransferConfig.validate already runs through the Frappe Document save path."
+        },
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "frappe/model/document.py",
+          "reason": "Document._validate and save/submit call run_method(\"validate\")."
+        }
+      ],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-029",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "writes_stock_settings",
+          "source": "shopnova/scripts/ensure_erpnext_masters.py",
+          "target": "erpnext/stock/doctype/stock_settings/stock_settings.json"
+        }
+      ],
+      "expected_impacts": [
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/scripts/ensure_erpnext_masters.py",
+          "reason": "Setup writes enable_stock_reservation=1."
+        },
+        {
+          "label": "REQUIRED_IMPACT",
+          "path": "shopnova/scripts/seed_phase2.py",
+          "reason": "Phase-2 seed also enables stock reservation."
+        }
+      ],
+      "expected_tests": [
+        "erpnext/stock/doctype/stock_reservation_entry/test_stock_reservation_entry.py"
+      ],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 110,
+          "path": "shopnova/scripts/ensure_erpnext_masters.py",
+          "sha256": "fc50ebbd62a0aae5fde3cba69281e8533c4d80cf724076342984e47acbb154e0",
+          "symbol": "enable_stock_reservation"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 33,
+          "path": "shopnova/scripts/seed_phase2.py",
+          "sha256": "c96614d96132e7b0d7660a98ddbfae6132d692ebc7e142c72d0fe4d3ad99c46a",
+          "symbol": "enable_stock_reservation"
+        },
+        {
+          "dataset": "erpnext",
+          "line": 63,
+          "path": "erpnext/stock/doctype/stock_settings/stock_settings.json",
+          "sha256": "8acf634a3a76738321c5e701a85a811d194244cfde96f5c49cf2db37225d8083",
+          "symbol": "enable_stock_reservation"
+        },
+        {
+          "dataset": "erpnext",
+          "line": 31,
+          "path": "erpnext/stock/doctype/stock_reservation_entry/test_stock_reservation_entry.py",
+          "sha256": "1ad67fa78250d540154d7d60e0d52f4309be18b15276e44d74fff92752f8a9ee",
+          "symbol": "test_validate_stock_reservation_settings"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "erpnext/stock/doctype/stock_settings/stock_settings.json",
+          "reason": "Native enable_stock_reservation field."
+        }
+      ],
+      "temporal_label": "prospective"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "PROS-030",
+      "dual_reviewed": false,
+      "expected_dependencies": [
+        {
+          "kind": "js_to_python_api",
+          "source": "shopnova/public/js/sre_list.js",
+          "target": "shopnova/api.py"
+        },
+        {
+          "kind": "whitelist_dispatch",
+          "source": "shopnova/api.py",
+          "target": "frappe/handler.py"
+        }
+      ],
+      "expected_impacts": [],
+      "expected_tests": [],
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "owner_review",
+        "shopnova_unit_tests"
+      ],
+      "owner_decision": "",
+      "possible_impacts": [
+        {
+          "label": "POSSIBLE_IMPACT",
+          "path": "shopnova/public/js/sre_list.js",
+          "reason": "List overlay already calls shopnova.api.reservation_counters."
+        }
+      ],
+      "review_status": "draft",
+      "source_evidence": [
+        {
+          "dataset": "shopnova",
+          "line": 8,
+          "path": "shopnova/api.py",
+          "sha256": "3d6d6725345189ad63d952d44569ea23bc3cc1d8d148fc31ea21178fccc850c5",
+          "symbol": "frappe.whitelist"
+        },
+        {
+          "dataset": "shopnova",
+          "line": 93,
+          "path": "shopnova/public/js/sre_list.js",
+          "sha256": "48f6b1ef64cd0f27fe47a2c11df5d3c479e1d5d6d9df1f64c7a41874e64df4cc",
+          "symbol": "reservation_counters call"
+        },
+        {
+          "dataset": "frappe",
+          "line": 68,
+          "path": "frappe/handler.py",
+          "sha256": "0b595c63364007c03c2a32bed019a6d5e288d122f99a9fa48440790822d8bcd8",
+          "symbol": "execute_cmd"
+        },
+        {
+          "dataset": "frappe",
+          "line": 14,
+          "path": "frappe/handler.py",
+          "sha256": "0b595c63364007c03c2a32bed019a6d5e288d122f99a9fa48440790822d8bcd8",
+          "symbol": "is_whitelisted import"
+        },
+        {
+          "dataset": "frappe",
+          "line": 86,
+          "path": "frappe/handler.py",
+          "sha256": "0b595c63364007c03c2a32bed019a6d5e288d122f99a9fa48440790822d8bcd8",
+          "symbol": "is_whitelisted call"
+        }
+      ],
+      "status": "draft",
+      "supporting_evidence": [
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "shopnova/api.py",
+          "reason": "reservation_counters is already decorated with @frappe.whitelist()."
+        },
+        {
+          "label": "SUPPORTING_EVIDENCE",
+          "path": "frappe/handler.py",
+          "reason": "execute_cmd calls is_whitelisted, which is imported from frappe rather than defined on handler.py."
+        }
+      ],
+      "temporal_label": "prospective"
+    }
+  ],
+  "dataset_id": "kernector.datasets.shopnova.source_snapshot.v1",
+  "dataset_sha256": "b3789fbbe27f31fe4704a92b94c193bf6cab056173dcd957e9200035b5291d0b",
+  "dataset_version": "v1",
+  "dual_reviewed": false,
+  "eligible_core_count": 0,
+  "frozen": false,
+  "independent_of": [
+    "Graphify predictions",
+    "Kernector predictions"
+  ],
+  "note": "Draft labels prepared from verified ShopNova, ERPNext, and Frappe snapshots. Owner review is pending. Labels are prospective, not historical.",
+  "schema_version": "kernector.benchmarks.code_dependencies.v2",
+  "source_branch": "feat/733-comparative-benchmark",
+  "temporal_label": "prospective"
+}

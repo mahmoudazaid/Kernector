@@ -1,0 +1,45 @@
+{
+  "anthropic_key_present": false,
+  "blockers": [
+    "no authorized OpenRouter, OpenAI, or Gemini embedding credential",
+    "workspace AI embedding profile not found",
+    "Kernector build_embedding_model supports OpenRouter, OpenAI, and Gemini only; Ollama chat models are not an authorized embedding adapter"
+  ],
+  "embedding": {
+    "error": "Missing OPENROUTER_API_KEY. Add it to .env before embedding.",
+    "error_type": "ConfigurationError",
+    "ok": false
+  },
+  "gemini_key_present": false,
+  "hybrid_alpha": 0.5,
+  "hybrid_enabled": true,
+  "index_built": false,
+  "ingest": {
+    "error": "Missing OPENROUTER_API_KEY. Add it to .env before embedding.",
+    "error_type": "ConfigurationError",
+    "ok": false
+  },
+  "k0_ran": false,
+  "k1_ran": false,
+  "lexical_substituted": false,
+  "live_catalog_used": false,
+  "openai_key_present": false,
+  "openrouter_key_present": false,
+  "retrieval_limit": 5,
+  "retrieve": {
+    "error": "Missing OPENROUTER_API_KEY. Add it to .env before embedding.",
+    "error_type": "ConfigurationError",
+    "ok": false
+  },
+  "status": "BLOCKED",
+  "workspace_chat": {
+    "error": "profile not found",
+    "error_type": "ProfileNotFoundError",
+    "ok": false
+  },
+  "workspace_embedding": {
+    "error": "profile not found",
+    "error_type": "ProfileNotFoundError",
+    "ok": false
+  }
+}

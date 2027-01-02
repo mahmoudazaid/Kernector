@@ -1,0 +1,62 @@
+{
+  "label": "diagnostic_not_acceptance_grade",
+  "dual_reviewed": false,
+  "acceptance_grade": false,
+  "dataset": "REAL_API_CONTROLLED_CHANGES",
+  "private_bodies": "local_only",
+  "scenario_count": 38,
+  "executed": 28,
+  "not_applicable_excluded": 10,
+  "matched_expected": 24,
+  "metrics_executed_only": {
+    "tp": 10,
+    "fp": 0,
+    "tn": 16,
+    "fn": 2,
+    "precision": 1.0,
+    "recall": 0.8333333333333334,
+    "f1": 0.9090909090909091,
+    "accuracy": 0.9285714285714286,
+    "sample_size": 28
+  },
+  "mismatches": [
+    {
+      "scenario_id": "private_spec_a-remove-query-param",
+      "category": "parameter_removal",
+      "expected_breaking": true,
+      "predicted_breaking": false,
+      "classification": "unknown",
+      "change_ids": [
+        "request-parameter-removed"
+      ]
+    },
+    {
+      "scenario_id": "private_spec_a-description-only",
+      "category": "documentation_only",
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "classification": "unknown",
+      "change_ids": []
+    },
+    {
+      "scenario_id": "private_spec_a-require-security",
+      "category": "authentication_requirement",
+      "expected_breaking": true,
+      "predicted_breaking": false,
+      "classification": "non_breaking",
+      "change_ids": [
+        "api-global-security-added",
+        "api-security-component-added"
+      ]
+    },
+    {
+      "scenario_id": "private_spec_b-description-only",
+      "category": "documentation_only",
+      "expected_breaking": false,
+      "predicted_breaking": false,
+      "classification": "unknown",
+      "change_ids": []
+    }
+  ],
+  "note": "Mutation intent labels are not dual-reviewed. NOT_APPLICABLE scenarios excluded from accuracy."
+}

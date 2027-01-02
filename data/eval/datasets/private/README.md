@@ -19,7 +19,9 @@ data/eval/datasets/private/<name>/{corpus.json,dataset_meta.json}
 
 ## Rules
 
-- Do **not** commit raw tickets, attachments, credentials, or PII
+- Do **not** commit raw tickets, attachments, credentials, source archives, or PII
+- ShopNova and ERPNext source zips live under `shopnova/source_snapshots/` and
+  `erpnext/source_snapshots/`; commit only sanitized manifests
 - Do **not** transmit corpus bytes without explicit operator authorization
 - Processing stays local; reports may include **sanitized fingerprints** only
 - Approval gates still apply: `integrity_status` must be `approved` before measured eval

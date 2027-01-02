@@ -1,0 +1,85 @@
+{
+  "blockers": {
+    "acceptance_gt": "Prospective v2 Ground Truth is draft, not dual-reviewed, eligible_core=0, and acceptance_grade=false",
+    "confluence": "Confluence is unavailable on the authorized Jira Cloud site",
+    "embedding": "No OpenRouter/OpenAI/Gemini embedding credential is available",
+    "n2_jira": null,
+    "n3_jira": null,
+    "n4": null,
+    "n5": null,
+    "n6": null,
+    "shopnova_hash": "corpus_hash_drift_awaiting_reapproval"
+  },
+  "claude": {
+    "auth_method": "claude.ai",
+    "installed": true,
+    "logged_in": true,
+    "path": "<home>/.local/bin/claude",
+    "plan_tier": "pro",
+    "subscription_type": "pro",
+    "version": "2.1.358 (Claude Code)"
+  },
+  "claude_mcp_list": "Checking MCP server health\u2026\n\nclaude.ai Claude Docs: https://api.anthropic.com/v1/pages/mcp - \u2714 Connected\nclaude.ai Google Drive: https://drivemcp.googleapis.com/mcp/v1 - \u2714 Connected\nclaude.ai Gmail: https://gmailmcp.googleapis.com/mcp/v1 - \u2714 Connected\nkernector: http://127.0.0.1:8100/mcp (HTTP) - \u2714 Connected\natlassian: https://mcp.atlassian.com/v2/mcp (HTTP) - \u2714 Connected",
+  "cursor": {
+    "api_key_set": false,
+    "installed": true,
+    "logged_in": true,
+    "path": "<home>/.local/bin/agent",
+    "status_text": "\u2713 Logged in as mahmoudazaid23+cursor@gmail.com",
+    "version": "2026.12.29-c9d2c23"
+  },
+  "cursor_mcp_list": "kernector: ready\natlassian: ready\njira: disabled",
+  "graphify": {
+    "erpnext_graph": true,
+    "frappe_graph": true,
+    "installed": true,
+    "shopnova_graph": true,
+    "version": "graphify 0.9.130"
+  },
+  "ground_truth": {
+    "acceptance_eligible": false,
+    "api_gt_acceptance_grade": false,
+    "api_gt_dual_reviewed": false,
+    "shopnova_corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+    "shopnova_integrity_status": "corpus_hash_drift_awaiting_reapproval",
+    "v2_acceptance_grade": false,
+    "v2_approval_status": "draft",
+    "v2_dual_reviewed": false,
+    "v2_eligible_core_count": 0,
+    "v2_gt_acceptance_grade": false,
+    "v2_gt_approval_status": "draft"
+  },
+  "jira_dc_cursor_enabled": false,
+  "jira_mcp_claude_connected": true,
+  "jira_mcp_cursor_connected": true,
+  "kernector_mcp": {
+    "blocker": null,
+    "claude_connected": true,
+    "cursor_connected": true,
+    "embedding_env_file": false,
+    "embedding_env_keys": [],
+    "embedding_gap": true,
+    "health_preview": "{\"status\":\"ok\"}",
+    "profile_token_configured": true,
+    "reachable": true
+  },
+  "oasdiff": {
+    "docker_image": "tufin/oasdiff:v1.44.0",
+    "path_binary": null,
+    "version": "oasdiff version v1.44.0"
+  },
+  "official_docs": {
+    "atlassian_rovo_mcp": "https://developer.atlassian.com/cloud/rovo-mcp/",
+    "claude_code": "https://code.claude.com/docs/en/how-claude-code-works",
+    "claude_mcp": "https://code.claude.com/docs/en/mcp",
+    "cursor": "https://cursor.com/docs",
+    "oasdiff": "https://github.com/oasdiff/oasdiff"
+  },
+  "probed_at": "2026-12-30T20:25:23.758152+00:00",
+  "snapshots": {
+    "erpnext": true,
+    "frappe": true,
+    "openapi": true,
+    "shopnova": true
+  }
+}

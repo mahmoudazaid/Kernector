@@ -1,0 +1,90 @@
+{
+  "acceptance_grade": false,
+  "generated_at": "2026-12-23T14:19:07.679798Z",
+  "installed_version": "graphify 0.9.130",
+  "official_docs": "https://docs.graphify.com/open-source/overview",
+  "official_repository": "https://github.com/Graphify-Labs/graphify",
+  "pypi_latest": "0.9.132",
+  "rows": [
+    {
+      "capability": "Installed package",
+      "current_kernector_usage": "graphify 0.9.130 from .venv/bin/graphify",
+      "evidence": "graphify --version; which graphify is empty",
+      "gap": "PATH has no graphify binary; evaluation uses .venv/bin/graphify. PyPI latest is 0.9.132.",
+      "official_recommended_usage": "PyPI graphifyy, CLI graphify / graphify-mcp",
+      "potential_impact": "CLI availability depends on the evaluation virtualenv."
+    },
+    {
+      "capability": "Code graph construction",
+      "current_kernector_usage": "Per-repo graph.json under shopnova_source/erpnext_source/frappe_source",
+      "evidence": "t76u_shopnova_codeonly extract of 61 code files",
+      "gap": "Current ShopNova graph is AST-origin but still contains concept/rationale nodes. --code-only rebuild still emits those node types.",
+      "official_recommended_usage": "graphify extract . --code-only for local AST; no API key",
+      "potential_impact": "code_only does not remove concept/rationale nodes and does not add framework registration edges."
+    },
+    {
+      "capability": "Semantic extraction",
+      "current_kernector_usage": "Source graphs only; no semantic rebuild in this investigation",
+      "evidence": "environment key presence check without printing values",
+      "gap": "OPENROUTER/OPENAI/ANTHROPIC keys unset, so semantic extraction is BLOCKED",
+      "official_recommended_usage": "Documents, papers, images, and video need a model",
+      "potential_impact": "GV6 semantic path cannot run"
+    },
+    {
+      "capability": "Query and traversal",
+      "current_kernector_usage": "build_graphify_query title+40-word excerpt; CLI budget 1200 depth 2; affected on first 3 seeds",
+      "evidence": "graphify/cli.py query defaults; graphify_cli.build_graphify_query",
+      "gap": "Kernector uses sentence queries and a lower budget. Native matching is keyword/label based.",
+      "official_recommended_usage": "graphify query default budget 2000 depth 2; MCP query_graph depth 3; matching uses label/keyword tokens",
+      "potential_impact": "Raw Jira descriptions are unsuitable Graphify questions."
+    },
+    {
+      "capability": "Native agent workflow",
+      "current_kernector_usage": "Always query+affected+registration recovery; no terse lookups; no vocab expansion",
+      "evidence": "installed graphify/skill.md For /graphify query",
+      "gap": "Native skill routing is bypassed",
+      "official_recommended_usage": "Skill: existing graph -> vocab expansion; terse def/callers/callees/importers for structural lookups; query for broad questions",
+      "potential_impact": "Identifier lookups that work with def/query may fail when wrapped in ticket prose"
+    },
+    {
+      "capability": "MCP GraphRAG tools",
+      "current_kernector_usage": "CLI only; MCP unused",
+      "evidence": "in-process _query_graph_text vs graphify query",
+      "gap": "Native MCP path unused; CLI depth 2 vs MCP depth 3",
+      "official_recommended_usage": "graphify-mcp query_graph, affected, get_node, get_neighbors, get_community, god_nodes",
+      "potential_impact": "CLI identifier query returns fewer nodes than MCP depth 3"
+    },
+    {
+      "capability": "Community detection and summaries",
+      "current_kernector_usage": "Unused during retrieval",
+      "evidence": "docs.graphify.com overview; graphify extract outputs",
+      "gap": "Kernector does not consume communities or graph summaries",
+      "official_recommended_usage": "Leiden clustering; GRAPH_REPORT.md hubs/communities",
+      "potential_impact": "Low for file-level dependency retrieval; unused native summaries"
+    },
+    {
+      "capability": "Multiple repositories",
+      "current_kernector_usage": "Query three graphs separately and union hits",
+      "evidence": "merged graph StockReservationEntry inherits ERPNext-local Document node",
+      "gap": "Merged graph exists but current retrieval queries graphs independently. Merge still misses JS-to-Python and hooks registration edges.",
+      "official_recommended_usage": "Build each repo, then graphify merge-graphs",
+      "potential_impact": "Cross-repo inherit remains unresolved even after merge"
+    },
+    {
+      "capability": "Framework registration",
+      "current_kernector_usage": "Evaluation-only registration recovery from hooks.py source, not Graphify edges",
+      "evidence": "shopnova_hooks degree 0; extract warning hooks.py yielded no symbols",
+      "gap": "Graph construction gap, recovered only by Kernector evaluation helper",
+      "official_recommended_usage": "No Frappe doctype/hooks extractor in installed package",
+      "potential_impact": "Standalone Graphify cannot retrieve hooks registration relationships"
+    },
+    {
+      "capability": "AST relationship types",
+      "current_kernector_usage": "Same graphs; evidence mapped as file hits",
+      "evidence": "sre_list.js calls inject_counter_bar; no sre_list.js to api.py edge",
+      "gap": "Same-language calls and contains exist; JS frappe.call to Python API does not",
+      "official_recommended_usage": "Functions, classes, imports, calls via tree-sitter resolvers",
+      "potential_impact": "Transitive JS-to-Python discovery fails at construction"
+    }
+  ]
+}

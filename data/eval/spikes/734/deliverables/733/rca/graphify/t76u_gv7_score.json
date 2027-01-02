@@ -1,0 +1,9 @@
+{
+  "acceptance_grade": false,
+  "generated_at": "2026-12-23T15:13:52.948133Z",
+  "held_out_retrieval": null,
+  "reason": "OPENROUTER_API_KEY is unset. LLM-dependent Config A/B/C/H1/H2 and end-to-end RAG+Graphify reasoning were not started. No substitute model was used. Retrieval-only RAG union is also blocked: Config A artifacts store no retrieved files and no local Chroma index is present.",
+  "retrieval": null,
+  "status": "BLOCKED",
+  "variant": "GV7"
+}

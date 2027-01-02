@@ -1,0 +1,146 @@
+{
+  "after": {
+    "archive_sha256": "a16d85cee7a16b1517abc25de7837543215c6f84e6c8bfbc5e31da7ecf9b521a",
+    "content_tree_sha256": "b3789fbbe27f31fe4704a92b94c193bf6cab056173dcd957e9200035b5291d0b",
+    "original_git_head": "e582e48bf52167e8f7a43f782766b972b5d7cfec",
+    "snapshot_id": "kernector.datasets.shopnova.source_snapshot.v1",
+    "working_tree_dirty": true
+  },
+  "before": {
+    "identity": "git_head",
+    "matching_expected_files": 0,
+    "note": "Independent inspection found 0/16 expected ShopNova files matching the recorded commit contents."
+  },
+  "expected_shopnova_files": [
+    {
+      "content_matched_recorded_commit": false,
+      "existed_in_recorded_commit": true,
+      "git_status": "modified",
+      "path": "shopnova/api.py",
+      "present_in_snapshot": true,
+      "snapshot_sha256": "3d6d6725345189ad63d952d44569ea23bc3cc1d8d148fc31ea21178fccc850c5"
+    },
+    {
+      "content_matched_recorded_commit": false,
+      "existed_in_recorded_commit": true,
+      "git_status": "modified",
+      "path": "shopnova/hooks.py",
+      "present_in_snapshot": true,
+      "snapshot_sha256": "1bb3b8f47f79696e3a016c7a90d5d51eb59fa9f034d8cb22acc2567e06882617"
+    },
+    {
+      "content_matched_recorded_commit": false,
+      "existed_in_recorded_commit": false,
+      "git_status": "untracked",
+      "path": "shopnova/public/js/ops_dashboard.js",
+      "present_in_snapshot": true,
+      "snapshot_sha256": "bc18a30cd3f5fb9d7ddd2e603e35fd334627e1c7e797a85dc6f6a0321f603d37"
+    },
+    {
+      "content_matched_recorded_commit": false,
+      "existed_in_recorded_commit": true,
+      "git_status": "modified",
+      "path": "shopnova/public/js/shopnova.js",
+      "present_in_snapshot": true,
+      "snapshot_sha256": "13d523db9ab3fb36d05999e72d76fbcc99d1e0ea07f0610661a79b39202364ba"
+    },
+    {
+      "content_matched_recorded_commit": false,
+      "existed_in_recorded_commit": false,
+      "git_status": "untracked",
+      "path": "shopnova/public/js/sre_list.js",
+      "present_in_snapshot": true,
+      "snapshot_sha256": "48f6b1ef64cd0f27fe47a2c11df5d3c479e1d5d6d9df1f64c7a41874e64df4cc"
+    },
+    {
+      "content_matched_recorded_commit": false,
+      "existed_in_recorded_commit": false,
+      "git_status": "untracked",
+      "path": "shopnova/public/js/stock_item_ops.js",
+      "present_in_snapshot": true,
+      "snapshot_sha256": "40339dc848b7748857aa45565330459df362af2b234aaa4e91f7d6f2ec62c632"
+    },
+    {
+      "content_matched_recorded_commit": false,
+      "existed_in_recorded_commit": false,
+      "git_status": "untracked",
+      "path": "shopnova/scripts/seed_phase3.py",
+      "present_in_snapshot": true,
+      "snapshot_sha256": "307fd16ec965464d36262e96d1f64d2f34959f44bc26e0cde8a69a7e3dae06a3"
+    },
+    {
+      "content_matched_recorded_commit": false,
+      "existed_in_recorded_commit": false,
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+      "present_in_snapshot": true,
+      "snapshot_sha256": "15a35c74b2350d622d775789658408e9aea8babfd5fd6f11ceebc6f46f1f9218"
+    },
+    {
+      "content_matched_recorded_commit": false,
+      "existed_in_recorded_commit": false,
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py",
+      "present_in_snapshot": true,
+      "snapshot_sha256": "e049e1ec24b7847bb4284be2ea1aca8b0cddf87c5e5fbfe721a1d311c636676d"
+    },
+    {
+      "content_matched_recorded_commit": false,
+      "existed_in_recorded_commit": false,
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py",
+      "present_in_snapshot": true,
+      "snapshot_sha256": "e0adb4826a37bec32593ba326c45bcb8a5257a853d274289f54b3b40f188830b"
+    },
+    {
+      "content_matched_recorded_commit": false,
+      "existed_in_recorded_commit": false,
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+      "present_in_snapshot": true,
+      "snapshot_sha256": "ea5167efb10f1d2184f3606c8fe6ee785e48d6273688448b01d28cb92fe811f3"
+    },
+    {
+      "content_matched_recorded_commit": false,
+      "existed_in_recorded_commit": false,
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py",
+      "present_in_snapshot": true,
+      "snapshot_sha256": "d413d30698f05312149c7a5e13e9945b901952dec0e41275b9dc47b38fc49285"
+    },
+    {
+      "content_matched_recorded_commit": false,
+      "existed_in_recorded_commit": false,
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+      "present_in_snapshot": true,
+      "snapshot_sha256": "aa8a41f5713467f53fbe963066d57efe5634cfd2a9276c1ca96e60744387e483"
+    },
+    {
+      "content_matched_recorded_commit": false,
+      "existed_in_recorded_commit": false,
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py",
+      "present_in_snapshot": true,
+      "snapshot_sha256": "3d5c00976bfd0d87b853c5cc413eac8eaf6e9e1a961e1d35e3a4e077f3e0f1c5"
+    },
+    {
+      "content_matched_recorded_commit": false,
+      "existed_in_recorded_commit": false,
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+      "present_in_snapshot": true,
+      "snapshot_sha256": "85ded57846e9ba5b08cab506d7744c4db2f56f75bd2b40cd9d9f519d715fefe0"
+    },
+    {
+      "content_matched_recorded_commit": false,
+      "existed_in_recorded_commit": false,
+      "git_status": "untracked",
+      "path": "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py",
+      "present_in_snapshot": true,
+      "snapshot_sha256": "4e636665c19b426d23821a0d9bf6387ce1a96c4cf8e99934cbff4c8e48a3e056"
+    }
+  ],
+  "recorded_commit": "e582e48bf52167e8f7a43f782766b972b5d7cfec",
+  "recorded_commit_identified_evaluated_source": false
+}

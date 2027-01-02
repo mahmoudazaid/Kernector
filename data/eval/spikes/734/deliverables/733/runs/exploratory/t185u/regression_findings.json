@@ -1,0 +1,124 @@
+{
+  "cases": {
+    "PROS-012": {
+      "causes": {
+        "agent_reasoning": "primary: both agents treated seed_phase3.py as required because stored banner_text overrides the JS default; that source fact is real, but draft GT required only ops_dashboard.js",
+        "context_noise": "primary: ShopNova query started at recapture_banners.py plus ops_dashboard.js; N1 listed Playwright copies as required impacts",
+        "excessive_graph_tool_usage": "low: N1 used query/explain/affected, not path; turns 13 vs N0 11",
+        "incorrect_graph_traversal": "not_primary: N1 stayed on ShopNova graph and did not miss the JS default",
+        "missing_graph_relationships": "contributing_not_primary: JSON/hooks framework edges missing, but both agents still found JS and hooks by search",
+        "scoring_defects": "contributing: seed_phase3.py is a real source coupling but not possible/required gold; kind-exact dep F1 fails doctype_js_registration vs gold doctype_js"
+      },
+      "n0_coverage": 1.0,
+      "n0_impact_f1": 0.667,
+      "n0_predicted_impact": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "n1_coverage": 1.0,
+      "n1_graphify_ops": [
+        "query",
+        "explain",
+        "affected"
+      ],
+      "n1_impact_f1": 0.4,
+      "n1_predicted_impact": [
+        "shopnova/public/js/ops_dashboard.js",
+        "shopnova/scripts/seed_phase3.py",
+        "playwright/recapture_banners.py",
+        "playwright/capture_phase3.py"
+      ],
+      "query": "Change the empty health-banner copy on SN Ops Dashboard.",
+      "required_impact": [
+        "shopnova/public/js/ops_dashboard.js"
+      ],
+      "source_verification": {
+        "graph": "ShopNova graph has ops_dashboard.js and render_banner(); doctype JSON absent; hooks.py isolated",
+        "hooks": "doctype_js SN Ops Dashboard -> public/js/ops_dashboard.js",
+        "ops_dashboard_js": "render_banner prefers frm.doc.banner_text, else mode default empty: No warehouses configured at line 34",
+        "playwright": "capture_phase3.py and recapture_banners.py duplicate the fallback copy for screenshots",
+        "seed_phase3": "OPS-HEALTH-EMPTY stores banner_text No warehouses configured at line 209, so seeded records ignore a JS-only copy change"
+      },
+      "split": "tuning"
+    },
+    "PROS-016": {
+      "causes": {
+        "agent_reasoning": "primary: N1 concluded native Table already renders metrics and listed no impacted files; draft GT requires ops_dashboard.js because the form script currently renders only the health banner",
+        "context_noise": "primary: Frappe ControlTable and ERPNext dashboard queries pulled native grid internals into a ShopNova form question",
+        "excessive_graph_tool_usage": "primary: 25 turns, query/path/explain/affected plus Frappe/ERPNext graph calls; N0 finished with Grep/Read and listed the JS file",
+        "incorrect_graph_traversal": "contributing: N1 queried Frappe ControlTable/grid after ShopNova graph could not show metrics schema",
+        "missing_graph_relationships": "contributing: table_options JSON edges are absent, so Graphify cannot return the gold child-table relationship",
+        "scoring_defects": "not_primary: N1 predicted_impact empty is a genuine miss against draft GT required impact"
+      },
+      "n0_coverage": 0.3333333333333333,
+      "n0_impact_f1": 1.0,
+      "n0_predicted_impact": [
+        "shopnova/public/js/ops_dashboard.js"
+      ],
+      "n1_coverage": 0.3333333333333333,
+      "n1_graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected"
+      ],
+      "n1_impact_f1": 0.0,
+      "n1_predicted_impact": [],
+      "query": "Render the metrics table on the SN Ops Dashboard form.",
+      "required_impact": [
+        "shopnova/public/js/ops_dashboard.js"
+      ],
+      "source_verification": {
+        "graph": "ops_dashboard.js is in the ShopNova graph; both DocType JSON files are absent",
+        "ops_dashboard_js": "script only registers form events and render_banner; it never reads frm.doc.metrics",
+        "sn_ops_dashboard_json": "metrics is a visible Table field with options SN Ops Metric Row",
+        "sn_ops_metric_row_json": "istable 1; four in_list_view columns"
+      },
+      "split": "held_out"
+    },
+    "PROS-021": {
+      "causes": {
+        "agent_reasoning": "primary: N1 listed only sn_kpi_policy.py and treated JSON/seed as conditional; N0 found JSON but missed seed and added the empty controller",
+        "context_noise": "contributing: Frappe document validation code suggested a Python validate() change",
+        "excessive_graph_tool_usage": "contributing: forced query/path/explain/affected/def plus Frappe/ERPNext graphs",
+        "incorrect_graph_traversal": "contributing: N1 queried Frappe _validate_non_negative/_validate_length and path seed_phase3.py -> SNKPIPolicy instead of JSON field + seed writer",
+        "missing_graph_relationships": "primary_for_json_miss: threshold lives on DocType JSON, which Graphify declined; graph directed the agent toward SNKPIPolicy Python",
+        "scoring_defects": "contributing: draft GT requires JSON + seed, not the Python controller. That gold is internally consistent with stored threshold and seed writes. File-pair gold seed_phase3.py -> sn_kpi_policy.json was found by N0 and missed by N1"
+      },
+      "n0_coverage": 1.0,
+      "n0_impact_f1": 0.5,
+      "n0_predicted_impact": [
+        "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.json",
+        "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.py"
+      ],
+      "n1_coverage": 0.5,
+      "n1_graphify_ops": [
+        "query",
+        "path",
+        "explain",
+        "affected",
+        "def"
+      ],
+      "n1_impact_f1": 0.0,
+      "n1_predicted_impact": [
+        "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.py"
+      ],
+      "query": "Change SN KPI Policy numeric limit handling.",
+      "required_impact": [
+        "shopnova/shopnova/doctype/sn_kpi_policy/sn_kpi_policy.json",
+        "shopnova/scripts/seed_phase3.py"
+      ],
+      "source_verification": {
+        "graph": "sn_kpi_policy.py and seed_phase3.py are in the ShopNova graph; sn_kpi_policy.json is absent",
+        "seed_phase3": "ensure_kpi_policies writes threshold 98.0/120.0/4.0/5.0",
+        "sn_kpi_policy_json": "threshold is Float; no non_negative, precision, or bounds",
+        "sn_kpi_policy_py": "class SNKPIPolicy(Document): pass; no validate()"
+      },
+      "split": "held_out"
+    }
+  },
+  "held_out_rerun": false,
+  "held_out_tuned": false,
+  "scoring_retuned": false,
+  "summary": "t177u regressions are not a single Graphify miss. PROS-012 is shared agent over-inclusion plus Playwright graph noise. PROS-016 is excessive Frappe graph usage plus a native-grid interpretation that dropped the required JS file. PROS-021 is missing JSON graph coverage plus agent selection of the empty Python controller after Frappe validation queries."
+}

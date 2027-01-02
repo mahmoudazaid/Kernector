@@ -1,0 +1,63 @@
+{
+  "acceptance_status": "INCONCLUSIVE",
+  "configurations": {
+    "A": {
+      "f1": null,
+      "measured": false,
+      "precision": null,
+      "recall": null,
+      "status": "exploratory_partial"
+    },
+    "B": {
+      "f1": null,
+      "measured": false,
+      "precision": null,
+      "recall": null,
+      "status": "blocked"
+    },
+    "C": {
+      "f1": null,
+      "measured": false,
+      "precision": null,
+      "recall": null,
+      "status": "blocked"
+    },
+    "D": {
+      "f1": null,
+      "measured": false,
+      "precision": null,
+      "recall": null,
+      "status": "blocked"
+    },
+    "E": {
+      "f1": null,
+      "measured": false,
+      "precision": null,
+      "recall": null,
+      "status": "blocked"
+    },
+    "F": {
+      "f1": null,
+      "measured": false,
+      "precision": null,
+      "recall": null,
+      "status": "documentation_verified"
+    },
+    "G": {
+      "f1": null,
+      "measured": false,
+      "precision": null,
+      "recall": null,
+      "status": "blocked_stub"
+    },
+    "G+oasdiff": {
+      "f1": null,
+      "measured": false,
+      "precision": null,
+      "recall": null,
+      "status": "blocked"
+    }
+  },
+  "measured_runs_executed": false,
+  "phase": 1
+}

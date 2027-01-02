@@ -1,7 +1,7 @@
 # #734 Configuration F — Competitor evidence log
 
-Verification date: **2026-12-15** (corrected from erroneous `2026-03-15`)  
-Measured benchmark results: **not_executed** (documented claims only).
+Verification date: **2026-12-30** (revalidated from **2026-12-15**)  
+Measured benchmark results: **not_executed** (documented claims only). Graphify Commercial (F14) is documentation-only; Graphify Open Source is a separate evaluated tool, not F14.
 
 ## Rules
 
@@ -28,9 +28,17 @@ Measured benchmark results: **not_executed** (documented claims only).
 | F10 | Atlas | https://atlasgo.io/ | Future DB assessment |
 | F11 | CAST Imaging | https://www.castsoftware.com/ | Application intelligence / imaging; self-host Docker + MCP materials |
 | F12 | Xray AI Hub | https://www.getxray.app/ | Xray Cloud AI Hub / MCP Change Evaluator (closed beta noted) |
-| F13 | SonarQube | https://www.sonarsource.com/ | Community free/self-host; quality gates — not full change-intelligence |
+| F13 | SonarQube | https://www.sonarsource.com/products/sonarqube/ | Community free/self-host; quality gates — not full change-intelligence |
+| F14 | Graphify Commercial Platform | https://docs.graphify.com/platform/quickstart | Hosted graph, MCP, reviews, connectors, pricing. Distinct from Graphify OSS. Hands-on NOT_EXECUTED. |
 
-Also reviewed: https://www.tricentis.com/ (SeaLights ownership / portfolio context).
+F14 official pages revalidated 2026-12-30:
+- https://docs.graphify.com/concepts/check-impact
+- https://docs.graphify.com/platform/reviews
+- https://docs.graphify.com/enterprise/connectors
+- https://docs.graphify.com/platform/quickstart
+- https://graphify.com/pricing
+
+Also reviewed: https://www.tricentis.com/ (SeaLights ownership / portfolio context). Additional 2026-12-30 sources: https://docs.teamscale.com/reference/test-gap-analysis/ ; https://sealights-docs.tricentis.com/test-optimization/how-it-works ; https://www.getxray.app/xrays-ai-capabilities/ ; https://www.castsoftware.com/imaging/capabilities.
 
 ## SeaLights (F8) integrity fix
 
@@ -40,14 +48,17 @@ Also reviewed: https://www.tricentis.com/ (SeaLights ownership / portfolio conte
 | Updated | Official Tricentis documentation URLs used for evidence |
 | Availability | SeaLights documented as Tricentis SaaS capability (not independently marketed at former URL) |
 | Self-hosted | `VERIFIED_UNSUPPORTED` per Tricentis SeaLights SaaS positioning in reviewed docs |
-| Test impact | `VERIFIED_SUPPORTED` for automated/manual test impact via SeaLights integration docs |
+| Test impact | `VERIFIED_PARTIAL` for automated/manual test impact via SeaLights integration docs |
 
 ## UNKNOWN coverage
 
 | Scope | Previous | Updated |
 |---|---|---|
-| F1–F10 | 158 / 230 (68.7%) | 151 / 230 (65.7%) |
-| F1–F13 | — | 191 / 299 (63.9%) |
+| F1–F10 (2026-12-15 historical) | 158 / 230 (68.7%) | 151 / 230 (65.7%) |
+| F1–F13 (2026-12-15 historical) | — | 191 / 299 (63.9%) |
+| F1–F10 (2026-12-30 current) | — | 65 / 230 (28.3%) |
+| F1–F13 (2026-12-30 current) | — | 76 / 299 (25.4%) |
+| F1–F14 (2026-12-30 current) | — | 84 / 322 (26.1%) |
 
 Like-for-like F1–F10 improvement: −7 UNKNOWN cells (−3.0 pp). Remaining UNKNOWN retained where reliable evidence is unavailable (not forced to unsupported).
 
@@ -59,10 +70,13 @@ Like-for-like F1–F10 improvement: −7 UNKNOWN cells (−3.0 pp). Remaining UN
 | F2, F6–F7, F9, F13 | `documentation_only` |
 | F8 | Docs resolved; still no hands-on tenant |
 | F10 | `not_applicable_future` |
+| F14 | `documentation_only` — hands-on `NOT_EXECUTED`; performance `INCONCLUSIVE` |
 
 ## Files
 
+- `capability_taxonomy.json`
 - `feature_matrix.json`
+- `business_objective_matrix.json`
 - `market_presence_matrix.json`
 - `customer_matrix.json`
 - `pricing_matrix.json`

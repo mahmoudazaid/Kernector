@@ -11,6 +11,8 @@ Reusable evaluation foundation for planning-time change impact.
 | `runs/` | Versioned Config A–G / F1–F13 run records |
 | `competitors/` | Config F competitive & market intelligence matrices (F1–F13) |
 | `scripts/` | Inventory / eligibility / integrity helpers |
+| `deliverables/733/` | Canonical #733 comparative reports |
+| `deliverables/733/history/734/` | Historical #734 competitive reports |
 | `contracts/comparative_metrics.py` | Commercial differentiation metrics (A–G) |
 | `contracts/competitor_matrix.py` | Config F capability / evidence / market-entry schemas |
 

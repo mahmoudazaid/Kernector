@@ -1,0 +1,12 @@
+{
+  "patterns": [
+    "eligible_core=0 prevents acceptance scoring",
+    "corpus hash drift awaiting reapproval",
+    "dual reviewers unassigned",
+    "Graphify B/C blocked; adapter owned by #731",
+    "D/E harness unwired despite #738 product landing",
+    "Config G stub fail-closed",
+    "competitor hands-on access unavailable"
+  ],
+  "status": "INCONCLUSIVE"
+}

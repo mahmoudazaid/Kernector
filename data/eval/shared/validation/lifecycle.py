@@ -301,7 +301,12 @@ def _case_records(payload: dict[str, Any]) -> list[dict[str, Any]]:
     if isinstance(payload.get("cases"), list):
         return [item for item in payload["cases"] if isinstance(item, dict)]
     records: list[dict[str, Any]] = []
-    for key in ("historical_pairs", "no_change_pairs", "controlled_mutations"):
+    for key in (
+        "historical_pairs",
+        "no_change_pairs",
+        "controlled_mutations",
+        "controlled_pairs",
+    ):
         value = payload.get(key)
         if isinstance(value, list):
             records.extend(item for item in value if isinstance(item, dict))

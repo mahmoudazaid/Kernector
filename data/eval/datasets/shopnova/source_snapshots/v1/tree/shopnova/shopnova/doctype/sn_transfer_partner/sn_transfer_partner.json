@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "allow_rename": 1,
+  "creation": "2026-04-12 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "partner_warehouse",
+    "direction",
+    "authorized",
+    "sla_hours"
+  ],
+  "fields": [
+    {
+      "fieldname": "partner_warehouse",
+      "fieldtype": "Link",
+      "label": "Partner Warehouse",
+      "options": "Warehouse",
+      "in_list_view": 1,
+      "reqd": 1
+    },
+    {
+      "fieldname": "direction",
+      "fieldtype": "Select",
+      "label": "Direction",
+      "options": "Inbound\nOutbound\nBidirectional",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "authorized",
+      "fieldtype": "Check",
+      "label": "Authorized",
+      "default": "1",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "sla_hours",
+      "fieldtype": "Float",
+      "label": "SLA Hours",
+      "in_list_view": 1
+    }
+  ],
+  "index_web_pages_for_search": 0,
+  "links": [],
+  "modified": "2026-04-12 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "ShopNova",
+  "name": "SN Transfer Partner",
+  "owner": "Administrator",
+  "permissions": [],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1,
+  "istable": 1,
+  "editable_grid": 1
+}

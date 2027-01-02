@@ -1,0 +1,88 @@
+{
+  "acceptance_status": "INCONCLUSIVE",
+  "configurations": {
+    "A": {
+      "f1": null,
+      "measured": true,
+      "precision": null,
+      "recall": null,
+      "status": "exploratory_partial"
+    },
+    "B": {
+      "f1": null,
+      "measured": true,
+      "precision": null,
+      "recall": null,
+      "status": "exploratory_partial"
+    },
+    "C": {
+      "f1": null,
+      "measured": true,
+      "precision": null,
+      "recall": null,
+      "status": "exploratory_partial"
+    },
+    "D": {
+      "f1": null,
+      "measured": true,
+      "precision": null,
+      "recall": null,
+      "status": "exploratory_runtime_verification"
+    },
+    "E": {
+      "f1": null,
+      "measured": true,
+      "precision": null,
+      "recall": null,
+      "status": "exploratory_runtime_hybrid"
+    },
+    "F": {
+      "f1": null,
+      "measured": false,
+      "precision": null,
+      "recall": null,
+      "status": "documentation_verified"
+    },
+    "G": {
+      "f1": null,
+      "measured": false,
+      "precision": null,
+      "recall": null,
+      "status": "blocked_stub"
+    },
+    "G+oasdiff": {
+      "f1": null,
+      "measured": false,
+      "precision": null,
+      "recall": null,
+      "status": "blocked"
+    },
+    "H1": {
+      "f1": null,
+      "measured": true,
+      "precision": null,
+      "recall": null,
+      "status": "exploratory_runtime_hybrid"
+    },
+    "H2": {
+      "f1": null,
+      "measured": true,
+      "precision": null,
+      "recall": null,
+      "status": "exploratory_runtime_hybrid"
+    }
+  },
+  "measured_runs_executed": true,
+  "modes": {
+    "acceptance": {
+      "acceptance_grade": false,
+      "executed": false,
+      "status": "INCONCLUSIVE"
+    },
+    "exploratory": {
+      "acceptance_grade": false,
+      "executed": true
+    }
+  },
+  "phase": 2
+}

@@ -1,0 +1,84 @@
+{
+  "acceptance_status": "INCONCLUSIVE",
+  "blocked_configs": [
+    "F1"
+  ],
+  "canonical_dashboard": "data/eval/spikes/734/deliverables/733/comparative_dashboard.html",
+  "canonical_dashboard_preserved": true,
+  "differentiation": "INCONCLUSIVE",
+  "executed_native_configs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "N6"
+  ],
+  "generated_at": "2026-12-30T20:53:32+00:00",
+  "incomplete_configs": [],
+  "probe_blockers": {
+    "acceptance_gt": "Prospective v2 Ground Truth is draft, not dual-reviewed, eligible_core=0, and acceptance_grade=false",
+    "confluence": "Confluence is unavailable on the authorized Jira Cloud site",
+    "embedding": "No OpenRouter/OpenAI/Gemini embedding credential is available",
+    "f1": "Native Rovo Chat is unavailable on this site; substitution with MCP is forbidden",
+    "n2_jira": null,
+    "n3_jira": null,
+    "n4": null,
+    "n5": null,
+    "n6": null,
+    "shopnova_hash": "corpus_hash_drift_awaiting_reapproval"
+  },
+  "reason": "Acceptance Ground Truth is unapproved. Executed scores are exploratory diagnostics only.",
+  "results": {
+    "F1": {
+      "blockers": [
+        "Native Rovo Chat URL redirected to https://www.atlassian.com/software/rovo",
+        "No Chat launcher on Atlassian Home, apps list, or SHN board",
+        "Local twg/rovo CLIs were absent"
+      ],
+      "native_execution": false,
+      "status": "BLOCKED"
+    },
+    "N1": {
+      "blockers": [],
+      "native_execution": true,
+      "status": "EXPLORATORY"
+    },
+    "N2": {
+      "blockers": [
+        "Declared MCP was available but unused in: openai-a27cad2f-d9c3021a, openai-45a7d3cc-5b2ca280"
+      ],
+      "native_execution": true,
+      "status": "EXPLORATORY"
+    },
+    "N3": {
+      "blockers": [
+        "Declared MCP was available but unused in: openai-a27cad2f-d9c3021a, openai-45a7d3cc-5b2ca280"
+      ],
+      "native_execution": true,
+      "status": "EXPLORATORY"
+    },
+    "N4": {
+      "blockers": [
+        "Declared MCP was available but unused in: PROS-008, PROS-009, openai-a27cad2f-d9c3021a, openai-45a7d3cc-5b2ca280"
+      ],
+      "native_execution": true,
+      "status": "EXPLORATORY"
+    },
+    "N5": {
+      "blockers": [
+        "Declared MCP was available but unused in: PROS-001, PROS-012, openai-a27cad2f-d9c3021a, openai-45a7d3cc-5b2ca280"
+      ],
+      "native_execution": true,
+      "status": "EXPLORATORY"
+    },
+    "N6": {
+      "blockers": [
+        "Declared MCP was available but unused in: PROS-001, PROS-004, PROS-008, PROS-009, openai-45a7d3cc-5b2ca280"
+      ],
+      "native_execution": true,
+      "status": "EXPLORATORY"
+    }
+  },
+  "run_id": "t193u"
+}

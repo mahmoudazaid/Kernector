@@ -1,0 +1,92 @@
+{
+  "generated_at": "2026-12-22T16:00:58.524840Z",
+  "label_source": "Independent YAML structure review. Not oasdiff/RAG/LLM predictions.",
+  "dual_reviewed": false,
+  "hash_mismatches": [],
+  "pairs": [
+    {
+      "pair_id": "openai-45a7d3cc-5b2ca280",
+      "openapi_baseline": "3.0.0",
+      "openapi_candidate": "3.0.0",
+      "removed_paths": [],
+      "added_paths": [],
+      "removed_schemas": [],
+      "added_schemas": [],
+      "docs_stripped_equal": false,
+      "raw_equal": false,
+      "expected_breaking": false,
+      "structural_change": true
+    },
+    {
+      "pair_id": "openai-a27cad2f-d9c3021a",
+      "openapi_baseline": "3.0.0",
+      "openapi_candidate": "3.0.0",
+      "removed_paths": [
+        "/answers",
+        "/classifications",
+        "/engines",
+        "/engines/{engine_id}",
+        "/engines/{engine_id}/search"
+      ],
+      "added_paths": [],
+      "removed_schemas": [
+        "CreateAnswerRequest",
+        "CreateAnswerResponse",
+        "CreateClassificationRequest",
+        "CreateClassificationResponse",
+        "CreateSearchRequest",
+        "CreateSearchResponse",
+        "Engine",
+        "ListEnginesResponse"
+      ],
+      "added_schemas": [],
+      "docs_stripped_equal": false,
+      "raw_equal": false,
+      "expected_breaking": true,
+      "structural_change": true
+    },
+    {
+      "pair_id": "openai-0873050c-f66aba4f",
+      "openapi_baseline": "3.1.0",
+      "openapi_candidate": "3.1.0",
+      "removed_paths": [],
+      "added_paths": [],
+      "removed_schemas": [],
+      "added_schemas": [],
+      "docs_stripped_equal": false,
+      "raw_equal": false,
+      "expected_breaking": true,
+      "structural_change": true
+    },
+    {
+      "pair_id": "openai-d79e72eb-84a02f9a",
+      "openapi_baseline": "3.1.0",
+      "openapi_candidate": "3.1.0",
+      "removed_paths": [],
+      "added_paths": [],
+      "removed_schemas": [],
+      "added_schemas": [],
+      "docs_stripped_equal": true,
+      "raw_equal": false,
+      "expected_breaking": false,
+      "structural_change": false
+    },
+    {
+      "pair_id": "openai-84a02f9a-bcebb19e",
+      "openapi_baseline": "3.1.0",
+      "openapi_candidate": "3.1.0",
+      "removed_paths": [],
+      "added_paths": [],
+      "removed_schemas": [],
+      "added_schemas": [
+        "first_id",
+        "has_more",
+        "last_id"
+      ],
+      "docs_stripped_equal": false,
+      "raw_equal": false,
+      "expected_breaking": false,
+      "structural_change": true
+    }
+  ]
+}

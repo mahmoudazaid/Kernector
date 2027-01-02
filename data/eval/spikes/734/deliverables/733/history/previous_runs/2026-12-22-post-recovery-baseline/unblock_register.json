@@ -1,0 +1,53 @@
+{
+  "items": {
+    "U1": {
+      "owner": "dataset owner",
+      "phase1_status": "BLOCKED",
+      "title": "Corpus hash reapproval"
+    },
+    "U2": {
+      "owner": "dataset owner",
+      "phase1_status": "BLOCKED",
+      "title": "Dual-reviewer assignment"
+    },
+    "U3": {
+      "owner": "evaluation operator",
+      "phase1_status": "BLOCKED",
+      "title": "Planning snapshots, ground truth, freeze"
+    },
+    "U4": {
+      "owner": "#731 owner",
+      "phase1_status": "BLOCKED",
+      "title": "Graphify readiness for Config B/C"
+    },
+    "U5": {
+      "owner": "evaluation operator",
+      "phase1_status": "BLOCKED",
+      "phase2_status": "HARNESS_WIRED_RUNTIME_BLOCKED",
+      "title": "Harness wiring for Config D/E"
+    },
+    "U6": {
+      "owner": "evaluation operator",
+      "phase1_status": "BLOCKED",
+      "title": "Config G / G+oasdiff execution readiness"
+    },
+    "U7": {
+      "owner": "owner",
+      "phase1_status": "BLOCKED",
+      "title": "Competitor hands-on access"
+    }
+  },
+  "owner_decisions_pending": [
+    "reapprove or reject ShopNova and private corpus hashes",
+    "assign two independent reviewers and an adjudication owner",
+    "approve a snapshot method or declare historical revisions unreconstructable",
+    "authorize dual review and GT freeze, or keep acceptance INCONCLUSIVE",
+    "authorize exploratory ShopNova/private runs, including private OpenAPI local use",
+    "supply same-contract baseline/candidate OpenAPI revision pairs",
+    "provide OpenRouter credentials, start Docker, and pull the pinned oasdiff image",
+    "authorize Graphify MCP for evaluation-only B/C and/or G",
+    "authorize Claude Code + Jira MCP for Config G",
+    "authorize competitor tenant access per F1-F13"
+  ],
+  "phase": 2
+}

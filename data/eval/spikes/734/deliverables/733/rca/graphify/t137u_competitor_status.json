@@ -1,0 +1,96 @@
+{
+  "generated_at": "2026-12-25T22:38:05.895338Z",
+  "run_id": "733-t137u-post-merge",
+  "private_data_uploaded": false,
+  "licenses_purchased": false,
+  "acceptance_grade": false,
+  "records": [
+    {
+      "id": "F1",
+      "status": "BLOCKED_NO_ACCESS",
+      "attempted": "PATH rovo/acli; no tenant login",
+      "minimum_unblock": "Authorized Atlassian/Rovo evaluation tenant"
+    },
+    {
+      "id": "F2",
+      "status": "FAILED_EXECUTION",
+      "attempted": "npx --yes @useoptic/optic --help",
+      "minimum_unblock": "Working Optic CLI or supported successor; repo archived 2026-01-12"
+    },
+    {
+      "id": "F3",
+      "status": "BLOCKED_NO_ACCESS",
+      "attempted": "PATH itemis-analyze",
+      "minimum_unblock": "Authorized itemis ANALYZE install/license"
+    },
+    {
+      "id": "F4",
+      "status": "BLOCKED_NO_ACCESS",
+      "attempted": "PATH teamscale",
+      "minimum_unblock": "Authorized Teamscale install/license"
+    },
+    {
+      "id": "F5",
+      "status": "BLOCKED_NO_ACCESS",
+      "attempted": "PATH pactflow; npx @pact-foundation/pact-cli",
+      "minimum_unblock": "Authorized PactFlow tenant; OSS Pact CLI is not PactFlow"
+    },
+    {
+      "id": "F6",
+      "status": "MEASURED",
+      "attempted": "npx bump-cli diff on independently valid public OpenAPI pair",
+      "note": "Public pair only. Not an accuracy score without dual-reviewed labels."
+    },
+    {
+      "id": "F7",
+      "status": "FAILED_EXECUTION",
+      "attempted": "PATH codescene; npx codescene 404",
+      "minimum_unblock": "Official CodeScene CLI or authorized on-prem/cloud access"
+    },
+    {
+      "id": "F8",
+      "status": "BLOCKED_NO_ACCESS",
+      "attempted": "PATH sealights; docs indicate no free tenant",
+      "minimum_unblock": "Authorized SeaLights tenant"
+    },
+    {
+      "id": "F9",
+      "status": "FAILED_EXECUTION",
+      "attempted": "PATH src; npx @sourcegraph/src --help timeout 25s",
+      "minimum_unblock": "Local Sourcegraph instance or authorized src login; no private repo upload"
+    },
+    {
+      "id": "F10",
+      "status": "NOT_APPLICABLE",
+      "attempted": "PATH atlas; docker arigaio/atlas absent",
+      "note": "No approved DB-impact scenario/GT for this benchmark"
+    },
+    {
+      "id": "F11",
+      "status": "BLOCKED_NO_ACCESS",
+      "attempted": "PATH cast/imaging",
+      "minimum_unblock": "Authorized CAST Imaging install/license"
+    },
+    {
+      "id": "F12",
+      "status": "BLOCKED_NO_ACCESS",
+      "attempted": "PATH xray",
+      "minimum_unblock": "Authorized Xray Cloud tenant/API token"
+    },
+    {
+      "id": "F13",
+      "status": "MEASURED",
+      "attempted": "docker sonarqube:community 26.12.0 UP; sonar-scanner-cli 8.5.0.16571; public fixture scan project k733-public-fixture exit 0 elapsed 21.8s",
+      "note": "Local community server MEASURED on public fixture only: ncloc=4, complexity=2, bugs=0, vulnerabilities=0, code_smells=0. ShopNova not scanned. Not an accuracy score without dual-reviewed labels.",
+      "public_fixture_scan": {
+        "status": "MEASURED",
+        "elapsed_s": 21.8,
+        "bugs": 0,
+        "complexity": 2,
+        "code_smells": 0,
+        "ncloc": 4,
+        "vulnerabilities": 0
+      }
+    }
+  ]
+}

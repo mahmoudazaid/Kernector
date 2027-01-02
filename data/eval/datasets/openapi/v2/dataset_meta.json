@@ -1,0 +1,42 @@
+{
+  "acceptance_grade": false,
+  "dataset_id": "kernector.datasets.openapi.v2",
+  "dataset_version": "v2",
+  "dual_reviewed": false,
+  "independent_validation": {
+    "openai_8fc7f83b17d2c10bc2025ad503b5de55319e8d6b.yaml": {
+      "error": "",
+      "independent_valid": true,
+      "openapi_valid": true,
+      "openapi_version": "3.0.0",
+      "sha256": "76b4a3abea0243dc93aecdcb501415d4464b2ef9a55e09748a2b32cc7bc4f8fd",
+      "validator_name": "openapi_spec_validator",
+      "yaml_parsed": true
+    },
+    "openai_a9b863bda6f269a40990ef413a4cc5262dfecd63.yaml": {
+      "error": "OpenAPIValidationError: 'oaiMeta' does not match any of the regexes: '^x-'",
+      "independent_valid": false,
+      "openapi_valid": false,
+      "openapi_version": "3.0.0",
+      "sha256": "7dab9849170d1859ab500b5b7f5484a9636852a2e9e60b97131d71a6f74c65d7",
+      "validator_name": "openapi_spec_validator",
+      "yaml_parsed": true
+    }
+  },
+  "notes": [
+    "v2 stores newly fetched genuine openai-openapi revisions only.",
+    "v1 specification bytes were not copied.",
+    "The only independently valid new historical pair is openai-8fc7f83b-45a7d3cc.",
+    "openai-a9b863bd-8fc7f83b stays validation-negative because the baseline spec is independently invalid.",
+    "Consumer repositories were not independently pinned.",
+    "Labels are not acceptance-grade."
+  ],
+  "preserves_dataset": "datasets/openapi/v1",
+  "producer_repo": "https://github.com/openai/openai-openapi",
+  "schema_version": "kernector.datasets.openapi.v2",
+  "source_branch": "feat/733-comparative-benchmark",
+  "spec_sha256": {
+    "openai_8fc7f83b17d2c10bc2025ad503b5de55319e8d6b.yaml": "76b4a3abea0243dc93aecdcb501415d4464b2ef9a55e09748a2b32cc7bc4f8fd",
+    "openai_a9b863bda6f269a40990ef413a4cc5262dfecd63.yaml": "7dab9849170d1859ab500b5b7f5484a9636852a2e9e60b97131d71a6f74c65d7"
+  }
+}

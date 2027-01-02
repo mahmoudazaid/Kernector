@@ -1,0 +1,18 @@
+{
+  "patterns": [
+    "eligible_core=0 prevents acceptance scoring",
+    "corpus hash drift awaiting reapproval",
+    "dual reviewers unassigned",
+    "Graphify product fusion blocked; adapter owned by #731",
+    "D/E harness wired; dataset same-contract OpenAPI revision pairs still required",
+    "Config G stub fail-closed",
+    "competitor hands-on access unavailable",
+    "Config A/B/C exploratory ShopNova probes may be measured; P/R/F1 remain null",
+    "Private corpus Config A inference is unauthorized for OpenRouter; local reports stay gitignored",
+    "Config A citation validation failed closed on confirmed findings",
+    "Config E runtime hybrid consumed persisted oasdiff evidence; SHN-187 failed closed on citation validation",
+    "Config E dataset scoring remains blocked: ShopNova and private corpus have zero same-contract revision pairs",
+    "Config G / G+oasdiff remain fail-closed: Claude Code CLI missing and live adapter unwired"
+  ],
+  "status": "INCONCLUSIVE"
+}

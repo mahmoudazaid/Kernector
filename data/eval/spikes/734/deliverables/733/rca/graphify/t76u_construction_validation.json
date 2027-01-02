@@ -1,0 +1,371 @@
+{
+  "acceptance_grade": false,
+  "code_only_hooks_degree": 0,
+  "generated_at": "2026-12-23T14:24:17.194684Z",
+  "graph_sizes": {
+    "erpnext": {
+      "edges": 107418,
+      "nodes": 38112
+    },
+    "frappe": {
+      "edges": 138295,
+      "nodes": 53437
+    },
+    "merged": {
+      "edges": 238836,
+      "nodes": 91644
+    },
+    "shopnova": {
+      "edges": 239,
+      "nodes": 173
+    },
+    "shopnova_codeonly": {
+      "edges": 237,
+      "nodes": 173
+    }
+  },
+  "merged_shopnova_hooks_degree": 0,
+  "relationship_coverage": 0.5385,
+  "scenarios": [
+    {
+      "citation_validation_accepts_code_dependency": false,
+      "code_only_relationship_exists": false,
+      "failure_class": "EVIDENCE_MAPPING_DEFECT",
+      "graph": "shopnova",
+      "id": "direct_js_call",
+      "kernector_retrieval": true,
+      "kernector_retrieved_expected": [
+        "shopnova/public/js/sre_list.js",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "kind": "direct_function_calls",
+      "merged_relationship_exists": true,
+      "native_affected_hit_count": 1,
+      "native_direct_retrieval": true,
+      "native_retrieved_expected": [
+        "shopnova/public/js/sre_list.js",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "native_terse_def_hit_count": 1,
+      "native_traversal_discovery": true,
+      "nodes_exist": true,
+      "relationship_exists": true,
+      "source_indexed": true,
+      "target_indexed": true,
+      "typed_evidence_records": 113
+    },
+    {
+      "citation_validation_accepts_code_dependency": false,
+      "code_only_relationship_exists": true,
+      "failure_class": "EVIDENCE_MAPPING_DEFECT",
+      "graph": "shopnova",
+      "id": "class_contains_method",
+      "kernector_retrieval": true,
+      "kernector_retrieved_expected": [
+        "shopnova/api.py",
+        "shopnova/api.py"
+      ],
+      "kind": "class_module_dependencies",
+      "merged_relationship_exists": true,
+      "native_affected_hit_count": 0,
+      "native_direct_retrieval": true,
+      "native_retrieved_expected": [
+        "shopnova/api.py",
+        "shopnova/api.py"
+      ],
+      "native_terse_def_hit_count": 1,
+      "native_traversal_discovery": true,
+      "nodes_exist": true,
+      "relationship_exists": true,
+      "source_indexed": true,
+      "target_indexed": true,
+      "typed_evidence_records": 88
+    },
+    {
+      "citation_validation_accepts_code_dependency": false,
+      "code_only_relationship_exists": true,
+      "failure_class": "EVIDENCE_MAPPING_DEFECT",
+      "graph": "shopnova",
+      "id": "python_import_frappe",
+      "kernector_retrieval": true,
+      "kernector_retrieved_expected": [
+        "shopnova/api.py"
+      ],
+      "kind": "imports",
+      "merged_relationship_exists": true,
+      "native_affected_hit_count": 0,
+      "native_direct_retrieval": true,
+      "native_retrieved_expected": [
+        "shopnova/api.py"
+      ],
+      "native_terse_def_hit_count": 1,
+      "native_traversal_discovery": true,
+      "nodes_exist": true,
+      "relationship_exists": true,
+      "source_indexed": true,
+      "target_indexed": null,
+      "typed_evidence_records": 222
+    },
+    {
+      "citation_validation_accepts_code_dependency": false,
+      "code_only_relationship_exists": false,
+      "failure_class": "GRAPH_CONSTRUCTION_GAP",
+      "graph": "shopnova",
+      "id": "js_to_python_api",
+      "kernector_retrieval": false,
+      "kernector_retrieved_expected": [
+        "shopnova/api.py"
+      ],
+      "kind": "javascript_to_python_api_calls",
+      "merged_relationship_exists": false,
+      "native_affected_hit_count": 0,
+      "native_direct_retrieval": false,
+      "native_retrieved_expected": [
+        "shopnova/api.py"
+      ],
+      "native_terse_def_hit_count": 1,
+      "native_traversal_discovery": false,
+      "nodes_exist": true,
+      "relationship_exists": false,
+      "source_indexed": true,
+      "target_indexed": true,
+      "typed_evidence_records": 88
+    },
+    {
+      "citation_validation_accepts_code_dependency": false,
+      "code_only_relationship_exists": false,
+      "failure_class": "GRAPH_CONSTRUCTION_GAP",
+      "graph": "shopnova",
+      "id": "transitive_js_python",
+      "kernector_retrieval": false,
+      "kernector_retrieved_expected": [
+        "shopnova/public/js/sre_list.js"
+      ],
+      "kind": "transitive_dependencies",
+      "merged_relationship_exists": false,
+      "native_affected_hit_count": 0,
+      "native_direct_retrieval": false,
+      "native_retrieved_expected": [
+        "shopnova/public/js/sre_list.js"
+      ],
+      "native_terse_def_hit_count": 0,
+      "native_traversal_discovery": false,
+      "nodes_exist": true,
+      "relationship_exists": false,
+      "source_indexed": true,
+      "target_indexed": true,
+      "typed_evidence_records": 104
+    },
+    {
+      "citation_validation_accepts_code_dependency": false,
+      "code_only_relationship_exists": false,
+      "failure_class": "GRAPH_CONSTRUCTION_GAP",
+      "graph": "shopnova",
+      "id": "hooks_doctype_list_js",
+      "kernector_retrieval": true,
+      "kernector_retrieved_expected": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/sre_list.js"
+      ],
+      "kind": "doctype_list_js",
+      "merged_relationship_exists": false,
+      "native_affected_hit_count": 0,
+      "native_direct_retrieval": false,
+      "native_retrieved_expected": [
+        "shopnova/public/js/sre_list.js"
+      ],
+      "native_terse_def_hit_count": 1,
+      "native_traversal_discovery": false,
+      "nodes_exist": true,
+      "relationship_exists": false,
+      "source_indexed": true,
+      "target_indexed": true,
+      "typed_evidence_records": 104
+    },
+    {
+      "citation_validation_accepts_code_dependency": false,
+      "code_only_relationship_exists": false,
+      "failure_class": "GRAPH_CONSTRUCTION_GAP",
+      "graph": "shopnova",
+      "id": "hooks_doctype_js",
+      "kernector_retrieval": true,
+      "kernector_retrieved_expected": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/ops_dashboard.js"
+      ],
+      "kind": "doctype_js",
+      "merged_relationship_exists": false,
+      "native_affected_hit_count": 0,
+      "native_direct_retrieval": false,
+      "native_retrieved_expected": [
+        "shopnova/public/js/ops_dashboard.js"
+      ],
+      "native_terse_def_hit_count": 1,
+      "native_traversal_discovery": false,
+      "nodes_exist": true,
+      "relationship_exists": false,
+      "source_indexed": true,
+      "target_indexed": true,
+      "typed_evidence_records": 86
+    },
+    {
+      "citation_validation_accepts_code_dependency": false,
+      "code_only_relationship_exists": false,
+      "failure_class": "GRAPH_CONSTRUCTION_GAP",
+      "graph": "shopnova",
+      "id": "hooks_app_include_js",
+      "kernector_retrieval": true,
+      "kernector_retrieved_expected": [
+        "shopnova/hooks.py",
+        "shopnova/public/js/shopnova.js"
+      ],
+      "kind": "app_include_js",
+      "merged_relationship_exists": false,
+      "native_affected_hit_count": 0,
+      "native_direct_retrieval": false,
+      "native_retrieved_expected": [
+        "shopnova/public/js/shopnova.js"
+      ],
+      "native_terse_def_hit_count": 1,
+      "native_traversal_discovery": false,
+      "nodes_exist": true,
+      "relationship_exists": false,
+      "source_indexed": true,
+      "target_indexed": true,
+      "typed_evidence_records": 45
+    },
+    {
+      "citation_validation_accepts_code_dependency": false,
+      "code_only_relationship_exists": false,
+      "failure_class": "EVIDENCE_MAPPING_DEFECT",
+      "graph": "shopnova",
+      "id": "hooks_module",
+      "kernector_retrieval": true,
+      "kernector_retrieved_expected": [
+        "shopnova/hooks.py"
+      ],
+      "kind": "hooks.py",
+      "merged_relationship_exists": false,
+      "native_affected_hit_count": 0,
+      "native_direct_retrieval": true,
+      "native_retrieved_expected": [
+        "shopnova/hooks.py"
+      ],
+      "native_terse_def_hit_count": 1,
+      "native_traversal_discovery": true,
+      "nodes_exist": true,
+      "relationship_exists": true,
+      "source_indexed": true,
+      "target_indexed": null,
+      "typed_evidence_records": 42
+    },
+    {
+      "citation_validation_accepts_code_dependency": false,
+      "code_only_relationship_exists": null,
+      "failure_class": "EVIDENCE_MAPPING_DEFECT",
+      "graph": "erpnext",
+      "id": "erpnext_inherits_document",
+      "kernector_retrieval": true,
+      "kernector_retrieved_expected": [
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+      ],
+      "kind": "class_module_dependencies",
+      "merged_relationship_exists": true,
+      "native_affected_hit_count": 0,
+      "native_direct_retrieval": true,
+      "native_retrieved_expected": [
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+      ],
+      "native_terse_def_hit_count": 1,
+      "native_traversal_discovery": true,
+      "nodes_exist": true,
+      "relationship_exists": true,
+      "source_indexed": true,
+      "target_indexed": null,
+      "typed_evidence_records": 514
+    },
+    {
+      "citation_validation_accepts_code_dependency": false,
+      "code_only_relationship_exists": null,
+      "failure_class": "GRAPH_CONSTRUCTION_GAP",
+      "graph": "erpnext",
+      "id": "cross_repo_document",
+      "kernector_retrieval": false,
+      "kernector_retrieved_expected": [
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+      ],
+      "kind": "cross_repository_dependencies",
+      "merged_relationship_exists": false,
+      "native_affected_hit_count": 0,
+      "native_direct_retrieval": false,
+      "native_retrieved_expected": [
+        "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py"
+      ],
+      "native_terse_def_hit_count": 1,
+      "native_traversal_discovery": false,
+      "nodes_exist": true,
+      "relationship_exists": false,
+      "source_indexed": true,
+      "target_indexed": false,
+      "typed_evidence_records": 514
+    },
+    {
+      "citation_validation_accepts_code_dependency": false,
+      "code_only_relationship_exists": null,
+      "failure_class": "EVIDENCE_MAPPING_DEFECT",
+      "graph": "frappe",
+      "id": "frappe_document_class",
+      "kernector_retrieval": true,
+      "kernector_retrieved_expected": [
+        "frappe/model/document.py",
+        "frappe/model/document.py"
+      ],
+      "kind": "class_module_dependencies",
+      "merged_relationship_exists": true,
+      "native_affected_hit_count": 2546,
+      "native_direct_retrieval": true,
+      "native_retrieved_expected": [
+        "frappe/model/document.py",
+        "frappe/model/document.py"
+      ],
+      "native_terse_def_hit_count": 1,
+      "native_traversal_discovery": true,
+      "nodes_exist": true,
+      "relationship_exists": true,
+      "source_indexed": true,
+      "target_indexed": true,
+      "typed_evidence_records": 6940
+    },
+    {
+      "citation_validation_accepts_code_dependency": false,
+      "code_only_relationship_exists": false,
+      "failure_class": "EVIDENCE_MAPPING_DEFECT",
+      "graph": "shopnova",
+      "id": "framework_form_registration",
+      "kernector_retrieval": true,
+      "kernector_retrieved_expected": [
+        "shopnova/public/js/shopnova.js"
+      ],
+      "kind": "framework_registration_relationships",
+      "merged_relationship_exists": false,
+      "native_affected_hit_count": 0,
+      "native_direct_retrieval": true,
+      "native_retrieved_expected": [
+        "shopnova/public/js/shopnova.js"
+      ],
+      "native_terse_def_hit_count": 1,
+      "native_traversal_discovery": true,
+      "nodes_exist": true,
+      "relationship_exists": true,
+      "source_indexed": true,
+      "target_indexed": null,
+      "typed_evidence_records": 45
+    }
+  ],
+  "shopnova_hooks_degree": 0,
+  "source_heads": {
+    "erpnext": "316a03a",
+    "frappe": "314dec4",
+    "shopnova": "e582e48"
+  }
+}

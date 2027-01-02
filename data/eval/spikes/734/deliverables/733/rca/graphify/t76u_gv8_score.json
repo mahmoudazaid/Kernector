@@ -1,0 +1,9 @@
+{
+  "acceptance_grade": false,
+  "generated_at": "2026-12-23T15:13:52.948804Z",
+  "held_out_retrieval": null,
+  "reason": "Fresh RAG retrieval-only is blocked: Config A exploratory artifacts store citations and impacts, not retrieved files. Historical Config A citation metrics remain the RAG baseline.",
+  "retrieval": null,
+  "status": "BLOCKED",
+  "variant": "GV8"
+}

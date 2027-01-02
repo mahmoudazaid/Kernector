@@ -1,0 +1,1789 @@
+{
+  "acceptance_grade": false,
+  "acceptance_status": "INCONCLUSIVE",
+  "architecture_decision_provisional_until_investigation": false,
+  "can_replace_rag": false,
+  "can_replace_retrieval_components": false,
+  "capability_row_count": 10,
+  "citation_validation_weakened": false,
+  "complexity_justified": false,
+  "confirmed_failures": [
+    {
+      "actual": "hooks.py degree 0; no sre_list.js to api.py edge; merge does not bind Document across repos. Required-edge coverage 5/11.",
+      "before_after": "Construction was not mutated; coverage is measured, not repaired.",
+      "class": "GRAPH_CONSTRUCTION_GAP",
+      "correction": "No production framework workaround. Record as Graphify engine/construction limitation pending #731.",
+      "evidence": "t76u_construction_validation.json",
+      "expected": "Registration, JS-to-Python, and cross-repo inherit edges exist.",
+      "reproduction": "Inspect ShopNova/ERPNext/Frappe graphs for js_to_python_api, transitive_js_python, hooks_* registration, and cross_repo_document.",
+      "scenarios": [
+        "js_to_python_api",
+        "transitive_js_python",
+        "hooks_doctype_list_js",
+        "hooks_doctype_js",
+        "hooks_app_include_js",
+        "cross_repo_document"
+      ]
+    },
+    {
+      "actual": "No Frappe/hooks extractor is present. --code-only still emits concept/rationale nodes and dropped same-file JS calls present on shopnova_source.",
+      "before_after": "Code-only rebuild coverage stayed below source-graph JS calls.",
+      "class": "GRAPHIFY_ENGINE_LIMITATION",
+      "correction": "Do not invent a production Frappe adapter in #733.",
+      "evidence": "t76u_capability_comparison.json; t76u_construction_validation.json",
+      "expected": "Installed Graphify emits framework registration and cross-language call edges, or documents them as unsupported.",
+      "reproduction": "Run graphify extract --code-only on ShopNova and inspect hooks.py degree and sre_list.js call edges.",
+      "scenarios": [
+        "js_to_python_api",
+        "transitive_js_python",
+        "hooks_doctype_list_js",
+        "hooks_doctype_js",
+        "hooks_app_include_js",
+        "cross_repo_document",
+        "direct_js_call_code_only"
+      ]
+    },
+    {
+      "actual": "Native affected on Document returned 2546 hits. GV3 held-out mean hit count is 113.333.",
+      "before_after": "GV5 held-out F1 0.0658 versus GV3 0.0812.",
+      "class": "GRAPH_TRAVERSAL_DEFECT",
+      "correction": "GV5 targeted traversal reduced volume and latency, but held-out recall collapsed. Do not adopt GV5 as the scoring default.",
+      "evidence": "t76u_construction_validation.json; t76u_gv3_score.json",
+      "expected": "Traversal returns the relevant Document neighbors without thousands of unrelated hits.",
+      "reproduction": "Run native affected on Document and GV3 retrieval on held-out cases.",
+      "scenarios": [
+        "frappe_document_class",
+        "GV1",
+        "GV2",
+        "GV3"
+      ]
+    },
+    {
+      "actual": "GV3 held-out precision 0.043 with 557 false positives.",
+      "before_after": "GV3 held-out selected F1 0.1773 versus retrieval F1 0.0812.",
+      "class": "RETRIEVAL_RANKING_DEFECT",
+      "correction": "Selection improved GV3 selected F1, but remaining false positives stay high. Ranking changes that also cut recall are not adopted.",
+      "evidence": "t76u_gv3_score.json",
+      "expected": "Retrieved files concentrate on labeled code dependencies.",
+      "reproduction": "Score held-out file retrieval against independent expected files.",
+      "scenarios": [
+        "GV1",
+        "GV2",
+        "GV3",
+        "GV4",
+        "GV5",
+        "GV9"
+      ]
+    },
+    {
+      "actual": "ALLOWED_IMPACT_KINDS has no code_dependency; citation validation fails closed even when Kernector retrieved the files.",
+      "before_after": "Citation validation was not changed.",
+      "class": "EVIDENCE_MAPPING_DEFECT",
+      "correction": "Do not weaken citation validation. Production mapping stays #731.",
+      "evidence": "t76u_construction_validation.json; contracts ALLOWED_IMPACT_KINDS",
+      "expected": "Code dependency evidence remains valid for dependency evaluation.",
+      "reproduction": "Map retrieved Graphify hits through records_from_hits and citation validation against ALLOWED_IMPACT_KINDS.",
+      "scenarios": [
+        "direct_js_call",
+        "class_contains_method",
+        "python_import_frappe",
+        "hooks_doctype_list_js",
+        "hooks_doctype_js",
+        "hooks_app_include_js",
+        "hooks_module",
+        "erpnext_inherits_document",
+        "frappe_document_class",
+        "framework_form_registration"
+      ]
+    },
+    {
+      "actual": "Evaluation recovers hooks registration from source, but typed code_dependency evidence cannot enter ALLOWED_IMPACT_KINDS. Production Graphify adapter is not implemented.",
+      "before_after": "Production integration was not changed.",
+      "class": "KERNECTOR_INTEGRATION_DEFECT",
+      "correction": "Keep recovery evaluation-only. Production adapter and typed mapping require a separate #731 proposal.",
+      "evidence": "graphify_cli.retrieve_graphify_evidence; t76u_construction_validation.json",
+      "expected": "Kernector preserves Graphify code-dependency evidence for downstream impact analysis.",
+      "reproduction": "Compare Kernector retrieve_graphify_evidence with native query/MCP and citation-validated impact kinds.",
+      "scenarios": [
+        "direct_js_call",
+        "class_contains_method",
+        "python_import_frappe",
+        "hooks_doctype_list_js",
+        "hooks_doctype_js",
+        "hooks_app_include_js",
+        "hooks_module",
+        "erpnext_inherits_document",
+        "frappe_document_class",
+        "framework_form_registration"
+      ]
+    },
+    {
+      "actual": "Prior scores mixed Jira/test impact expectations with file retrieval. GV6 full-scope F1 0.127 exceeds GV3 0.0812 only because ERPNext/Frappe files are outside the ShopNova code-only graph. ShopNova-only GV6 F1 0.127 remains below GV3 0.2994.",
+      "before_after": "Methodology reporting was corrected; retrieval scoring of GV3 is unchanged.",
+      "class": "EVALUATION_METHODOLOGY_DEFECT",
+      "correction": "Keep Level 1/2/3 separate. Do not treat GV6 as a RAG-replacement winner. Standalone Graphify is not penalized for unindexed Jira data; Graphify as a RAG replacement still keeps full cross-source expected files.",
+      "evidence": "t76u_gv6_score.json; t76u_gv3_score.json",
+      "expected": "Standalone Graphify is scored on graph construction and dependency retrieval.",
+      "reproduction": "Score standalone Graphify on construction and file retrieval, and report ShopNova-only metrics separately from cross-repo expected files.",
+      "scenarios": [
+        "Level 1/2/3 scoring",
+        "GV6 full-scope F1"
+      ]
+    },
+    {
+      "actual": "eligible_core=0, dual_review_capacity=false, corpus hash drift awaiting reapproval.",
+      "before_after": "Dataset hashes were not approved.",
+      "class": "DATASET_LIMITATION",
+      "correction": "Keep acceptance INCONCLUSIVE. Do not approve hashes or simulate reviewers.",
+      "evidence": "t61u_ground_truth_status.json",
+      "expected": "Dual-reviewed frozen ground truth and owner-approved corpus hash.",
+      "reproduction": "Read t61u_ground_truth_status.json.",
+      "scenarios": [
+        "ShopNova diagnostic labels"
+      ]
+    },
+    {
+      "actual": "OPENROUTER_API_KEY unset. Config A artifacts store no retrieved files. No local Chroma index.",
+      "before_after": "LLM-dependent reruns remain BLOCKED.",
+      "class": "ENVIRONMENT_BLOCKER",
+      "correction": "Continue Graphify retrieval experiments. Do not substitute another model.",
+      "evidence": "t76u_gv7_score.json; t76u_gv8_score.json",
+      "expected": "LLM reruns use the configured OpenRouter provider.",
+      "reproduction": "Check OPENROUTER_API_KEY presence without printing the value.",
+      "scenarios": [
+        "GV7",
+        "GV8",
+        "A",
+        "B",
+        "C",
+        "H1",
+        "H2"
+      ]
+    }
+  ],
+  "construction_coverage": {
+    "code_only_direct_js_call_exists": false,
+    "hooks_degree": {
+      "code_only": 0,
+      "merged": 0,
+      "shopnova": 0
+    },
+    "missing_required_edges": [
+      "js_to_python_api",
+      "transitive_js_python",
+      "hooks_doctype_list_js",
+      "hooks_doctype_js",
+      "hooks_app_include_js",
+      "cross_repo_document"
+    ],
+    "node_only_scenario_ids": [
+      "framework_form_registration",
+      "hooks_module"
+    ],
+    "reported_relationship_coverage": 0.5385,
+    "required_edge_coverage": 0.4545,
+    "required_edge_present": 5,
+    "required_edge_total": 11
+  },
+  "deterministic_outperforms_kernector_graphify": false,
+  "entity_aware_outperforms_kernector": false,
+  "evaluation_side_fixes": [
+    "Separate Level 1 construction, Level 2 retrieval, and Level 3 downstream impact.",
+    "Report required-edge coverage separately from node-only scenarios.",
+    "Report ShopNova-only metrics so GV6 is not treated as a full-scope win.",
+    "Do not adopt GV4 or GV5 as scoring replacements; held-out F1 stayed below GV3.",
+    "Do not weaken citation validation."
+  ],
+  "generated_at": "2026-12-23T15:20:12.642345Z",
+  "graphify_decision": "DEFER",
+  "gv5_held_out_f1": 0.0658,
+  "gv6_full_scope_f1_higher_than_gv3": true,
+  "gv6_shopnova_only_outperforms_gv3": false,
+  "held_out_retrieval_f1": {
+    "GV1": 0.0494,
+    "GV2": 0.0304,
+    "GV3": 0.0812,
+    "GV4": 0.0302,
+    "GV5": 0.0658,
+    "GV6": 0.127,
+    "GV9": 0.0279
+  },
+  "improves_code_dependency_without_harming_cross_source": "INCONCLUSIVE",
+  "incremental_value_over_rag": "INCONCLUSIVE",
+  "investigation_completed": true,
+  "llm_rerun": {
+    "configs": [
+      "A",
+      "B",
+      "C",
+      "H1",
+      "H2"
+    ],
+    "openrouter_api_key": "unset",
+    "reason": "OPENROUTER_API_KEY is unset. LLM-dependent Config A/B/C/H1/H2 and end-to-end RAG+Graphify reasoning were not started. No substitute model was used.",
+    "status": "BLOCKED"
+  },
+  "metrics": {
+    "GV1": {
+      "cross_repository_recall": 0.75,
+      "direct_recall": 0.4762,
+      "held_out_retrieval": {
+        "f1": 0.0494,
+        "false_negative": 16,
+        "false_positive": 677,
+        "mean_elapsed_ms": 24849.8,
+        "mean_hit_count": 176.533,
+        "precision": 0.0259,
+        "recall": 0.5294,
+        "true_positive": 18
+      },
+      "held_out_selected": {
+        "f1": 0.1943,
+        "false_negative": 17,
+        "false_positive": 124,
+        "mean_elapsed_ms": 24849.8,
+        "mean_hit_count": 176.533,
+        "precision": 0.1206,
+        "recall": 0.5,
+        "true_positive": 17
+      },
+      "held_out_shopnova_only_retrieval": {
+        "f1": 0.2416,
+        "false_negative": 16,
+        "false_positive": 97,
+        "mean_elapsed_ms": 24849.8,
+        "mean_hit_count": 176.533,
+        "precision": 0.1565,
+        "recall": 0.5294,
+        "true_positive": 18
+      },
+      "reason": null,
+      "remaining_misses": [
+        {
+          "case_id": "SHN-187",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-533",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-337",
+          "missing": [
+            "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+            "shopnova/hooks.py",
+            "shopnova/public/js/sre_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-738",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-508",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/sre_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1012",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/shopnova.js",
+            "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1013",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/shopnova.js",
+            "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1014",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/shopnova.js",
+            "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1023",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1024",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1025",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/scripts/seed_phase3.py",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1026",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1027",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1028",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1032",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1033",
+          "missing": [
+            "shopnova/scripts/seed_phase3.py",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1034",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1036",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1037",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1038",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1039",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1042",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1043",
+          "missing": [
+            "shopnova/scripts/seed_phase3.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1044",
+          "missing": [
+            "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+            "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1052",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        }
+      ],
+      "status": null
+    },
+    "GV2": {
+      "cross_repository_recall": 0.25,
+      "direct_recall": 0.2619,
+      "held_out_retrieval": {
+        "f1": 0.0304,
+        "false_negative": 24,
+        "false_positive": 614,
+        "mean_elapsed_ms": 16025.5,
+        "mean_hit_count": 152.6,
+        "precision": 0.016,
+        "recall": 0.2941,
+        "true_positive": 10
+      },
+      "held_out_selected": {
+        "f1": 0.0796,
+        "false_negative": 26,
+        "false_positive": 159,
+        "mean_elapsed_ms": 16025.5,
+        "mean_hit_count": 152.6,
+        "precision": 0.0479,
+        "recall": 0.2353,
+        "true_positive": 8
+      },
+      "held_out_shopnova_only_retrieval": {
+        "f1": 0.1439,
+        "false_negative": 24,
+        "false_positive": 95,
+        "mean_elapsed_ms": 16025.5,
+        "mean_hit_count": 152.6,
+        "precision": 0.0952,
+        "recall": 0.2941,
+        "true_positive": 10
+      },
+      "reason": null,
+      "remaining_misses": [
+        {
+          "case_id": "SHN-187",
+          "missing": [
+            "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+            "shopnova/hooks.py",
+            "shopnova/public/js/sre_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-533",
+          "missing": [
+            "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-337",
+          "missing": [
+            "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+            "shopnova/hooks.py",
+            "shopnova/public/js/sre_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-738",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-508",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/sre_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1012",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/shopnova.js",
+            "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+            "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1013",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/shopnova.js",
+            "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+            "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1014",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/shopnova.js",
+            "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+            "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1023",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1024",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1025",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1026",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+            "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1027",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+            "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1028",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+            "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1032",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1033",
+          "missing": [
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+            "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1034",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1036",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+            "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1037",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1038",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1039",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1041",
+          "missing": [
+            "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1042",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1043",
+          "missing": [
+            "shopnova/scripts/seed_phase3.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1052",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        }
+      ],
+      "status": null
+    },
+    "GV3": {
+      "cross_repository_recall": 0.75,
+      "direct_recall": 0.7976,
+      "held_out_retrieval": {
+        "f1": 0.0812,
+        "false_negative": 9,
+        "false_positive": 557,
+        "mean_elapsed_ms": 25495.0,
+        "mean_hit_count": 113.333,
+        "precision": 0.043,
+        "recall": 0.7353,
+        "true_positive": 25
+      },
+      "held_out_selected": {
+        "f1": 0.1773,
+        "false_negative": 9,
+        "false_positive": 223,
+        "mean_elapsed_ms": 25495.0,
+        "mean_hit_count": 113.333,
+        "precision": 0.1008,
+        "recall": 0.7353,
+        "true_positive": 25
+      },
+      "held_out_shopnova_only_retrieval": {
+        "f1": 0.2994,
+        "false_negative": 9,
+        "false_positive": 108,
+        "mean_elapsed_ms": 25495.0,
+        "mean_hit_count": 113.333,
+        "precision": 0.188,
+        "recall": 0.7353,
+        "true_positive": 25
+      },
+      "reason": null,
+      "remaining_misses": [
+        {
+          "case_id": "SHN-337",
+          "missing": [
+            "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-508",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/sre_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1012",
+          "missing": [
+            "shopnova/public/js/shopnova.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1013",
+          "missing": [
+            "shopnova/public/js/shopnova.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1014",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/shopnova.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1025",
+          "missing": [
+            "shopnova/scripts/seed_phase3.py",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1033",
+          "missing": [
+            "shopnova/scripts/seed_phase3.py",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1034",
+          "missing": [
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1036",
+          "missing": [
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+            "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1037",
+          "missing": [
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1042",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1043",
+          "missing": [
+            "shopnova/scripts/seed_phase3.py"
+          ]
+        }
+      ],
+      "status": null
+    },
+    "GV4": {
+      "cross_repository_recall": 0.25,
+      "direct_recall": 0.25,
+      "held_out_retrieval": {
+        "f1": 0.0302,
+        "false_negative": 24,
+        "false_positive": 618,
+        "mean_elapsed_ms": 21788.3,
+        "mean_hit_count": 125.8,
+        "precision": 0.0159,
+        "recall": 0.2941,
+        "true_positive": 10
+      },
+      "held_out_selected": {
+        "f1": 0.0667,
+        "false_negative": 26,
+        "false_positive": 198,
+        "mean_elapsed_ms": 21788.3,
+        "mean_hit_count": 125.8,
+        "precision": 0.0388,
+        "recall": 0.2353,
+        "true_positive": 8
+      },
+      "held_out_shopnova_only_retrieval": {
+        "f1": 0.1667,
+        "false_negative": 24,
+        "false_positive": 76,
+        "mean_elapsed_ms": 21788.3,
+        "mean_hit_count": 125.8,
+        "precision": 0.1163,
+        "recall": 0.2941,
+        "true_positive": 10
+      },
+      "reason": null,
+      "remaining_misses": [
+        {
+          "case_id": "SHN-187",
+          "missing": [
+            "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+            "shopnova/hooks.py",
+            "shopnova/public/js/sre_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-533",
+          "missing": [
+            "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+            "shopnova/hooks.py",
+            "shopnova/scripts/seed_phase3.py"
+          ]
+        },
+        {
+          "case_id": "SHN-337",
+          "missing": [
+            "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+            "shopnova/hooks.py",
+            "shopnova/public/js/sre_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-738",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-508",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/sre_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1012",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/shopnova.js",
+            "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+            "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1013",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/shopnova.js",
+            "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+            "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1014",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/shopnova.js",
+            "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+            "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1023",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1024",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1025",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1026",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+            "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1027",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+            "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1028",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+            "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1032",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1033",
+          "missing": [
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+            "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1034",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1036",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+            "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1037",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1038",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1039",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1041",
+          "missing": [
+            "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1042",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1043",
+          "missing": [
+            "shopnova/scripts/seed_phase3.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1052",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        }
+      ],
+      "status": null
+    },
+    "GV5": {
+      "cross_repository_recall": 0.25,
+      "direct_recall": 0.2143,
+      "held_out_retrieval": {
+        "f1": 0.0658,
+        "false_negative": 26,
+        "false_positive": 201,
+        "mean_elapsed_ms": 4517.6,
+        "mean_hit_count": 45.533,
+        "precision": 0.0383,
+        "recall": 0.2353,
+        "true_positive": 8
+      },
+      "held_out_selected": {
+        "f1": 0.0941,
+        "false_negative": 26,
+        "false_positive": 128,
+        "mean_elapsed_ms": 4517.6,
+        "mean_hit_count": 45.533,
+        "precision": 0.0588,
+        "recall": 0.2353,
+        "true_positive": 8
+      },
+      "held_out_shopnova_only_retrieval": {
+        "f1": 0.2759,
+        "false_negative": 26,
+        "false_positive": 16,
+        "mean_elapsed_ms": 4517.6,
+        "mean_hit_count": 45.533,
+        "precision": 0.3333,
+        "recall": 0.2353,
+        "true_positive": 8
+      },
+      "reason": null,
+      "remaining_misses": [
+        {
+          "case_id": "SHN-187",
+          "missing": [
+            "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+            "shopnova/hooks.py",
+            "shopnova/public/js/sre_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-533",
+          "missing": [
+            "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+            "shopnova/hooks.py",
+            "shopnova/scripts/seed_phase3.py"
+          ]
+        },
+        {
+          "case_id": "SHN-337",
+          "missing": [
+            "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+            "shopnova/hooks.py",
+            "shopnova/public/js/sre_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-738",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-508",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/sre_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1012",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/shopnova.js",
+            "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+            "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1013",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/shopnova.js",
+            "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+            "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1014",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/shopnova.js",
+            "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+            "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1023",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1024",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1025",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1026",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+            "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1027",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+            "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1028",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+            "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1032",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1033",
+          "missing": [
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+            "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1034",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1036",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+            "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1037",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1038",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1039",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1041",
+          "missing": [
+            "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1042",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1043",
+          "missing": [
+            "shopnova/scripts/seed_phase3.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1044",
+          "missing": [
+            "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+            "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1052",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        }
+      ],
+      "status": null
+    },
+    "GV6": {
+      "cross_repository_recall": 0.0,
+      "direct_recall": 0.25,
+      "held_out_retrieval": {
+        "f1": 0.127,
+        "false_negative": 26,
+        "false_positive": 84,
+        "mean_elapsed_ms": 1330.1,
+        "mean_hit_count": 14.133,
+        "precision": 0.087,
+        "recall": 0.2353,
+        "true_positive": 8
+      },
+      "held_out_selected": {
+        "f1": 0.129,
+        "false_negative": 26,
+        "false_positive": 82,
+        "mean_elapsed_ms": 1330.1,
+        "mean_hit_count": 14.133,
+        "precision": 0.0889,
+        "recall": 0.2353,
+        "true_positive": 8
+      },
+      "held_out_shopnova_only_retrieval": {
+        "f1": 0.127,
+        "false_negative": 26,
+        "false_positive": 84,
+        "mean_elapsed_ms": 1330.1,
+        "mean_hit_count": 14.133,
+        "precision": 0.087,
+        "recall": 0.2353,
+        "true_positive": 8
+      },
+      "reason": null,
+      "remaining_misses": [
+        {
+          "case_id": "SHN-187",
+          "missing": [
+            "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+            "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+            "shopnova/hooks.py",
+            "shopnova/public/js/sre_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-533",
+          "missing": [
+            "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+            "shopnova/hooks.py",
+            "shopnova/public/js/sre_list.js",
+            "shopnova/scripts/seed_phase3.py"
+          ]
+        },
+        {
+          "case_id": "SHN-337",
+          "missing": [
+            "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js",
+            "shopnova/hooks.py",
+            "shopnova/public/js/sre_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-738",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-508",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/sre_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1012",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/shopnova.js",
+            "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+            "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1013",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/shopnova.js",
+            "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+            "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1014",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/shopnova.js",
+            "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+            "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1023",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1024",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1025",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/scripts/seed_phase3.py",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1026",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1027",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1028",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1032",
+          "missing": [
+            "shopnova/hooks.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1033",
+          "missing": [
+            "shopnova/scripts/seed_phase3.py",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+            "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1034",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1036",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+            "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1037",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1038",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1039",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1042",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1043",
+          "missing": [
+            "shopnova/scripts/seed_phase3.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1052",
+          "missing": [
+            "shopnova/hooks.py",
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        }
+      ],
+      "status": null
+    },
+    "GV7": {
+      "cross_repository_recall": null,
+      "direct_recall": null,
+      "held_out_retrieval": null,
+      "held_out_selected": null,
+      "held_out_shopnova_only_retrieval": null,
+      "reason": "OPENROUTER_API_KEY is unset. LLM-dependent Config A/B/C/H1/H2 and end-to-end RAG+Graphify reasoning were not started. No substitute model was used. Retrieval-only RAG union is also blocked: Config A artifacts store no retrieved files and no local Chroma index is present.",
+      "remaining_misses": null,
+      "status": "BLOCKED"
+    },
+    "GV8": {
+      "cross_repository_recall": null,
+      "direct_recall": null,
+      "held_out_retrieval": null,
+      "held_out_selected": null,
+      "held_out_shopnova_only_retrieval": null,
+      "reason": "Fresh RAG retrieval-only is blocked: Config A exploratory artifacts store citations and impacts, not retrieved files. Historical Config A citation metrics remain the RAG baseline.",
+      "remaining_misses": null,
+      "status": "BLOCKED"
+    },
+    "GV9": {
+      "cross_repository_recall": 1.0,
+      "direct_recall": 0.4524,
+      "held_out_retrieval": {
+        "f1": 0.0279,
+        "false_negative": 19,
+        "false_positive": 1025,
+        "mean_elapsed_ms": 770.6,
+        "mean_hit_count": 80.0,
+        "precision": 0.0144,
+        "recall": 0.4412,
+        "true_positive": 15
+      },
+      "held_out_selected": {
+        "f1": 0.0542,
+        "false_negative": 19,
+        "false_positive": 505,
+        "mean_elapsed_ms": 770.6,
+        "mean_hit_count": 80.0,
+        "precision": 0.0288,
+        "recall": 0.4412,
+        "true_positive": 15
+      },
+      "held_out_shopnova_only_retrieval": {
+        "f1": 0.3061,
+        "false_negative": 19,
+        "false_positive": 49,
+        "mean_elapsed_ms": 770.6,
+        "mean_hit_count": 80.0,
+        "precision": 0.2344,
+        "recall": 0.4412,
+        "true_positive": 15
+      },
+      "reason": null,
+      "remaining_misses": [
+        {
+          "case_id": "SHN-187",
+          "missing": [
+            "shopnova/api.py",
+            "shopnova/public/js/sre_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-533",
+          "missing": [
+            "shopnova/public/js/sre_list.js",
+            "shopnova/scripts/seed_phase3.py"
+          ]
+        },
+        {
+          "case_id": "SHN-337",
+          "missing": [
+            "shopnova/public/js/sre_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-508",
+          "missing": [
+            "shopnova/api.py",
+            "shopnova/public/js/sre_list.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1012",
+          "missing": [
+            "shopnova/scripts/seed_phase3.py",
+            "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+            "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1013",
+          "missing": [
+            "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+            "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1014",
+          "missing": [
+            "shopnova/shopnova/doctype/sn_fulfillment_line/sn_fulfillment_line.py",
+            "shopnova/shopnova/doctype/sn_order_fulfillment/sn_order_fulfillment.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1023",
+          "missing": [
+            "shopnova/public/js/stock_item_ops.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1025",
+          "missing": [
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/scripts/seed_phase3.py",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1026",
+          "missing": [
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+            "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1027",
+          "missing": [
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+            "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1028",
+          "missing": [
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py",
+            "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1033",
+          "missing": [
+            "shopnova/scripts/seed_phase3.py",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py",
+            "shopnova/shopnova/doctype/sn_transfer_partner/sn_transfer_partner.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1034",
+          "missing": [
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1036",
+          "missing": [
+            "shopnova/shopnova/doctype/sn_stock_item_ops_line/sn_stock_item_ops_line.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1037",
+          "missing": [
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1038",
+          "missing": [
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1039",
+          "missing": [
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1041",
+          "missing": [
+            "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1042",
+          "missing": [
+            "shopnova/public/js/stock_item_ops.js"
+          ]
+        },
+        {
+          "case_id": "SHN-1043",
+          "missing": [
+            "shopnova/scripts/seed_phase3.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1044",
+          "missing": [
+            "shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py",
+            "shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py"
+          ]
+        },
+        {
+          "case_id": "SHN-1052",
+          "missing": [
+            "shopnova/public/js/stock_item_ops.js",
+            "shopnova/shopnova/doctype/sn_stock_item_ops/sn_stock_item_ops.py"
+          ]
+        }
+      ],
+      "status": null
+    }
+  },
+  "native_outperforms_kernector": false,
+  "note": "Diagnostic retrieval scores use single-author source-review labels. They are not dual-reviewed acceptance ground truth.",
+  "production_graphify_implemented": false,
+  "resources": {
+    "GV1": {
+      "cpu_seconds": 0.995,
+      "indexed_file_count": null,
+      "indexing_elapsed_ms": null,
+      "max_rss_mb": 558.66,
+      "successful_cases": 30,
+      "token_consumption": null,
+      "wall_ms": 727302.7
+    },
+    "GV2": {
+      "cpu_seconds": 10.162,
+      "indexed_file_count": null,
+      "indexing_elapsed_ms": null,
+      "max_rss_mb": 560.41,
+      "successful_cases": 30,
+      "token_consumption": null,
+      "wall_ms": 482449.3
+    },
+    "GV3": {
+      "cpu_seconds": 21.525,
+      "indexed_file_count": null,
+      "indexing_elapsed_ms": null,
+      "max_rss_mb": 1060.69,
+      "successful_cases": 30,
+      "token_consumption": null,
+      "wall_ms": 765257.0
+    },
+    "GV4": {
+      "cpu_seconds": 1.336,
+      "indexed_file_count": null,
+      "indexing_elapsed_ms": null,
+      "max_rss_mb": 1060.69,
+      "successful_cases": 30,
+      "token_consumption": null,
+      "wall_ms": 672923.6
+    },
+    "GV5": {
+      "cpu_seconds": 0.84,
+      "indexed_file_count": null,
+      "indexing_elapsed_ms": null,
+      "max_rss_mb": 1060.69,
+      "successful_cases": 30,
+      "token_consumption": null,
+      "wall_ms": 170547.9
+    },
+    "GV6": {
+      "cpu_seconds": 0.369,
+      "indexed_file_count": null,
+      "indexing_elapsed_ms": null,
+      "max_rss_mb": 1060.69,
+      "successful_cases": 30,
+      "token_consumption": null,
+      "wall_ms": 41228.2
+    },
+    "GV9": {
+      "cpu_seconds": 55.404,
+      "indexed_file_count": 7100,
+      "indexing_elapsed_ms": 60313.1,
+      "max_rss_mb": 1060.69,
+      "successful_cases": null,
+      "token_consumption": null,
+      "wall_ms": null
+    }
+  },
+  "run_label": "t76u",
+  "statistical_support": "Held-out n=15 with single-author diagnostic labels. Score differences are exploratory, not acceptance-grade statistical conclusions.",
+  "targeted_outperforms_kernector": false,
+  "token_consumption": null,
+  "token_note": "Graphify code query, MCP query_graph, and GV9 do not call an LLM.",
+  "unconfirmed_hypotheses": [
+    {
+      "actual": "GV4 held-out F1 0.0302 is below GV3 0.0812. Raw Jira descriptions remain unsuitable Graphify questions, but entity-aware replacement did not recover scores.",
+      "class": "QUERY_CONSTRUCTION_DEFECT",
+      "confirmed": false,
+      "correction": "Do not adopt GV4 as an evaluation-side scoring replacement.",
+      "expected": "Entity-aware queries would raise held-out retrieval F1 versus GV3.",
+      "reproduction": "Compare GV3 ticket-title queries with GV4 entity-aware queries."
+    },
+    {
+      "actual": "Kernector always issues sentence query plus affected, budget 1200 vs native 2000.",
+      "class": "INCORRECT_NATIVE_USAGE",
+      "confirmed_as_cause_of_poor_gv3_scores": false,
+      "confirmed_as_usage_difference": true,
+      "correction": "Native GV1/GV2 were measured. They did not outperform GV3 on this held-out set, so incorrect native usage does not explain the poor GV3 F1.",
+      "expected": "Skill routing: vocab expansion, terse lookups, then query/MCP.",
+      "measured": {
+        "GV1_held_out_f1": 0.0494,
+        "GV2_held_out_f1": 0.0304,
+        "GV3_held_out_f1": 0.0812
+      },
+      "reproduction": "Compare Kernector sentence query plus affected with skill/MCP routing."
+    }
+  ],
+  "using_graphify_correctly": false,
+  "using_graphify_correctly_note": "Kernector does not follow documented skill routing. Measured native GV1/GV2 still scored below current Kernector GV3 on held-out retrieval."
+}

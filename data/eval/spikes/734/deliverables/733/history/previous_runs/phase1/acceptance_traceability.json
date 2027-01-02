@@ -1,0 +1,86 @@
+{
+  "criteria": [
+    {
+      "criterion": "All required dependencies verified",
+      "issue_733_status": "SATISFIED",
+      "phase1_status": "SATISFIED"
+    },
+    {
+      "criterion": "All eligible configurations executed",
+      "issue_733_status": "BLOCKED",
+      "phase1_status": "BLOCKED"
+    },
+    {
+      "criterion": "Blocked configurations documented with explicit reasons",
+      "issue_733_status": "PENDING",
+      "phase1_status": "SATISFIED"
+    },
+    {
+      "criterion": "Results reproducible from pinned inputs",
+      "issue_733_status": "PENDING",
+      "phase1_status": "PENDING"
+    },
+    {
+      "criterion": "Existing #734 statistical gates applied without relaxation",
+      "issue_733_status": "PENDING",
+      "phase1_status": "SATISFIED"
+    },
+    {
+      "criterion": "Competitor evidence matrix updated",
+      "issue_733_status": "PENDING",
+      "phase1_status": "SATISFIED"
+    },
+    {
+      "criterion": "Hands-on and documentation-based results clearly separated",
+      "issue_733_status": "PENDING",
+      "phase1_status": "SATISFIED"
+    },
+    {
+      "criterion": "Graphify incremental value quantified",
+      "issue_733_status": "BLOCKED",
+      "phase1_status": "BLOCKED"
+    },
+    {
+      "criterion": "oasdiff incremental value quantified",
+      "issue_733_status": "BLOCKED",
+      "phase1_status": "BLOCKED"
+    },
+    {
+      "criterion": "RAG retention or replacement recommendation justified",
+      "issue_733_status": "BLOCKED",
+      "phase1_status": "BLOCKED"
+    },
+    {
+      "criterion": "Competitive differentiation supported by evidence",
+      "issue_733_status": "BLOCKED",
+      "phase1_status": "BLOCKED"
+    },
+    {
+      "criterion": "Minimum effective architecture identified",
+      "issue_733_status": "BLOCKED",
+      "phase1_status": "BLOCKED"
+    },
+    {
+      "criterion": "Consolidated dashboard and executive summary delivered",
+      "issue_733_status": "PENDING",
+      "phase1_status": "PENDING"
+    },
+    {
+      "criterion": "Roadmap recommendations linked to existing backlog items",
+      "issue_733_status": "PENDING",
+      "phase1_status": "SATISFIED"
+    },
+    {
+      "criterion": "No duplicate benchmark tickets or PRs",
+      "issue_733_status": "PENDING",
+      "phase1_status": "SATISFIED"
+    },
+    {
+      "criterion": "Owner reviews and approves the final conclusions",
+      "issue_733_status": "PENDING",
+      "phase1_status": "PENDING"
+    }
+  ],
+  "issue": 733,
+  "phase": 1
+}

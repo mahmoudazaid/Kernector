@@ -1,0 +1,592 @@
+{
+  "binary_metrics": {
+    "accuracy": 1.0,
+    "exact_matches": 28,
+    "f1": 1.0,
+    "fn": 0,
+    "fp": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "sample_size": 28,
+    "tn": 16,
+    "tp": 12
+  },
+  "evaluation_exact_matches": 28,
+  "evaluation_mode": "REAL_API_CONTROLLED_CHANGES",
+  "executed": 28,
+  "generated_at": "2026-12-26T10:30:00+02:00",
+  "metric_distinctions": {
+    "binary_breaking_change_accuracy": 1.0,
+    "binary_breaking_change_f1": 1.0,
+    "exact_classification": "28/28",
+    "invalid_specifications_fail_closed": true,
+    "unknown_is_not_non_breaking": true
+  },
+  "mismatches": [],
+  "note": "Evaluation-side scoring uses change identifiers and independent structural comparison. Production ADR 0021 mapping is unchanged. Scenario identifiers are not used as expected answers.",
+  "policy_version": "eval.compat.v2",
+  "private_bodies": "local_only",
+  "production_exact_matches": 24,
+  "production_mapping": "adr_0021_unchanged",
+  "rows": [
+    {
+      "category": "endpoint_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "endpoint-added"
+      ],
+      "eval_classification": "non_breaking",
+      "eval_predicted_breaking": false,
+      "expected_breaking": false,
+      "invalid_spec": false,
+      "production_classification": "non_breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": false,
+      "scenario_id": "private_spec_a-add-optional-path",
+      "structural_change": true,
+      "structural_change_ids": [
+        "api-path-added"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "endpoint_removal",
+      "docs_only": false,
+      "engine_change_ids": [
+        "api-path-removed-without-deprecation"
+      ],
+      "eval_classification": "breaking",
+      "eval_predicted_breaking": true,
+      "expected_breaking": true,
+      "invalid_spec": false,
+      "production_classification": "breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": true,
+      "scenario_id": "private_spec_a-remove-path",
+      "structural_change": true,
+      "structural_change_ids": [
+        "api-path-removed-without-deprecation"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "optional_parameter_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "new-optional-request-parameter"
+      ],
+      "eval_classification": "non_breaking",
+      "eval_predicted_breaking": false,
+      "expected_breaking": false,
+      "invalid_spec": false,
+      "production_classification": "non_breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": false,
+      "scenario_id": "private_spec_a-add-optional-query-param",
+      "structural_change": true,
+      "structural_change_ids": [
+        "request-parameter-added"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "required_parameter_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "new-required-request-parameter"
+      ],
+      "eval_classification": "breaking",
+      "eval_predicted_breaking": true,
+      "expected_breaking": true,
+      "invalid_spec": false,
+      "production_classification": "breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": true,
+      "scenario_id": "private_spec_a-add-required-query-param",
+      "structural_change": true,
+      "structural_change_ids": [
+        "request-parameter-became-required"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "parameter_removal",
+      "docs_only": false,
+      "engine_change_ids": [
+        "request-parameter-removed"
+      ],
+      "eval_classification": "breaking",
+      "eval_predicted_breaking": true,
+      "expected_breaking": true,
+      "invalid_spec": false,
+      "production_classification": "unknown",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": null,
+      "scenario_id": "private_spec_a-remove-query-param",
+      "structural_change": true,
+      "structural_change_ids": [
+        "request-parameter-removed"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "optional_property_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "new-optional-request-property"
+      ],
+      "eval_classification": "non_breaking",
+      "eval_predicted_breaking": false,
+      "expected_breaking": false,
+      "invalid_spec": false,
+      "production_classification": "non_breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": false,
+      "scenario_id": "private_spec_a-add-optional-schema-property",
+      "structural_change": true,
+      "structural_change_ids": [
+        "request-property-added"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "required_property_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "new-required-request-property"
+      ],
+      "eval_classification": "breaking",
+      "eval_predicted_breaking": true,
+      "expected_breaking": true,
+      "invalid_spec": false,
+      "production_classification": "breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": true,
+      "scenario_id": "private_spec_a-add-required-schema-property",
+      "structural_change": true,
+      "structural_change_ids": [
+        "request-property-became-required",
+        "request-property-added"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "documentation_only",
+      "docs_only": true,
+      "engine_change_ids": [],
+      "eval_classification": "non_breaking",
+      "eval_predicted_breaking": false,
+      "expected_breaking": false,
+      "invalid_spec": false,
+      "production_classification": "unknown",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": null,
+      "scenario_id": "private_spec_a-description-only",
+      "structural_change": true,
+      "structural_change_ids": [],
+      "unknown": false
+    },
+    {
+      "category": "security_scheme_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "api-security-component-added"
+      ],
+      "eval_classification": "non_breaking",
+      "eval_predicted_breaking": false,
+      "expected_breaking": false,
+      "invalid_spec": false,
+      "production_classification": "non_breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": false,
+      "scenario_id": "private_spec_a-add-security-scheme",
+      "structural_change": true,
+      "structural_change_ids": [
+        "api-security-component-added"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "authentication_requirement",
+      "docs_only": false,
+      "engine_change_ids": [
+        "api-global-security-added",
+        "api-security-component-added"
+      ],
+      "eval_classification": "breaking",
+      "eval_predicted_breaking": true,
+      "expected_breaking": true,
+      "invalid_spec": false,
+      "production_classification": "non_breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": false,
+      "scenario_id": "private_spec_a-require-security",
+      "structural_change": true,
+      "structural_change_ids": [
+        "api-global-security-added",
+        "api-security-component-added"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "optional_parameter_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "new-optional-request-parameter"
+      ],
+      "eval_classification": "non_breaking",
+      "eval_predicted_breaking": false,
+      "expected_breaking": false,
+      "invalid_spec": false,
+      "production_classification": "non_breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": false,
+      "scenario_id": "private_spec_a-add-optional-header",
+      "structural_change": true,
+      "structural_change_ids": [
+        "request-parameter-added"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "required_parameter_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "new-required-request-parameter"
+      ],
+      "eval_classification": "breaking",
+      "eval_predicted_breaking": true,
+      "expected_breaking": true,
+      "invalid_spec": false,
+      "production_classification": "breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": true,
+      "scenario_id": "private_spec_a-add-required-header",
+      "structural_change": true,
+      "structural_change_ids": [
+        "request-parameter-became-required"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "backward_compatible_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "endpoint-deprecated"
+      ],
+      "eval_classification": "non_breaking",
+      "eval_predicted_breaking": false,
+      "expected_breaking": false,
+      "invalid_spec": false,
+      "production_classification": "non_breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": false,
+      "scenario_id": "private_spec_a-deprecate-operation",
+      "structural_change": true,
+      "structural_change_ids": [
+        "endpoint-deprecated"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "backward_compatible_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "response-non-success-status-added"
+      ],
+      "eval_classification": "non_breaking",
+      "eval_predicted_breaking": false,
+      "expected_breaking": false,
+      "invalid_spec": false,
+      "production_classification": "non_breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": false,
+      "scenario_id": "private_spec_a-add-error-response",
+      "structural_change": true,
+      "structural_change_ids": [
+        "response-non-success-status-added"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "endpoint_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "endpoint-added"
+      ],
+      "eval_classification": "non_breaking",
+      "eval_predicted_breaking": false,
+      "expected_breaking": false,
+      "invalid_spec": false,
+      "production_classification": "non_breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": false,
+      "scenario_id": "private_spec_b-add-optional-path",
+      "structural_change": true,
+      "structural_change_ids": [
+        "api-path-added"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "endpoint_removal",
+      "docs_only": false,
+      "engine_change_ids": [
+        "api-path-removed-without-deprecation"
+      ],
+      "eval_classification": "breaking",
+      "eval_predicted_breaking": true,
+      "expected_breaking": true,
+      "invalid_spec": false,
+      "production_classification": "breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": true,
+      "scenario_id": "private_spec_b-remove-path",
+      "structural_change": true,
+      "structural_change_ids": [
+        "api-path-removed-without-deprecation"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "optional_parameter_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "new-optional-request-parameter"
+      ],
+      "eval_classification": "non_breaking",
+      "eval_predicted_breaking": false,
+      "expected_breaking": false,
+      "invalid_spec": false,
+      "production_classification": "non_breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": false,
+      "scenario_id": "private_spec_b-add-optional-query-param",
+      "structural_change": true,
+      "structural_change_ids": [
+        "request-parameter-added"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "required_parameter_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "new-required-request-parameter"
+      ],
+      "eval_classification": "breaking",
+      "eval_predicted_breaking": true,
+      "expected_breaking": true,
+      "invalid_spec": false,
+      "production_classification": "breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": true,
+      "scenario_id": "private_spec_b-add-required-query-param",
+      "structural_change": true,
+      "structural_change_ids": [
+        "request-parameter-became-required"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "optional_property_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "new-optional-request-property"
+      ],
+      "eval_classification": "non_breaking",
+      "eval_predicted_breaking": false,
+      "expected_breaking": false,
+      "invalid_spec": false,
+      "production_classification": "non_breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": false,
+      "scenario_id": "private_spec_b-add-optional-schema-property",
+      "structural_change": true,
+      "structural_change_ids": [
+        "request-property-added"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "required_property_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "new-required-request-property"
+      ],
+      "eval_classification": "breaking",
+      "eval_predicted_breaking": true,
+      "expected_breaking": true,
+      "invalid_spec": false,
+      "production_classification": "breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": true,
+      "scenario_id": "private_spec_b-add-required-schema-property",
+      "structural_change": true,
+      "structural_change_ids": [
+        "request-property-became-required",
+        "request-property-added"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "type_change",
+      "docs_only": false,
+      "engine_change_ids": [
+        "request-property-type-changed"
+      ],
+      "eval_classification": "breaking",
+      "eval_predicted_breaking": true,
+      "expected_breaking": true,
+      "invalid_spec": false,
+      "production_classification": "breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": true,
+      "scenario_id": "private_spec_b-change-property-type",
+      "structural_change": true,
+      "structural_change_ids": [
+        "request-property-type-changed"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "documentation_only",
+      "docs_only": true,
+      "engine_change_ids": [],
+      "eval_classification": "non_breaking",
+      "eval_predicted_breaking": false,
+      "expected_breaking": false,
+      "invalid_spec": false,
+      "production_classification": "unknown",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": null,
+      "scenario_id": "private_spec_b-description-only",
+      "structural_change": true,
+      "structural_change_ids": [],
+      "unknown": false
+    },
+    {
+      "category": "security_scheme_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "api-security-component-added"
+      ],
+      "eval_classification": "non_breaking",
+      "eval_predicted_breaking": false,
+      "expected_breaking": false,
+      "invalid_spec": false,
+      "production_classification": "non_breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": false,
+      "scenario_id": "private_spec_b-add-security-scheme",
+      "structural_change": true,
+      "structural_change_ids": [
+        "api-security-component-added"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "authentication_requirement",
+      "docs_only": false,
+      "engine_change_ids": [
+        "api-security-anonymous-access-removed",
+        "api-security-component-added"
+      ],
+      "eval_classification": "breaking",
+      "eval_predicted_breaking": true,
+      "expected_breaking": true,
+      "invalid_spec": false,
+      "production_classification": "breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": true,
+      "scenario_id": "private_spec_b-require-security",
+      "structural_change": true,
+      "structural_change_ids": [
+        "api-global-security-added",
+        "api-security-component-added"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "optional_parameter_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "new-optional-request-parameter"
+      ],
+      "eval_classification": "non_breaking",
+      "eval_predicted_breaking": false,
+      "expected_breaking": false,
+      "invalid_spec": false,
+      "production_classification": "non_breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": false,
+      "scenario_id": "private_spec_b-add-optional-header",
+      "structural_change": true,
+      "structural_change_ids": [
+        "request-parameter-added"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "required_parameter_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "new-required-request-parameter"
+      ],
+      "eval_classification": "breaking",
+      "eval_predicted_breaking": true,
+      "expected_breaking": true,
+      "invalid_spec": false,
+      "production_classification": "breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": true,
+      "scenario_id": "private_spec_b-add-required-header",
+      "structural_change": true,
+      "structural_change_ids": [
+        "request-parameter-became-required"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "backward_compatible_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "endpoint-deprecated"
+      ],
+      "eval_classification": "non_breaking",
+      "eval_predicted_breaking": false,
+      "expected_breaking": false,
+      "invalid_spec": false,
+      "production_classification": "non_breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": false,
+      "scenario_id": "private_spec_b-deprecate-operation",
+      "structural_change": true,
+      "structural_change_ids": [
+        "endpoint-deprecated"
+      ],
+      "unknown": false
+    },
+    {
+      "category": "backward_compatible_addition",
+      "docs_only": false,
+      "engine_change_ids": [
+        "response-non-success-status-added"
+      ],
+      "eval_classification": "non_breaking",
+      "eval_predicted_breaking": false,
+      "expected_breaking": false,
+      "invalid_spec": false,
+      "production_classification": "non_breaking",
+      "production_mapping": "adr_0021_unchanged",
+      "production_predicted_breaking": false,
+      "scenario_id": "private_spec_b-add-error-response",
+      "structural_change": true,
+      "structural_change_ids": [
+        "response-non-success-status-added"
+      ],
+      "unknown": false
+    }
+  ],
+  "run_label": "t143u"
+}

@@ -1,0 +1,74 @@
+{
+  "acceptance_grade": false,
+  "config": "D_public_openapi",
+  "dataset_id": "openapi_public_change_eval",
+  "dataset_version": "v1",
+  "dual_reviewed": false,
+  "f1": 0.0,
+  "failed_pairs": 4,
+  "false_negative": 2,
+  "false_positive": 0,
+  "generated_at": "2026-12-22T15:46:50.151848Z",
+  "incorrect_classifications": 0,
+  "label": "exploratory_public_openapi_pairs",
+  "measured": true,
+  "missed_contract_changes": 0,
+  "pair_count": 5,
+  "pairs": [
+    {
+      "baseline_commit": "45a7d3cc4c6ea83ee8670c8335d4f89be35a9246",
+      "candidate_commit": "5b2ca2802bbe07c128d9ec1c4a6f9f5b3766201b",
+      "change_ids": [],
+      "change_status": null,
+      "classification": null,
+      "elapsed_ms": 860,
+      "expected_breaking": false,
+      "finding_count": 0,
+      "ok": true,
+      "pair_id": "openai-45a7d3cc-5b2ca280",
+      "predicted_breaking": null
+    },
+    {
+      "baseline_commit": "a27cad2f601ad3a91d13931dd8679c3042bbae94",
+      "candidate_commit": "d9c3021a243c502a902d71c88b60800151425bf7",
+      "elapsed_ms": 146,
+      "error": "InputRejectedError: normalization failed",
+      "expected_breaking": true,
+      "ok": false,
+      "pair_id": "openai-a27cad2f-d9c3021a"
+    },
+    {
+      "baseline_commit": "0873050c19e6aa01ab8529c96108bfa97b86ecbb",
+      "candidate_commit": "f66aba4f16fbb060068e042110a01cc8e041545f",
+      "elapsed_ms": 9537,
+      "error": "InputRejectedError: normalization failed",
+      "expected_breaking": true,
+      "ok": false,
+      "pair_id": "openai-0873050c-f66aba4f"
+    },
+    {
+      "baseline_commit": "d79e72ebf4fc5aeb0c9e37cf9f883014d0e05c1a",
+      "candidate_commit": "84a02f9accbb47ea4a377d271406f0e571c64bcb",
+      "elapsed_ms": 9655,
+      "error": "InputRejectedError: normalization failed",
+      "expected_breaking": false,
+      "ok": false,
+      "pair_id": "openai-d79e72eb-84a02f9a"
+    },
+    {
+      "baseline_commit": "84a02f9accbb47ea4a377d271406f0e571c64bcb",
+      "candidate_commit": "bcebb19ea6f419e0aa129b54b0ee1079017536e7",
+      "elapsed_ms": 9929,
+      "error": "InputRejectedError: normalization failed",
+      "expected_breaking": false,
+      "ok": false,
+      "pair_id": "openai-84a02f9a-bcebb19e"
+    }
+  ],
+  "precision": 0.0,
+  "recall": 0.0,
+  "successful_pairs": 1,
+  "true_negative": 0,
+  "true_positive": 0,
+  "unknown_classifications": 1
+}

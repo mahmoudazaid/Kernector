@@ -1,0 +1,217 @@
+[
+  {
+    "exit_code": 0,
+    "item_count": 1,
+    "items": [
+      {
+        "id": "request-property-became-optional",
+        "level": 1,
+        "operation": "POST",
+        "path": "/images/edits",
+        "text": "the request property `mask` became optional"
+      }
+    ],
+    "pair_id": "openai-45a7d3cc-5b2ca280",
+    "raw_stdout_empty": false,
+    "raw_stdout_len": 300,
+    "stderr_excerpt": "",
+    "timed_out": false
+  },
+  {
+    "exit_code": 0,
+    "item_count": 14,
+    "items": [
+      {
+        "id": "api-schema-removed",
+        "level": 1,
+        "operation": null,
+        "path": null,
+        "text": "removed the schema `CreateAnswerRequest`"
+      },
+      {
+        "id": "api-schema-removed",
+        "level": 1,
+        "operation": null,
+        "path": null,
+        "text": "removed the schema `CreateAnswerResponse`"
+      },
+      {
+        "id": "api-schema-removed",
+        "level": 1,
+        "operation": null,
+        "path": null,
+        "text": "removed the schema `CreateClassificationRequest`"
+      },
+      {
+        "id": "api-schema-removed",
+        "level": 1,
+        "operation": null,
+        "path": null,
+        "text": "removed the schema `CreateClassificationResponse`"
+      },
+      {
+        "id": "api-schema-removed",
+        "level": 1,
+        "operation": null,
+        "path": null,
+        "text": "removed the schema `CreateSearchRequest`"
+      },
+      {
+        "id": "api-schema-removed",
+        "level": 1,
+        "operation": null,
+        "path": null,
+        "text": "removed the schema `CreateSearchResponse`"
+      },
+      {
+        "id": "api-schema-removed",
+        "level": 1,
+        "operation": null,
+        "path": null,
+        "text": "removed the schema `Engine`"
+      },
+      {
+        "id": "api-schema-removed",
+        "level": 1,
+        "operation": null,
+        "path": null,
+        "text": "removed the schema `ListEnginesResponse`"
+      },
+      {
+        "id": "api-version-changed",
+        "level": 1,
+        "operation": null,
+        "path": null,
+        "text": "the API version changed from `1.3.1` to `2.0.0`"
+      },
+      {
+        "id": "api-path-removed-with-deprecation",
+        "level": 1,
+        "operation": "POST",
+        "path": "/answers",
+        "text": "API path removed with deprecation"
+      },
+      {
+        "id": "api-path-removed-with-deprecation",
+        "level": 1,
+        "operation": "POST",
+        "path": "/classifications",
+        "text": "API path removed with deprecation"
+      },
+      {
+        "id": "api-path-removed-with-deprecation",
+        "level": 1,
+        "operation": "GET",
+        "path": "/engines",
+        "text": "API path removed with deprecation"
+      },
+      {
+        "id": "api-path-removed-with-deprecation",
+        "level": 1,
+        "operation": "GET",
+        "path": "/engines/{engine_id}",
+        "text": "API path removed with deprecation"
+      },
+      {
+        "id": "api-path-removed-with-deprecation",
+        "level": 1,
+        "operation": "POST",
+        "path": "/engines/{engine_id}/search",
+        "text": "API path removed with deprecation"
+      }
+    ],
+    "pair_id": "openai-a27cad2f-d9c3021a",
+    "raw_stdout_empty": false,
+    "raw_stdout_len": 3806,
+    "stderr_excerpt": "",
+    "timed_out": false
+  },
+  {
+    "exit_code": 0,
+    "item_count": 1,
+    "items": [
+      {
+        "id": "request-parameter-removed",
+        "level": 2,
+        "operation": "GET",
+        "path": "/agents/sessions",
+        "text": "deleted the `query` request parameter `fleet_id`"
+      }
+    ],
+    "pair_id": "openai-0873050c-f66aba4f",
+    "raw_stdout_empty": false,
+    "raw_stdout_len": 497,
+    "stderr_excerpt": "",
+    "timed_out": false
+  },
+  {
+    "exit_code": 0,
+    "item_count": 0,
+    "items": [],
+    "pair_id": "openai-d79e72eb-84a02f9a",
+    "raw_stdout_empty": false,
+    "raw_stdout_len": 3,
+    "stderr_excerpt": "",
+    "timed_out": false
+  },
+  {
+    "exit_code": 0,
+    "item_count": 7,
+    "items": [
+      {
+        "id": "new-optional-request-parameter",
+        "level": 1,
+        "operation": "GET",
+        "path": "/models",
+        "text": "added the new optional `query` request parameter `after`"
+      },
+      {
+        "id": "new-optional-request-parameter",
+        "level": 1,
+        "operation": "GET",
+        "path": "/models",
+        "text": "added the new optional `query` request parameter `limit`"
+      },
+      {
+        "id": "new-optional-request-parameter",
+        "level": 1,
+        "operation": "GET",
+        "path": "/models",
+        "text": "added the new optional `query` request parameter `order`"
+      },
+      {
+        "id": "response-non-success-status-added",
+        "level": 1,
+        "operation": "GET",
+        "path": "/models",
+        "text": "added the non-success response with the status `400`"
+      },
+      {
+        "id": "response-optional-property-added",
+        "level": 1,
+        "operation": "GET",
+        "path": "/models",
+        "text": "added the optional property `first_id` to the response with the `200` status"
+      },
+      {
+        "id": "response-optional-property-added",
+        "level": 1,
+        "operation": "GET",
+        "path": "/models",
+        "text": "added the optional property `has_more` to the response with the `200` status"
+      },
+      {
+        "id": "response-optional-property-added",
+        "level": 1,
+        "operation": "GET",
+        "path": "/models",
+        "text": "added the optional property `last_id` to the response with the `200` status"
+      }
+    ],
+    "pair_id": "openai-84a02f9a-bcebb19e",
+    "raw_stdout_empty": false,
+    "raw_stdout_len": 2400,
+    "stderr_excerpt": "",
+    "timed_out": false
+  }
+]

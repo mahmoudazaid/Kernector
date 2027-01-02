@@ -1,0 +1,88 @@
+{
+  "acceptance_grade": false,
+  "acceptance_status": "INCONCLUSIVE",
+  "combined_architecture_decision": "DEFER",
+  "config_c_total_impacts": 0,
+  "downstream_impact": "NOT_APPLICABLE",
+  "framework_relationship_coverage": 1.0,
+  "generated_at": "2026-12-26T10:30:00+02:00",
+  "graphify_decision": "DEFER",
+  "graphify_held_out_scores": {
+    "enriched_g8": {
+      "applicable_cases": 13,
+      "f1": 0.08629441624365482,
+      "false_negative": 17,
+      "false_positive": 343,
+      "mean_elapsed_ms": 15546.002891735407,
+      "mean_hit_count": 24.0,
+      "precision": 0.04722222222222222,
+      "recall": 0.5,
+      "sample_size": 15,
+      "true_positive": 17
+    },
+    "improved_g7": {
+      "applicable_cases": 13,
+      "f1": 0.09912536443148688,
+      "false_negative": 17,
+      "false_positive": 292,
+      "mean_elapsed_ms": 15546.002891735407,
+      "mean_hit_count": 20.6,
+      "precision": 0.05501618122977346,
+      "recall": 0.5,
+      "sample_size": 15,
+      "true_positive": 17
+    },
+    "integrated_g5": {
+      "applicable_cases": 13,
+      "f1": 0.08237232289950576,
+      "false_negative": 9,
+      "false_positive": 548,
+      "mean_elapsed_ms": 15546.002891735407,
+      "mean_hit_count": 38.2,
+      "precision": 0.04363001745200698,
+      "recall": 0.7352941176470589,
+      "sample_size": 15,
+      "true_positive": 25
+    },
+    "native_graphify": {
+      "applicable_cases": 13,
+      "f1": 0.05113636363636363,
+      "false_negative": 16,
+      "false_positive": 652,
+      "mean_elapsed_ms": 18825.864449999062,
+      "mean_hit_count": 44.666666666666664,
+      "precision": 0.026865671641791045,
+      "recall": 0.5294117647058824,
+      "sample_size": 15,
+      "true_positive": 18
+    },
+    "native_kernector_lexical": {
+      "applicable_cases": 13,
+      "f1": 0.10994764397905761,
+      "false_negative": 13,
+      "false_positive": 327,
+      "mean_elapsed_ms": 13134.472400070323,
+      "mean_hit_count": 23.2,
+      "precision": 0.0603448275862069,
+      "recall": 0.6176470588235294,
+      "sample_size": 15,
+      "true_positive": 21
+    }
+  },
+  "ground_truth": {
+    "case_count": 30,
+    "dual_reviewed": false,
+    "framework_edge_count": 191,
+    "frozen": false,
+    "negatives": 3,
+    "proposed_applicable": 27
+  },
+  "llm_configurations_rerun": false,
+  "note": "t143u targeted improvements. Last-measured t137u LLM scores remain historical. Combined architecture stays DEFER until frozen Ground Truth exists.",
+  "oasdiff_binary_f1": 1.0,
+  "oasdiff_decision": "IMPROVE",
+  "oasdiff_evaluation_exact": 28,
+  "oasdiff_executed": 28,
+  "rag_decision": "RETAIN",
+  "run_label": "t143u"
+}

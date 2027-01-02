@@ -1,0 +1,61 @@
+{
+  "acceptance_status": "INCONCLUSIVE",
+  "config_eligibility": {
+    "A": "exploratory_partial",
+    "B": "exploratory_partial",
+    "C": "exploratory_partial",
+    "D": "exploratory_runtime_verification",
+    "E": "exploratory_runtime_hybrid",
+    "F": "documentation_verified",
+    "G": "blocked_stub",
+    "G+oasdiff": "blocked",
+    "H1": "exploratory_runtime_hybrid",
+    "H2": "exploratory_runtime_hybrid"
+  },
+  "created_for_issue": "#733",
+  "dependencies": {
+    "608": "closed",
+    "734": "closed",
+    "735": "closed",
+    "736": "closed",
+    "737": "closed",
+    "738": "closed"
+  },
+  "dual_review_capacity": false,
+  "eligible_core": 0,
+  "generated_from_commit": "f4486d33c8700ea4fa7b9604fe2ff47e8ed60a0a",
+  "generator": "generate_733_report.py",
+  "gt_freeze_id": null,
+  "input_hashes": {
+    "EVIDENCE.md": "1213e7bad5f53a829761ec71ce486576517b1bd6b82c5d8d5cbfc17d900e4968",
+    "benchmark_results.json": "bc4c8bc5f0a388eb231b8c4e4bf9ed108ab152fa769349c1553a3d508aac6f1e",
+    "competitive_dashboard.html": "2a248aa441c4b3e807ca3c47601a4ad62ced5309b8df6cc14bde59ba5dadf21b",
+    "feature_matrix.json": "da8829e772b6a3be18d346422d85962a39fe087fde85a06e55d360b9af1c0adb",
+    "market_entry_recommendations.json": "f548f97591ecb98093f8decd7a1e660149f5038c3ef9a9d614f06439ae25105f"
+  },
+  "issue": 733,
+  "issue_completion": "open",
+  "model_prompt_freeze_status": "unfrozen",
+  "phase": 2,
+  "phase1_is_not_issue_completion": true,
+  "private_corpus": {
+    "acceptance_status": "INCONCLUSIVE",
+    "corpus_sha256": "74b31fcd10ad723a7eb8165c3b945f32dd266fe1ae9187ebe3caf41b39ef4d58",
+    "integrity_status": "corpus_hash_drift_awaiting_reapproval",
+    "is_private": true,
+    "item_count": 589
+  },
+  "protocol_gates": {
+    "precision_lower_bound": 0.9,
+    "recall_lower_bound": 0.8,
+    "thresholds_relaxed": false
+  },
+  "report_version": 2,
+  "shopnova": {
+    "approved_corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
+    "corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+    "document_count": 589,
+    "integrity_status": "corpus_hash_drift_awaiting_reapproval"
+  },
+  "spike_issue": "#734"
+}

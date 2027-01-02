@@ -1,0 +1,121 @@
+{
+  "acceptance_grade": false,
+  "dual_reviewed": false,
+  "held_out_retrieval": {
+    "f1": 0.0577,
+    "false_negative": 3,
+    "false_positive": 1009,
+    "mean_elapsed_ms": 1254.8,
+    "mean_hit_count": 80.0,
+    "precision": 0.0298,
+    "recall": 0.9118,
+    "true_positive": 31
+  },
+  "held_out_selected": {
+    "f1": 0.1083,
+    "false_negative": 4,
+    "false_positive": 490,
+    "mean_elapsed_ms": 1254.8,
+    "mean_hit_count": 80.0,
+    "precision": 0.0577,
+    "recall": 0.8824,
+    "true_positive": 30
+  },
+  "mean_files_discarded_by_selection": 40.0,
+  "mean_selected_file_count": 39.967,
+  "relationships": {
+    "cross_repository_false_negative": 1,
+    "cross_repository_recall": 0.75,
+    "cross_repository_true_positive": 3,
+    "direct_false_negative": 9,
+    "direct_recall": 0.8929,
+    "direct_true_positive": 75,
+    "missed_by_class": {
+      "cross_repository": 1,
+      "javascript": 3,
+      "python": 6
+    },
+    "remaining_misses": [
+      {
+        "case_id": "SHN-533",
+        "missing": [
+          "shopnova/scripts/seed_phase3.py"
+        ]
+      },
+      {
+        "case_id": "SHN-337",
+        "missing": [
+          "erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js"
+        ]
+      },
+      {
+        "case_id": "SHN-508",
+        "missing": [
+          "shopnova/api.py",
+          "shopnova/public/js/sre_list.js"
+        ]
+      },
+      {
+        "case_id": "SHN-1025",
+        "missing": [
+          "shopnova/scripts/seed_phase3.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1028",
+        "missing": [
+          "shopnova/public/js/stock_item_ops.js",
+          "shopnova/shopnova/doctype/sn_warehouse_transfer_link/sn_warehouse_transfer_link.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1033",
+        "missing": [
+          "shopnova/scripts/seed_phase3.py"
+        ]
+      },
+      {
+        "case_id": "SHN-1042",
+        "missing": [
+          "shopnova/public/js/stock_item_ops.js"
+        ]
+      },
+      {
+        "case_id": "SHN-1043",
+        "missing": [
+          "shopnova/scripts/seed_phase3.py"
+        ]
+      }
+    ]
+  },
+  "retrieval": {
+    "f1": 0.0694,
+    "false_negative": 10,
+    "false_positive": 2081,
+    "mean_elapsed_ms": 1323.3,
+    "mean_hit_count": 80.0,
+    "precision": 0.0361,
+    "recall": 0.8864,
+    "true_positive": 78
+  },
+  "selected": {
+    "f1": 0.132,
+    "false_negative": 11,
+    "false_positive": 1002,
+    "mean_elapsed_ms": 1323.3,
+    "mean_hit_count": 39.967,
+    "precision": 0.0714,
+    "recall": 0.875,
+    "true_positive": 77
+  },
+  "tuning_retrieval": {
+    "f1": 0.0801,
+    "false_negative": 7,
+    "false_positive": 1072,
+    "mean_elapsed_ms": 1391.8,
+    "mean_hit_count": 80.0,
+    "precision": 0.042,
+    "recall": 0.8704,
+    "true_positive": 47
+  }
+}

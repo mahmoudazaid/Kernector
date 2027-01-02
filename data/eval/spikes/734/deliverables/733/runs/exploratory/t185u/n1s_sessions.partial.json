@@ -1,0 +1,455 @@
+{
+  "cases": [
+    {
+      "answer_text": "{\n  \"answer\": \"The change needs two ShopNova files and no ERPNext or Frappe changes. (1) In shopnova/api.py, extend reservation_counters() with cancelled = frappe.db.count(\\\"Stock Reservation Entry\\\", {\\\"status\\\": \\\"Cancelled\\\"}). Return it under a \\\"cancelled\\\" key, and add \\\"cancelled\\\": 0 to the early return used when the DocType is missing. (2) In shopnova/public/js/sre_list.js, add a <span class=\\\"indicator-pill red sn-counter\\\" data-key=\\\"cancelled\\\">Cancelled: \u2014</span> to the counter bar, and fill it from d.cancelled ?? 0 in the existing frappe.call callback. Red matches ERPNext's own Cancelled indicator colour. Cancelled is already a native status: ERPNext sets it on cancel when docstatus is 2, so no custom field, status, migration or hook change is needed. The existing doctype_list_js hook already loads the script, and the flex container CSS already lays out an extra pill. Behaviours to keep in mind: the counters are global counts that ignore list filters, and Total is unfiltered, so it already includes cancelled entries and must not be increased. ERPNext's default list filter hides Cancelled rows, so the card can show a non-zero count while no cancelled rows are listed. Closed is a separate native status and should not be counted as Cancelled. Optional text updates, not needed for the feature to work: docs/feature_mapping.md line 16 and the SHN-185 note in scenarios/phase2.json line 11 both list only Total/Reserved/Delivered.\",\n  \"impacted_files\": [\n    \"shopnova/api.py\",\n    \"shopnova/public/js/sre_list.js\"\n  ],\n  \"dependencies\": [\n    {\n      \"source\": \"shopnova/public/js/sre_list.js\",\n      \"target\": \"shopnova/api.py\",\n      \"kind\": \"frappe.call RPC to shopnova.api.reservation_counters\"\n    },\n    {\n      \"source\": \"shopnova/hooks.py\",\n      \"target\": \"shopnova/public/js/sre_list.js\",\n      \"kind\": \"doctype_list_js hook (unchanged)\"\n    },\n    {\n      \"source\": \"frappe/desk/form/meta.py\",\n      \"target\": \"shopnova/hooks.py\",\n      \"kind\": \"loads list script through the doctype_list_js hook (unchanged)\"\n    },\n    {\n      \"source\": \"shopnova/public/js/sre_list.js\",\n      \"target\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js\",\n      \"kind\": \"extends native listview_settings, including its default filter (unchanged)\"\n    },\n    {\n      \"source\": \"shopnova/public/js/sre_list.js\",\n      \"target\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"kind\": \"settings.onload callback injects the counter bar (unchanged)\"\n    },\n    {\n      \"source\": \"shopnova/public/js/sre_list.js\",\n      \"target\": \"shopnova/public/css/shopnova.css\",\n      \"kind\": \"counter bar styling (unchanged)\"\n    },\n    {\n      \"source\": \"shopnova/api.py\",\n      \"target\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json\",\n      \"kind\": \"reads native status field (unchanged)\"\n    },\n    {\n      \"source\": \"shopnova/api.py\",\n      \"target\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py\",\n      \"kind\": \"relies on native status assignment on cancel (unchanged)\"\n    },\n    {\n      \"source\": \"shopnova/api.py\",\n      \"target\": \"frappe/database/database.py\",\n      \"kind\": \"calls frappe.db.count (unchanged)\"\n    }\n  ],\n  \"citations\": [\n    {\n      \"path\": \"shopnova/api.py\",\n      \"line\": 9,\n      \"quote\": \"def reservation_counters():\"\n    },\n    {\n      \"path\": \"shopnova/api.py\",\n      \"line\": 12,\n      \"quote\": \"return {\\\"total\\\": 0, \\\"reserved\\\": 0, \\\"delivered\\\": 0}\"\n    },\n    {\n      \"path\": \"shopnova/api.py\",\n      \"line\": 13,\n      \"quote\": \"total = frappe.db.count(\\\"Stock Reservation Entry\\\")\"\n    },\n    {\n      \"path\": \"shopnova/api.py\",\n      \"line\": 22,\n      \"quote\": \"return {\\\"total\\\": total, \\\"reserved\\\": reserved, \\\"delivered\\\": delivered}\"\n    },\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 86,\n      \"quote\": \"<span class=\\\"indicator-pill green sn-counter\\\" data-key=\\\"delivered\\\">Delivered: \u2014</span>\"\n    },\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 93,\n      \"quote\": \"method: \\\"shopnova.api.reservation_counters\\\",\"\n    },\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 98,\n      \"quote\": \"$bar.find('[data-key=\\\"delivered\\\"]').text(`Delivered: ${d.delivered ?? 0}`);\"\n    },\n    {\n      \"path\": \"shopnova/hooks.py\",\n      \"line\": 13,\n      \"quote\": \"\\\"Stock Reservation Entry\\\": \\\"public/js/sre_list.js\\\",\"\n    },\n    {\n      \"path\": \"shopnova/public/css/shopnova.css\",\n      \"line\": 32,\n      \"quote\": \".sn-sre-counters,\"\n    },\n    {\n      \"path\": \"docs/feature_mapping.md\",\n      \"line\": 10,\n      \"quote\": \"There is **no** Active or Expired status. Delivered = fulfillment completion; Cancelled = unreserve.\"\n    },\n    {\n      \"path\": \"scenarios/phase2.json\",\n      \"line\": 11,\n      \"quote\": \"\\\"note\\\": \\\"Native SRE list with Total / Reserved / Delivered counters\\\"\"\n    },\n    {\n      \"path\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json\",\n      \"line\": 176,\n      \"quote\": \"\\\"options\\\": \\\"Draft\\\\nPartially Reserved\\\\nReserved\\\\nPartially Delivered\\\\nPartially Used\\\\nDelivered\\\\nCancelled\\\\nClosed\\\",\"\n    },\n    {\n      \"path\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py\",\n      \"line\": 150,\n      \"quote\": \"self.update_status()\"\n    },\n    {\n      \"path\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py\",\n      \"line\": 2341,\n      \"quote\": \"return \\\"Cancelled\\\"\"\n    },\n    {\n      \"path\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js\",\n      \"line\": 5,\n      \"quote\": \"filters: [[\\\"status\\\", \\\"!=\\\", \\\"Cancelled\\\"]],\"\n    },\n    {\n      \"path\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js\",\n      \"line\": 13,\n      \"quote\": \"Cancelled: \\\"red\\\",\"\n    },\n    {\n      \"path\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"line\": 614,\n      \"quote\": \"this.settings.onload && this.settings.onload(this);\"\n    },\n    {\n      \"path\": \"frappe/desk/form/meta.py\",\n      \"line\": 111,\n      \"quote\": \"self.add_code_via_hook(\\\"doctype_list_js\\\", \\\"__list_js\\\")\"\n    },\n    {\n      \"path\": \"frappe/database/database.py\",\n      \"line\": 1349,\n      \"quote\": \"def count(self, dt, filters=None, debug=False, cache=False, distinct: bool = True):\"\n    }\n  ],\n  \"unknown\": [\n    \"Whether Total should keep including cancelled entries now that they get their own card; the current code includes them.\",\n    \"Whether the card should be clickable to filter the list to Cancelled; the existing counters are display-only.\",\n    \"Whether the default ERPNext filter that hides Cancelled rows should stay as it is; the request does not mention it.\",\n    \"Whether the feature mapping doc, the phase2 scenario note and any captured screenshots should be refreshed with this change.\",\n    \"Whether counts should respect user permissions; the existing endpoint uses frappe.db.count with no explicit permission check.\"\n  ]\n}",
+      "case_id": "PROS-001",
+      "config_id": "N1s",
+      "duration_ms": 48604,
+      "elapsed_ms": 49249.1,
+      "exit_code": 0,
+      "graphify_commands": [
+        "cd /private/tmp/t185u_agent; G=./.venv/bin/graphify; head -c 5000 .claude/skills/graphify/SKILL.md; $G query \"Stock Reservation Entry list number card count status Cancelled\" --graph graphify-out/graph.json | head -80",
+        "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; grep -rniIlE \"stock.reservation.entry|number.card|\\bsre\\b\" . --exclude-dir=graphify-out --exclude-dir=node_modules | head -80; ls; cat CLAUDE.md 2>/dev/null | head -50",
+        "cd ./data/eval/spikes/734/.run/graphify/t170u_erpnext_snapshot_codeonly/erpnext/stock/doctype/stock_reservation_entry; cat -n stock_reservation_entry_list.js; grep -n -i \"cancelled\" stock_reservation_entry.py; grep -n -B3 -A18 '\"fieldname\": \"status\"' stock_reservation_entry.json",
+        "S=./data/eval/spikes/734/.run/snapshots/shopnova_v1; cd $S; cat -n shopnova/api.py | head -45; cat -n shopnova/hooks.py; sed -n '25,60p' shopnova/public/css/shopnova.css | cat -n; sed -n '1,30p' docs/feature_mapping.md | cat -n; sed -n 1,35p scenarios/phase2.json; grep -rnE \"reservation_counters|data-key|sn-counter|Reserved:|Delivered:\" . --include=* --exclude-dir=graphify-out | cut -c1-220\n./.venv/bin/graphify callers reservation_counters --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+        "cd ./data/eval/spikes/734/.run/graphify; sed -n '155,185p;2325,2375p' t170u_erpnext_snapshot_codeonly/erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py; awk 'NR>=155&&NR<=170||NR>=2330&&NR<=2345{print NR\": \"$0}' t170u_erpnext_snapshot_codeonly/erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py; F=t170u_frappe_pin_codeonly/frappe; grep -n \"def count\" -A28 $F/database/database.py; grep -n \"doctype_list_js\" -r $F/desk $F/model; grep -n \"onload\\|settings.filters\" $F/public/js/frappe/list/list_view.js $F/public/js/frappe/list/base_list.js",
+        "cd ./data/eval/spikes/734/.run; grep -rnE \"reservation_counters|data-key|sn-counter|sre-counters|Delivered:\" snapshots/shopnova_v1 --exclude-dir=graphify-out | cut -c1-260; F=graphify/t170u_erpnext_snapshot_codeonly/erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py; grep -nE -A14 \"def (on_cancel|update_status)\\b\" $F; grep -n \"doctype_list_js\" -B3 -A3 graphify/t170u_frappe_pin_codeonly/frappe/desk/form/meta.py; sed -n '186,202p' graphify/t170u_frappe_pin_codeonly/frappe/public/js/frappe/list/list_view.js"
+      ],
+      "graphify_used": true,
+      "is_error": false,
+      "num_turns": 8,
+      "permission_denials": [],
+      "query": "Add a Cancelled SRE count card to the Stock Reservation Entry list, using native Cancelled status.",
+      "split": "tuning",
+      "stderr_preview": "",
+      "tools": [
+        {
+          "denied": false,
+          "id": "toolu_01MkfxPzZk7NNSYTPMRLVGmK",
+          "input": {
+            "command": "cd /private/tmp/t185u_agent; G=./.venv/bin/graphify; head -c 5000 .claude/skills/graphify/SKILL.md; $G query \"Stock Reservation Entry list number card count status Cancelled\" --graph graphify-out/graph.json | head -80",
+            "description": "Read the skill and query the graph"
+          },
+          "name": "Bash",
+          "result_preview": "---\nname: graphify\ndescription: \"Use for any question about a codebase, its architecture, file relationships, or project content \u2014 especially when graphify-out/ exists, where the existing graph should answer the question before any raw file search. Turns any input (code, docs, papers, images, videos) into a persistent knowledge graph with god nodes, community detection, and query/path/explain tools.\"\n---\n\n# /graphify\n\nTurn any folder of files into a navigable knowledge graph with community detec"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01Y65FS58yDaiqzKe9Yi2PC3",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; grep -rniIlE \"stock.reservation.entry|number.card|\\bsre\\b\" . --exclude-dir=graphify-out --exclude-dir=node_modules | head -80; ls; cat CLAUDE.md 2>/dev/null | head -50",
+            "description": "Find reservation entry references in ShopNova"
+          },
+          "name": "Bash",
+          "result_preview": "./shopnova/hooks.py\n./shopnova/tmp_probe_sre.py\n./shopnova/api.py\n./shopnova/setup.py\n./shopnova/public/css/shopnova.css\n./shopnova/public/js/shopnova.js\n./shopnova/public/js/sre_list.js\n./shopnova/scripts/seed_phase2.py\n./docs/feature_mapping.md\n./scenarios/phase2.json\n./scenarios/phase3.json\nREADME.md\ndocs\ngraphify-out\nlicense.txt\nplaywright\npyproject.toml\nscenarios\nscripts\nshopnova"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01UjA1G3w4tWJjb3waXrjKQB",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; cat -n shopnova/public/js/sre_list.js; grep -niE \"sre|stock.reservation|number.card\" shopnova/hooks.py shopnova/api.py shopnova/setup.py shopnova/public/css/shopnova.css shopnova/public/js/shopnova.js docs/feature_mapping.md scenarios/*.json shopnova/tmp_probe_sre.py | cut -c1-260; find playwright scripts -type f | grep -v node_modules | head -50",
+            "description": "Read the SRE list script and related references"
+          },
+          "name": "Bash",
+          "result_preview": "     1\t/**\n     2\t * Stock Reservation Entry list: ShopNova counters + SHN-533 blank product name.\n     3\t * Native SRE statuses only (Draft / Reserved / Delivered / Cancelled / \u2026).\n     4\t */\n     5\tfrappe.listview_settings[\"Stock Reservation Entry\"] = frappe.listview_settings[\n     6\t\t\"Stock Reservation Entry\"\n     7\t] || {};\n     8\t\n     9\t(function () {\n    10\t\tconst settings = frappe.listview_settings[\"Stock Reservation Entry\"];\n    11\t\tconst prevOnload = settings.onload;\n    12\t\tconst prev"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01Rc3HKi1nwx4Z1GFmNVe5kf",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/graphify/t170u_erpnext_snapshot_codeonly/erpnext/stock/doctype/stock_reservation_entry; cat -n stock_reservation_entry_list.js; grep -n -i \"cancelled\" stock_reservation_entry.py; grep -n -B3 -A18 '\"fieldname\": \"status\"' stock_reservation_entry.json",
+            "description": "Read native SRE list settings and status definition"
+          },
+          "name": "Bash",
+          "result_preview": "     1\t// Copyright (c) 2023, Frappe Technologies Pvt. Ltd. and contributors\n     2\t// For license information, please see license.txt\n     3\t\n     4\tfrappe.listview_settings[\"Stock Reservation Entry\"] = {\n     5\t\tfilters: [[\"status\", \"!=\", \"Cancelled\"]],\n     6\t\tget_indicator: function (doc) {\n     7\t\t\tconst status_colors = {\n     8\t\t\t\tDraft: \"red\",\n     9\t\t\t\t\"Partially Reserved\": \"orange\",\n    10\t\t\t\tReserved: \"blue\",\n    11\t\t\t\t\"Partially Delivered\": \"purple\",\n    12\t\t\t\tDelivered: \"green\",\n    "
+        },
+        {
+          "denied": false,
+          "id": "toolu_01HPzpmiyjBfbVDunGSVxL9k",
+          "input": {
+            "command": "S=./data/eval/spikes/734/.run/snapshots/shopnova_v1; cd $S; cat -n shopnova/api.py | head -45; cat -n shopnova/hooks.py; sed -n '25,60p' shopnova/public/css/shopnova.css | cat -n; sed -n '1,30p' docs/feature_mapping.md | cat -n; sed -n 1,35p scenarios/phase2.json; grep -rnE \"reservation_counters|data-key|sn-counter|Reserved:|Delivered:\" . --include=* --exclude-dir=graphify-out | cut -c1-220\n./.venv/bin/graphify callers reservation_counters --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json",
+            "description": "Read counters API, hooks, CSS and docs; look up callers"
+          },
+          "name": "Bash",
+          "result_preview": "     1\t\"\"\"ShopNova whitelisted API helpers for list counters and scenarios.\"\"\"\n     2\t\n     3\tfrom __future__ import annotations\n     4\t\n     5\timport frappe\n     6\t\n     7\t\n     8\t@frappe.whitelist()\n     9\tdef reservation_counters():\n    10\t    \"\"\"SHN-185 summary cards mapped to native SRE statuses.\"\"\"\n    11\t    if not frappe.db.exists(\"DocType\", \"Stock Reservation Entry\"):\n    12\t        return {\"total\": 0, \"reserved\": 0, \"delivered\": 0}\n    13\t    total = frappe.db.count(\"Stock Reservation "
+        },
+        {
+          "denied": false,
+          "id": "toolu_01JRjuxbaY1jARxP2SX5BQnL",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/graphify; sed -n '155,185p;2325,2375p' t170u_erpnext_snapshot_codeonly/erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py; awk 'NR>=155&&NR<=170||NR>=2330&&NR<=2345{print NR\": \"$0}' t170u_erpnext_snapshot_codeonly/erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py; F=t170u_frappe_pin_codeonly/frappe; grep -n \"def count\" -A28 $F/database/database.py; grep -n \"doctype_list_js\" -r $F/desk $F/model; grep -n \"onload\\|settings.filters\" $F/public/js/frappe/list/list_view.js $F/public/js/frappe/list/base_list.js",
+            "description": "Verify the native cancel status path and Frappe count and list hooks"
+          },
+          "name": "Bash",
+          "result_preview": "\t\tself.validate_order_usage()\n\n\tdef validate_order_usage(self) -> None:\n\t\t\"\"\"Stock an order has transferred or consumed is released by closing the order, not by cancelling its reservation.\"\"\"\n\t\tif self.voucher_type not in (\"Work Order\", \"Subcontracting Order\") or not (\n\t\t\tflt(self.transferred_qty) or flt(self.consumed_qty)\n\t\t):\n\t\t\treturn\n\n\t\tstatus = frappe.db.get_value(self.voucher_type, self.voucher_no, \"status\")\n\t\t# a closed Subcontracting Order keeps its used reservations and can be re-opened"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01D8kGakyb4o8gzBpyzAZ3cC",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run; grep -rnE \"reservation_counters|data-key|sn-counter|sre-counters|Delivered:\" snapshots/shopnova_v1 --exclude-dir=graphify-out | cut -c1-260; F=graphify/t170u_erpnext_snapshot_codeonly/erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py; grep -nE -A14 \"def (on_cancel|update_status)\\b\" $F; grep -n \"doctype_list_js\" -B3 -A3 graphify/t170u_frappe_pin_codeonly/frappe/desk/form/meta.py; sed -n '186,202p' graphify/t170u_frappe_pin_codeonly/frappe/public/js/frappe/list/list_view.js",
+            "description": "Check counter consumers and the cancel lifecycle"
+          },
+          "name": "Bash",
+          "result_preview": "snapshots/shopnova_v1/shopnova/api.py:9:def reservation_counters():\nsnapshots/shopnova_v1/shopnova/public/css/shopnova.css:32:.sn-sre-counters,\nsnapshots/shopnova_v1/shopnova/public/js/sre_list.js:79:\t\tif (listview.$page.find(\".sn-sre-counters\").length) {\nsnapshots/shopnova_v1/shopnova/public/js/sre_list.js:83:\t\t\t<div class=\"sn-sre-counters sn-reservation-counters flex align-center\">\nsnapshots/shopnova_v1/shopnova/public/js/sre_list.js:84:\t\t\t\t<span class=\"indicator-pill blue sn-counter\" data-key"
+        }
+      ],
+      "total_cost_usd": 0.45832439999999997,
+      "usage": {
+        "cache_creation_input_tokens": 41359,
+        "cache_read_input_tokens": 126962,
+        "input_tokens": 10,
+        "output_tokens": 5101
+      }
+    },
+    {
+      "answer_text": "{\n  \"answer\": \"The native source-document identifier is `voucher_no` (label \\\"Voucher No\\\"), a Dynamic Link resolved through `voucher_type`. By default the Stock Reservation Entry list already shows it: ERPNext sets `title_field` to `voucher_no`, and Frappe always makes the title field the first (Subject) column and fetches its value. No schema, API, hook, seed or data change is needed.\\n\\nIf the request needs explicit ShopNova presentation, the only file to change is `shopnova/public/js/sre_list.js`, which `hooks.py` already loads through `doctype_list_js`. Changes there:\\n1. Add the source document to the hard-coded \\\"Columns: ...\\\" legend, which currently omits it.\\n2. If the document type should also be visible, add `voucher_type` to `settings.add_fields`, because it is not in the list view and is not otherwise fetched. Then show it next to `voucher_no`, for example with a `voucher_no` formatter. Because `voucher_no` is the Subject field, Frappe applies that formatter through `get_subject_text`, inside the link that opens the reservation. It should therefore return simple text, not a nested link.\\n\\nDo not copy the `ensure_delivered_column` pattern for `voucher_no`. Its \\\"column already present\\\" check would find the Subject column and do nothing, and an unconditional push would duplicate the value. Columns pushed in `onload` are also lost when `refresh_columns` rebuilds the columns.\\n\\nSetting `in_list_view` on `voucher_no` in ERPNext would not add a column, because Frappe excludes the title field from the regular columns. Editing ERPNext would also break ShopNova's \\\"No ERPNext core patches\\\" rule. `from_voucher_no` is a different field: the upstream voucher the stock was reserved from (e.g. Pick List or Purchase Receipt). It is not in the list by default.\\n\\nThis is based on reading source only; the list was not run.\",\n  \"impacted_files\": [\n    \"shopnova/public/js/sre_list.js\"\n  ],\n  \"dependencies\": [\n    {\n      \"source\": \"shopnova/hooks.py\",\n      \"target\": \"shopnova/public/js/sre_list.js\",\n      \"kind\": \"doctype_list_js hook (loads the list customization; no change needed)\"\n    },\n    {\n      \"source\": \"frappe/desk/form/meta.py\",\n      \"target\": \"shopnova/hooks.py\",\n      \"kind\": \"reads doctype_list_js and appends the script after the native list JS\"\n    },\n    {\n      \"source\": \"shopnova/public/js/sre_list.js\",\n      \"target\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry_list.js\",\n      \"kind\": \"extends the existing frappe.listview_settings object\"\n    },\n    {\n      \"source\": \"shopnova/public/js/sre_list.js\",\n      \"target\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json\",\n      \"kind\": \"uses native fields; voucher_no is the title_field and voucher_type is its Dynamic Link options field\"\n    },\n    {\n      \"source\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"target\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json\",\n      \"kind\": \"builds the Subject column from title_field\"\n    },\n    {\n      \"source\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"target\": \"shopnova/public/js/sre_list.js\",\n      \"kind\": \"consumes add_fields, formatters and onload\"\n    }\n  ],\n  \"citations\": [\n    {\n      \"path\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json\",\n      \"line\": 95,\n      \"quote\": \"\\\"fieldname\\\": \\\"voucher_no\\\",\"\n    },\n    {\n      \"path\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json\",\n      \"line\": 103,\n      \"quote\": \"\\\"options\\\": \\\"voucher_type\\\",\"\n    },\n    {\n      \"path\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json\",\n      \"line\": 485,\n      \"quote\": \"\\\"title_field\\\": \\\"voucher_no\\\",\"\n    },\n    {\n      \"path\": \"erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.json\",\n      \"line\": 306,\n      \"quote\": \"\\\"fieldname\\\": \\\"from_voucher_no\\\",\"\n    },\n    {\n      \"path\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"line\": 418,\n      \"quote\": \"[this.meta.title_field, this.meta.image_field],\"\n    },\n    {\n      \"path\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"line\": 419,\n      \"quote\": \"this.settings.add_fields || [],\"\n    },\n    {\n      \"path\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"line\": 614,\n      \"quote\": \"this.settings.onload && this.settings.onload(this);\"\n    },\n    {\n      \"path\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"line\": 625,\n      \"quote\": \"await this.setup_columns();\"\n    },\n    {\n      \"path\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"line\": 704,\n      \"quote\": \"df: get_df(this.meta.title_field),\"\n    },\n    {\n      \"path\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"line\": 735,\n      \"quote\": \"return df.fieldname !== this.meta.title_field;\"\n    },\n    {\n      \"path\": \"frappe/public/js/frappe/list/list_view.js\",\n      \"line\": 2139,\n      \"quote\": \"value = formatter(value, subject_field, doc);\"\n    },\n    {\n      \"path\": \"frappe/desk/form/meta.py\",\n      \"line\": 111,\n      \"quote\": \"self.add_code_via_hook(\\\"doctype_list_js\\\", \\\"__list_js\\\")\"\n    },\n    {\n      \"path\": \"shopnova/hooks.py\",\n      \"line\": 13,\n      \"quote\": \"\\\"Stock Reservation Entry\\\": \\\"public/js/sre_list.js\\\",\"\n    },\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 14,\n      \"quote\": \"settings.add_fields = [\"\n    },\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 64,\n      \"quote\": \"if (!listview.columns.some((c) => c.df && c.df.fieldname === \\\"delivered_qty\\\")) {\"\n    },\n    {\n      \"path\": \"shopnova/public/js/sre_list.js\",\n      \"line\": 87,\n      \"quote\": \"<span class=\\\"text-muted\\\" style=\\\"font-size:12px;margin-left:8px;\\\">Columns: Status \u00b7 Product \u00b7 Warehouse \u00b7 Reservation \u00b7 Reserved Qty \u00b7 Delivered Qty</span>\"\n    },\n    {\n      \"path\": \"docs/feature_mapping.md\",\n      \"line\": 31,\n      \"quote\": \"- No ERPNext core patches\"\n    }\n  ],\n  \"unknown\": [\n    \"Whether the requester accepts the existing \\\"Voucher No\\\" Subject column as meeting the request (in which case no code change is needed), or wants a relabelled or separate column, or the document type shown too.\",\n    \"Whether \\\"source document\\\" means the demand voucher (voucher_no, assumed here) or the upstream voucher (from_voucher_no). If it means from_voucher_no, that field must be added to add_fields and given its own column, still in sre_list.js.\",\n    \"Whether the target site has saved List View Settings, saved list layouts, Property Setters or Client Scripts that change the title field or columns. These live in the site database, not in the snapshots. A saved layout can omit voucher_no.\",\n    \"Whether the identifier should link to the source document. The native Subject link opens the Stock Reservation Entry.\"\n  ]\n}",
+      "case_id": "PROS-004",
+      "config_id": "N1s",
+      "duration_ms": 56601,
+      "elapsed_ms": 58121.5,
+      "exit_code": 0,
+      "graphify_commands": [
+        "cd /tmp/t185u_agent; head -c 5000 .claude/skills/graphify/SKILL.md; G=./.venv/bin/graphify; $G query \"Stock Reservation Entry list view native source document identifier\" --graph graphify-out/graph.json | head -c 5000",
+        "cd ./data/eval/spikes/734/.run; ls -R snapshots/shopnova_v1 | head -150; grep -rniIl \"stock.reservation.entry\\|native_source\\|source_document\" snapshots/shopnova_v1 --exclude-dir=graphify-out | head -60; ls graphify/t170u_erpnext_snapshot_codeonly; find graphify/t170u_erpnext_snapshot_codeonly -path '*stock_reservation_entry*'",
+        "cd ./data/eval/spikes/734/.run/graphify/t170u_erpnext_snapshot_codeonly/erpnext/stock; cat -n doctype/stock_reservation_entry/stock_reservation_entry_list.js; cat -n doctype/stock_reservation_entry/stock_reservation_entry.json; cat doctype_settings_map/stock_reservation_entry.json | head -40",
+        "cd ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/frappe; grep -n \"setup_columns\\|in_list_view\\|add_fields\\|Dynamic Link\\|formatters\\|get_column_html\\|list_view_settings\\|column_max\\|slice(0\\|total_fields\\|reorder_listview\" public/js/frappe/list/list_view.js public/js/frappe/list/base_list.js; grep -n \"doctype_list_js\" -r --include=*.py . | head",
+        "cd ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/frappe; f=public/js/frappe/list/list_view.js; for r in 405,440 600,632 678,935 1545,1600 1655,1830 2085,2200; do awk -v r=$r 'BEGIN{split(r,a,\",\")} NR>=a[1]&&NR<=a[2]{print NR\": \"$0}' $f; echo ----; done; sed -n 95,135p public/js/frappe/list/base_list.js; grep -n \"onload\" $f public/js/frappe/list/base_list.js; sed -n 95,160p desk/form/meta.py",
+        "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; $G explain \"sre_list.js\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json | head -30; $G def setup_columns --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json; grep -n \"from_voucher_no\\|voucher_no\" $R/t170u_erpnext_snapshot_codeonly/erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py | head -40",
+        "cd ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/frappe; f=public/js/frappe/list/list_view.js; grep -n \"max_number_of_fields\\|get_header_html\\|get_mobile_columns\" $f; sed -n '/^\tget_header_html() {/,/^\t}/p' $f | head -110; sed -n 1600,1656p $f; grep -n \"def get_code_files_via_hooks\" -A25 modules/utils.py"
+      ],
+      "graphify_used": true,
+      "is_error": false,
+      "num_turns": 10,
+      "permission_denials": [],
+      "query": "Show the native source-document identifier on the Stock Reservation Entry list.",
+      "split": "tuning",
+      "stderr_preview": "",
+      "tools": [
+        {
+          "denied": false,
+          "id": "toolu_01YPkqYxRk5A9E9VYY4FLwjG",
+          "input": {
+            "command": "cd /tmp/t185u_agent; head -c 5000 .claude/skills/graphify/SKILL.md; G=./.venv/bin/graphify; $G query \"Stock Reservation Entry list view native source document identifier\" --graph graphify-out/graph.json | head -c 5000",
+            "description": "Read skill and query the merged graph"
+          },
+          "name": "Bash",
+          "result_preview": "---\nname: graphify\ndescription: \"Use for any question about a codebase, its architecture, file relationships, or project content \u2014 especially when graphify-out/ exists, where the existing graph should answer the question before any raw file search. Turns any input (code, docs, papers, images, videos) into a persistent knowledge graph with god nodes, community detection, and query/path/explain tools.\"\n---\n\n# /graphify\n\nTurn any folder of files into a navigable knowledge graph with community detec"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01WMjCaYGEjD7zXsCofcryUy",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run; ls -R snapshots/shopnova_v1 | head -150; grep -rniIl \"stock.reservation.entry\\|native_source\\|source_document\" snapshots/shopnova_v1 --exclude-dir=graphify-out | head -60; ls graphify/t170u_erpnext_snapshot_codeonly; find graphify/t170u_erpnext_snapshot_codeonly -path '*stock_reservation_entry*'",
+            "description": "Locate Stock Reservation Entry files in snapshots"
+          },
+          "name": "Bash",
+          "result_preview": "README.md\ndocs\ngraphify-out\nlicense.txt\nplaywright\npyproject.toml\nscenarios\nscripts\nshopnova\n\nsnapshots/shopnova_v1/docs:\nSETUP_AND_RESET.md\nfeature_mapping.md\n\nsnapshots/shopnova_v1/graphify-out:\ncache\n\nsnapshots/shopnova_v1/graphify-out/cache:\nstat-index.json\n\nsnapshots/shopnova_v1/playwright:\ncapture_phase2.py\ncapture_phase3.py\nrecapture_banners.py\n\nsnapshots/shopnova_v1/scenarios:\nphase2.json\nphase3.json\n\nsnapshots/shopnova_v1/scripts:\nseed_phase2.py\n\nsnapshots/shopnova_v1/shopnova:\n__init__"
+        },
+        {
+          "denied": false,
+          "id": "toolu_0162P1W5amyneZyda3oS2757",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; cat -n shopnova/public/js/sre_list.js; cat -n shopnova/hooks.py; cat -n shopnova/tmp_probe_sre.py; grep -niE \"stock.reservation|sre|property_setter|custom_field|in_list_view|voucher_no|from_voucher\" -r shopnova/api.py shopnova/setup.py shopnova/scripts docs README.md scenarios playwright scripts shopnova/public | cut -c1-260",
+            "description": "Read ShopNova list customization sources"
+          },
+          "name": "Bash",
+          "result_preview": "     1\t/**\n     2\t * Stock Reservation Entry list: ShopNova counters + SHN-533 blank product name.\n     3\t * Native SRE statuses only (Draft / Reserved / Delivered / Cancelled / \u2026).\n     4\t */\n     5\tfrappe.listview_settings[\"Stock Reservation Entry\"] = frappe.listview_settings[\n     6\t\t\"Stock Reservation Entry\"\n     7\t] || {};\n     8\t\n     9\t(function () {\n    10\t\tconst settings = frappe.listview_settings[\"Stock Reservation Entry\"];\n    11\t\tconst prevOnload = settings.onload;\n    12\t\tconst prev"
+        },
+        {
+          "denied": false,
+          "id": "toolu_016Du4GokNjR8dCS1NSy5RiW",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/graphify/t170u_erpnext_snapshot_codeonly/erpnext/stock; cat -n doctype/stock_reservation_entry/stock_reservation_entry_list.js; cat -n doctype/stock_reservation_entry/stock_reservation_entry.json; cat doctype_settings_map/stock_reservation_entry.json | head -40",
+            "description": "Read native Stock Reservation Entry metadata"
+          },
+          "name": "Bash",
+          "result_preview": "     1\t// Copyright (c) 2023, Frappe Technologies Pvt. Ltd. and contributors\n     2\t// For license information, please see license.txt\n     3\t\n     4\tfrappe.listview_settings[\"Stock Reservation Entry\"] = {\n     5\t\tfilters: [[\"status\", \"!=\", \"Cancelled\"]],\n     6\t\tget_indicator: function (doc) {\n     7\t\t\tconst status_colors = {\n     8\t\t\t\tDraft: \"red\",\n     9\t\t\t\t\"Partially Reserved\": \"orange\",\n    10\t\t\t\tReserved: \"blue\",\n    11\t\t\t\t\"Partially Delivered\": \"purple\",\n    12\t\t\t\tDelivered: \"green\",\n    "
+        },
+        {
+          "denied": false,
+          "id": "toolu_01MKXAE89h3fVEgU8ehWSYce",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/frappe; grep -n \"setup_columns\\|in_list_view\\|add_fields\\|Dynamic Link\\|formatters\\|get_column_html\\|list_view_settings\\|column_max\\|slice(0\\|total_fields\\|reorder_listview\" public/js/frappe/list/list_view.js public/js/frappe/list/base_list.js; grep -n \"doctype_list_js\" -r --include=*.py . | head",
+            "description": "Find Frappe list column mechanics"
+          },
+          "name": "Bash",
+          "result_preview": "public/js/frappe/list/list_view.js:41:\t\tthis.column_max_widths = {};\npublic/js/frappe/list/list_view.js:205:\t\treturn this.get_list_view_settings().then(() => this.add_recent_filter_on_large_tables());\npublic/js/frappe/list/list_view.js:209:\t\tif (!this.is_large_table || this.list_view_settings?.disable_automatic_recency_filters) {\npublic/js/frappe/list/list_view.js:417:\t\t\tthis.get_fields_in_list_view(),\npublic/js/frappe/list/list_view.js:419:\t\t\tthis.settings.add_fields || [],\npublic/js/frappe/lis"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01GvJfoorSouVAAVd5njbGJw",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/frappe; f=public/js/frappe/list/list_view.js; for r in 405,440 600,632 678,935 1545,1600 1655,1830 2085,2200; do awk -v r=$r 'BEGIN{split(r,a,\",\")} NR>=a[1]&&NR<=a[2]{print NR\": \"$0}' $f; echo ----; done; sed -n 95,135p public/js/frappe/list/base_list.js; grep -n \"onload\" $f public/js/frappe/list/base_list.js; sed -n 95,160p desk/form/meta.py",
+            "description": "Read Frappe list column source"
+          },
+          "name": "Bash",
+          "result_preview": "405: \t\t\t.get_fields()\n406: \t\t\t.concat(\n407: \t\t\t\tObject.entries(this.link_field_title_fields || {}).map(\n408: \t\t\t\t\t(entry) => entry.join(\".\") + \" as \" + entry.join(\"_\")\n409: \t\t\t\t)\n410: \t\t\t);\n411: \t}\n412: \n413: \tasync set_fields() {\n414: \t\tthis.link_field_title_fields = {};\n415: \t\tlet fields = [].concat(\n416: \t\t\tfrappe.model.std_fields_list,\n417: \t\t\tthis.get_fields_in_list_view(),\n418: \t\t\t[this.meta.title_field, this.meta.image_field],\n419: \t\t\tthis.settings.add_fields || [],\n420: \t\t\tthis.meta.trac"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01LMgrYoYnggqkCUUZb5W9TF",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; cat -n scenarios/phase3.json | head -60; cat -n docs/feature_mapping.md; sed -n 345,440p shopnova/scripts/seed_phase2.py; cat -n shopnova/setup.py | head -60; cat -n shopnova/public/css/shopnova.css | sed -n 25,110p; grep -rn \"from_voucher\" shopnova; diff scripts/seed_phase2.py shopnova/scripts/seed_phase2.py | head -5",
+            "description": "Read ShopNova scenario, docs and setup"
+          },
+          "name": "Bash",
+          "result_preview": "     1\t{\n     2\t  \"name\": \"phase3\",\n     3\t  \"description\": \"Remaining ShopNova attachment screenshots\",\n     4\t  \"shots\": [\n     5\t    {\n     6\t      \"ticket_id\": \"SHN-337\",\n     7\t      \"filename\": \"shn-337-attachment-1.png\",\n     8\t      \"source_type\": \"technical_story\",\n     9\t      \"title\": \"Inventory Reservation: Refresh action\",\n    10\t      \"wait_for\": \".sn-reservation-counters, .sn-sre-counters, .list-row\",\n    11\t      \"qa\": [],\n    12\t      \"route\": \"/app/stock-reservation-entry\"\n    "
+        },
+        {
+          "denied": false,
+          "id": "toolu_01YCYYcYEFiMdQXHTK18oPFk",
+          "input": {
+            "command": "G=./.venv/bin/graphify; R=./data/eval/spikes/734/.run/graphify; $G explain \"sre_list.js\" --graph $R/shopnova_snapshot_v1_codeonly/graphify-out/graph.json | head -30; $G def setup_columns --graph $R/t170u_frappe_pin_codeonly/graphify-out/graph.json; grep -n \"from_voucher_no\\|voucher_no\" $R/t170u_erpnext_snapshot_codeonly/erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py | head -40",
+            "description": "Check graph relations and voucher usage"
+          },
+          "name": "Bash",
+          "result_preview": "Node: sre_list.js\n  ID:        shopnova_public_js_sre_list\n  Source:    shopnova/public/js/sre_list.js L1\n  Type:      code\n  Community: 9\n  Degree:    4\n\nConnections (4):\n  --> ensure_delivered_column() [contains] [EXTRACTED] shopnova/public/js/sre_list.js:L61\n  --> inject_counter_bar() [contains] [EXTRACTED] shopnova/public/js/sre_list.js:L78\n  --> item_code() [contains] [EXTRACTED] shopnova/public/js/sre_list.js:L25\n  --> delivered_qty() [contains] [EXTRACTED] shopnova/public/js/sre_list.js:L"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01JZrBKavzintadYBCFBSmek",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly/frappe; f=public/js/frappe/list/list_view.js; grep -n \"max_number_of_fields\\|get_header_html\\|get_mobile_columns\" $f; sed -n '/^\tget_header_html() {/,/^\t}/p' $f | head -110; sed -n 1600,1656p $f; grep -n \"def get_code_files_via_hooks\" -A25 modules/utils.py",
+            "description": "Check list header and column limit behavior"
+          },
+          "name": "Bash",
+          "result_preview": "43:\t\tthis.max_number_of_fields = 50;\n695:\t\t\tthis.columns = this.columns.slice(0, this.max_number_of_fields);\n747:\t\t\tthis.columns = this.columns.slice(0, this.max_number_of_fields);\n1045:\t\t\tthis.$result.prepend(this.get_header_html());\n1463:\tget_header_html() {\n1531:\t\treturn this.get_header_html_skeleton($columns, right_html);\n1534:\tget_header_html_skeleton(left = \"\", right = \"\") {\n1559:\t\tconst mobile_columns = frappe.is_mobile() ? this.get_mobile_columns() : [];\n1605:\tget_mobile_columns() {\n\tget"
+        }
+      ],
+      "total_cost_usd": 0.6838796,
+      "usage": {
+        "cache_creation_input_tokens": 66955,
+        "cache_read_input_tokens": 171498,
+        "input_tokens": 10,
+        "output_tokens": 5695
+      }
+    },
+    {
+      "answer_text": "{\n  \"answer\": \"Add one check to SNStockTransferConfig.validate(). Inside the existing loop over self.transfer_rules, after the required-field check and before the duplicate-pair check, call frappe.throw when row.source_warehouse == row.target_warehouse, for example: frappe.throw(f\\\"Source and target warehouses must be different: {row.source_warehouse}\\\"). Today the method rejects missing warehouses, unknown warehouses and duplicate pairs, but accepts a rule that transfers a warehouse to itself. Frappe runs the parent's validate on save, so the check covers inserts and updates from the UI, API and seed scripts unless ignore_validate is set. No schema, child controller, hook, seed, ERPNext or Frappe change is required. The phase 2 seed uses three pairs of different warehouses, and phase 3 clones that config, so both should still pass. Optionally, update the validation description at docs/feature_mapping.md:17 to mention same-warehouse pairs. Existing saved configs with a same-warehouse rule are not changed, but will fail on their next save until corrected.\",\n  \"impacted_files\": [\n    \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\"\n  ],\n  \"dependencies\": [\n    {\n      \"source\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\",\n      \"target\": \"frappe/model/document.py\",\n      \"kind\": \"inherits Document; validate is invoked by run_before_save_methods\"\n    },\n    {\n      \"source\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json\",\n      \"target\": \"shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json\",\n      \"kind\": \"child table (transfer_rules)\"\n    },\n    {\n      \"source\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\",\n      \"target\": \"shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json\",\n      \"kind\": \"reads fields source_warehouse and target_warehouse\"\n    },\n    {\n      \"source\": \"shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json\",\n      \"target\": \"ERPNext Warehouse DocType\",\n      \"kind\": \"Link fields\"\n    },\n    {\n      \"source\": \"shopnova/scripts/seed_phase2.py\",\n      \"target\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\",\n      \"kind\": \"inserts config, triggering validate; no change needed\"\n    },\n    {\n      \"source\": \"shopnova/scripts/seed_phase3.py\",\n      \"target\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\",\n      \"kind\": \"copies and inserts configs, triggering validate; no change needed\"\n    }\n  ],\n  \"citations\": [\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\",\n      \"line\": 6,\n      \"quote\": \"def validate(self):\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\",\n      \"line\": 8,\n      \"quote\": \"for row in self.transfer_rules or []:\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\",\n      \"line\": 9,\n      \"quote\": \"if not row.source_warehouse or not row.target_warehouse:\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\",\n      \"line\": 15,\n      \"quote\": \"key = (row.source_warehouse, row.target_warehouse)\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.json\",\n      \"line\": 77,\n      \"quote\": \"\\\"options\\\": \\\"SN Stock Transfer Rule\\\"\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json\",\n      \"line\": 15,\n      \"quote\": \"\\\"fieldname\\\": \\\"source_warehouse\\\",\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.json\",\n      \"line\": 23,\n      \"quote\": \"\\\"fieldname\\\": \\\"target_warehouse\\\",\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_stock_transfer_rule/sn_stock_transfer_rule.py\",\n      \"line\": 5,\n      \"quote\": \"class SNStockTransferRule(Document):\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase2.py\",\n      \"line\": 460,\n      \"quote\": \"\\\"source_warehouse\\\": warehouses[\\\"Cairo Hub\\\"],\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase2.py\",\n      \"line\": 461,\n      \"quote\": \"\\\"target_warehouse\\\": warehouses[\\\"Alexandria DC\\\"],\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase3.py\",\n      \"line\": 398,\n      \"quote\": \"src = frappe.get_doc(\\\"SN Stock Transfer Config\\\", \\\"STC-CAIRO-HUB\\\")\"\n    },\n    {\n      \"path\": \"docs/feature_mapping.md\",\n      \"line\": 17,\n      \"quote\": \"Step 2 warehouse-pair rules; validates unknown/duplicate pairs\"\n    },\n    {\n      \"path\": \"frappe/model/document.py\",\n      \"line\": 1740,\n      \"quote\": \"self.run_method(\\\"validate\\\")\"\n    },\n    {\n      \"path\": \"erpnext/stock/doctype/stock_entry/stock_entry.py\",\n      \"line\": 1256,\n      \"quote\": \"frappe.throw(_(\\\"Source and target warehouse cannot be same for row {0}\\\").format(d.idx))\"\n    }\n  ],\n  \"unknown\": [\n    \"Whether any deployed site already has saved configs with same-warehouse rules; this cannot be determined from the snapshots, and such records would fail on their next save.\",\n    \"The exact error wording, and whether it should include the row number, is not specified.\",\n    \"No test files were found in the ShopNova snapshot, so where a regression test should go is unresolved.\",\n    \"Whether the similar SN Warehouse Transfer Link DocType, which has no validation, should get the same rule; the request names only SN Stock Transfer Config, so it is treated as out of scope.\"\n  ]\n}",
+      "case_id": "PROS-008",
+      "config_id": "N1s",
+      "duration_ms": 33143,
+      "elapsed_ms": 35614.3,
+      "exit_code": 0,
+      "graphify_commands": [
+        "cd /tmp/t185u_agent; G=./.venv/bin/graphify; S=./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json\n$G query \"SN Stock Transfer Config validate source target warehouse\" --graph $S | head -60\ncd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; rg -il \"stock.transfer.config\" . ; find . -ipath \"*stock_transfer*\"",
+        "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; D=shopnova/shopnova/doctype\nfor f in $D/sn_stock_transfer_config/*.{py,json} $D/sn_stock_transfer_rule/*.{py,json} $D/sn_warehouse_transfer_link/*.py; do echo \"== $f\"; cat -n $f; done\necho ==seed3; sed -n '138,165p;390,450p' shopnova/scripts/seed_phase3.py | cat -n\nrg -n -i \"transfer.(config|rule)|same.warehouse|from_warehouse|to_warehouse|source_warehouse|target_warehouse\" . -g '!graphify-out' -g '!*/doctype/sn_stock_transfer_*' | cut -c1-260\nfind . -iname \"*test*\" -not -path \"./graphify-out/*\"; cat shopnova/hooks.py",
+        "R=./data/eval/spikes/734/.run/graphify; cd $R/t170u_frappe_pin_codeonly; rg -n 'run_method\\(\"validate\"\\)|def run_before_save_methods|def _validate_links|def _validate\\b|def throw' -g '*.py' . | head -20\ncd $R/t170u_erpnext_snapshot_codeonly; rg -n -i \"source and target warehouse\" -g '*.py' . | head",
+        "R=./data/eval/spikes/734/.run; sed -n '1720,1745p' $R/graphify/t170u_frappe_pin_codeonly/frappe/model/document.py | cat -n; sed -n '2126,2155p' $R/graphify/t170u_erpnext_snapshot_codeonly/erpnext/stock/doctype/stock_entry/stock_entry.py; cd $R/snapshots/shopnova_v1/shopnova/scripts; cat -n seed_phase2.py | sed -n '10,135p;440,490p'"
+      ],
+      "graphify_used": true,
+      "is_error": false,
+      "num_turns": 5,
+      "permission_denials": [],
+      "query": "Reject SN Stock Transfer Config rules whose source and target warehouses are the same.",
+      "split": "tuning",
+      "stderr_preview": "",
+      "tools": [
+        {
+          "denied": false,
+          "id": "toolu_01HbwVpbFgw2CSCGfcMxnsFW",
+          "input": {
+            "command": "cd /tmp/t185u_agent; G=./.venv/bin/graphify; S=./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json\n$G query \"SN Stock Transfer Config validate source target warehouse\" --graph $S | head -60\ncd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; rg -il \"stock.transfer.config\" . ; find . -ipath \"*stock_transfer*\"",
+            "description": "Query graph and locate config files"
+          },
+          "name": "Bash",
+          "result_preview": "Graph: ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json (173 nodes) | Traversal: BFS depth=2 | Start: ['SNStockTransferConfig', 'sn_stock_transfer_config.py', 'sn_stock_transfer_config/__init__.py', '.validate()', 'stock_item_ops.js', 'SNWarehouseTransferLink'] | 37 nodes found\n\n[i] Complete answer over budget: all 37 nodes and 57 edges shown (~3597 tokens vs the requested ~2000-token budget). Edges are never dropped once e"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01JahJWoyQnP2Tds23mTCbLU",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; D=shopnova/shopnova/doctype\nfor f in $D/sn_stock_transfer_config/*.{py,json} $D/sn_stock_transfer_rule/*.{py,json} $D/sn_warehouse_transfer_link/*.py; do echo \"== $f\"; cat -n $f; done\necho ==seed3; sed -n '138,165p;390,450p' shopnova/scripts/seed_phase3.py | cat -n\nrg -n -i \"transfer.(config|rule)|same.warehouse|from_warehouse|to_warehouse|source_warehouse|target_warehouse\" . -g '!graphify-out' -g '!*/doctype/sn_stock_transfer_*' | cut -c1-260\nfind . -iname \"*test*\" -not -path \"./graphify-out/*\"; cat shopnova/hooks.py",
+            "description": "Read config, rule, seed and related sources"
+          },
+          "name": "Bash",
+          "result_preview": "== shopnova/shopnova/doctype/sn_stock_transfer_config/__init__.py\n== shopnova/shopnova/doctype/sn_stock_transfer_config/sn_stock_transfer_config.py\n     1\timport frappe\n     2\tfrom frappe.model.document import Document\n     3\t\n     4\t\n     5\tclass SNStockTransferConfig(Document):\n     6\t    def validate(self):\n     7\t        seen = set()\n     8\t        for row in self.transfer_rules or []:\n     9\t            if not row.source_warehouse or not row.target_warehouse:\n    10\t                frappe.t"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01R7mqkjtzNc9PEk1J7iczvu",
+          "input": {
+            "command": "R=./data/eval/spikes/734/.run/graphify; cd $R/t170u_frappe_pin_codeonly; rg -n 'run_method\\(\"validate\"\\)|def run_before_save_methods|def _validate_links|def _validate\\b|def throw' -g '*.py' . | head -20\ncd $R/t170u_erpnext_snapshot_codeonly; rg -n -i \"source and target warehouse\" -g '*.py' . | head",
+            "description": "Find framework validate hook and ERPNext precedent"
+          },
+          "name": "Bash",
+          "result_preview": "./frappe/desk/doctype/dock/dock.py:274:\tdef _validate_links(self):\n./frappe/desk/doctype/sidebar/sidebar.py:215:\tdef _validate_links(self):\n./frappe/desk/doctype/custom_sidebar/custom_sidebar.py:261:\tdef _validate_links(self):\n./frappe/desk/doctype/onboarding_step/onboarding_step.py:138:\tdef throw_if_unfinished(self):\n./frappe/flow/lib/session.py:141:def throw_server_error(exc: DaemonError) -> NoReturn:\n./frappe/email/oauth.py:26:\tdef _validate(self) -> None:\n./frappe/model/document.py:1074:\tdef"
+        },
+        {
+          "denied": false,
+          "id": "toolu_016VwFy1G8Y5Pwn9h2YweXM4",
+          "input": {
+            "command": "R=./data/eval/spikes/734/.run; sed -n '1720,1745p' $R/graphify/t170u_frappe_pin_codeonly/frappe/model/document.py | cat -n; sed -n '2126,2155p' $R/graphify/t170u_erpnext_snapshot_codeonly/erpnext/stock/doctype/stock_entry/stock_entry.py; cd $R/snapshots/shopnova_v1/shopnova/scripts; cat -n seed_phase2.py | sed -n '10,135p;440,490p'",
+            "description": "Verify validate hook, ERPNext precedent, seed data"
+          },
+          "name": "Bash",
+          "result_preview": "     1\t\tdef run_before_save_methods(self):\n     2\t\t\t\"\"\"Run standard methods before\t`INSERT` or `UPDATE`. Standard Methods are:\n     3\t\n     4\t\t\t- `validate`, `before_save` for **Save**.\n     5\t\t\t- `validate`, `before_submit` for **Submit**.\n     6\t\t\t- `before_cancel` for **Cancel**\n     7\t\t\t- `before_update_after_submit` for **Update after Submit**\n     8\t\n     9\t\t\tWill also update title_field if set\"\"\"\n    10\t\n    11\t\t\tself.reset_seen()\n    12\t\n    13\t\t\t# before_validate method should be execut"
+        }
+      ],
+      "total_cost_usd": 0.395812,
+      "usage": {
+        "cache_creation_input_tokens": 37964,
+        "cache_read_input_tokens": 87740,
+        "input_tokens": 8,
+        "output_tokens": 3726
+      }
+    },
+    {
+      "answer_text": "{\n  \"answer\": \"Add the rendering in shopnova/public/js/ops_dashboard.js; this is the only file that must change. The `warehouse_summary` field already exists on SN Ops Dashboard as a visible Long Text in the 'Warehouse Snapshot' section, so Frappe already shows it as a plain form control. The client script, however, only renders the health banner and never reads `warehouse_summary`. Add a helper such as `render_warehouse_summary(frm)` that reads `frm.doc.warehouse_summary`, escapes it with `frappe.utils.escape_html`, and paints it on the form. Call it from `refresh`, and from the other handlers if it should mirror the banner. It should be idempotent, replacing or removing its earlier output, because `refresh` runs repeatedly. It also needs to handle an empty value, since the OPS-HEALTH-EMPTY fixture has one. The simplest host is the existing `warehouse_summary` field wrapper. Do not reuse the `health_html` host, because `render_banner` overwrites its contents. No hook, Python controller, API or seed change is needed: the script is already registered in `doctype_js`, the value is stored on the document, and the seeds already fill it. Two files are optional, depending on design: shopnova/public/css/shopnova.css for dedicated styling, and sn_ops_dashboard.json if a separate HTML field is wanted or the raw field should be hidden or made read-only.\",\n  \"impacted_files\": [\n    \"shopnova/public/js/ops_dashboard.js\"\n  ],\n  \"dependencies\": [\n    {\n      \"source\": \"shopnova/hooks.py\",\n      \"target\": \"shopnova/public/js/ops_dashboard.js\",\n      \"kind\": \"doctype_js_registration\"\n    },\n    {\n      \"source\": \"shopnova/public/js/ops_dashboard.js\",\n      \"target\": \"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\n      \"kind\": \"reads_doctype_field\"\n    },\n    {\n      \"source\": \"shopnova/scripts/seed_phase3.py\",\n      \"target\": \"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\n      \"kind\": \"populates_field\"\n    },\n    {\n      \"source\": \"shopnova/public/js/ops_dashboard.js\",\n      \"target\": \"shopnova/public/css/shopnova.css\",\n      \"kind\": \"uses_css_classes\"\n    },\n    {\n      \"source\": \"frappe/desk/form/meta.py\",\n      \"target\": \"shopnova/hooks.py\",\n      \"kind\": \"loads_client_script_via_hook\"\n    },\n    {\n      \"source\": \"shopnova/public/js/ops_dashboard.js\",\n      \"target\": \"frappe/public/js/frappe/utils/utils.js\",\n      \"kind\": \"calls_escape_html\"\n    }\n  ],\n  \"citations\": [\n    {\n      \"path\": \"shopnova/public/js/ops_dashboard.js\",\n      \"line\": 3,\n      \"quote\": \"frappe.ui.form.on(\\\"SN Ops Dashboard\\\", {\"\n    },\n    {\n      \"path\": \"shopnova/public/js/ops_dashboard.js\",\n      \"line\": 10,\n      \"quote\": \"refresh(frm) {\"\n    },\n    {\n      \"path\": \"shopnova/public/js/ops_dashboard.js\",\n      \"line\": 16,\n      \"quote\": \"const field = frm.fields_dict.health_html;\"\n    },\n    {\n      \"path\": \"shopnova/public/js/ops_dashboard.js\",\n      \"line\": 46,\n      \"quote\": \"host.html(\"\n    },\n    {\n      \"path\": \"shopnova/hooks.py\",\n      \"line\": 17,\n      \"quote\": \"\\\"SN Ops Dashboard\\\": \\\"public/js/ops_dashboard.js\\\",\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\n      \"line\": 76,\n      \"quote\": \"\\\"label\\\": \\\"Warehouse Snapshot\\\"\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\n      \"line\": 79,\n      \"quote\": \"\\\"fieldname\\\": \\\"warehouse_summary\\\",\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\n      \"line\": 80,\n      \"quote\": \"\\\"fieldtype\\\": \\\"Long Text\\\",\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase3.py\",\n      \"line\": 199,\n      \"quote\": \"\\\"warehouse_summary\\\": \\\"Cairo Hub \u00b7 Alexandria DC \u00b7 Giza Fulfillment \u00b7 Port Said Hub\\\",\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase3.py\",\n      \"line\": 210,\n      \"quote\": \"\\\"warehouse_summary\\\": \\\"\\\",\"\n    },\n    {\n      \"path\": \"shopnova/public/css/shopnova.css\",\n      \"line\": 86,\n      \"quote\": \".sn-health-banner {\"\n    },\n    {\n      \"path\": \"frappe/desk/form/meta.py\",\n      \"line\": 110,\n      \"quote\": \"self.add_code_via_hook(\\\"doctype_js\\\", \\\"__js\\\")\"\n    },\n    {\n      \"path\": \"frappe/public/js/frappe/form/controls/base_control.js\",\n      \"line\": 127,\n      \"quote\": \"frappe.defaults.is_enabled(\\\"hide_empty_read_only_fields\\\") &&\"\n    },\n    {\n      \"path\": \"frappe/public/js/frappe/utils/utils.js\",\n      \"line\": 234,\n      \"quote\": \"escape_html: function (txt) {\"\n    }\n  ],\n  \"unknown\": [\n    \"The desired presentation is not specified (plain text, card, or list split on the '\u00b7' separator), so it is unclear whether shopnova.css needs new classes.\",\n    \"It is not stated whether the raw editable Long Text control should stay visible, be read-only, or be replaced by a dedicated HTML field; the last two would also require changing sn_ops_dashboard.json.\",\n    \"The empty-state behaviour is not specified. For read-only users, Frappe can hide the empty field when hide_empty_read_only_fields is enabled, which could also hide output painted inside that field's wrapper.\",\n    \"It is assumed that the summary means the stored warehouse_summary text. A live summary computed from Warehouse or stock data would also need server-side work, for example in shopnova/api.py.\",\n    \"playwright/capture_phase3.py has a fallback that paints only the health banner when the client script does not bind. Whether screenshots need an equivalent fallback for the warehouse summary is not stated.\"\n  ]\n}",
+      "case_id": "PROS-009",
+      "config_id": "N1s",
+      "duration_ms": 34658,
+      "elapsed_ms": 35685.9,
+      "exit_code": 0,
+      "graphify_commands": [
+        "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; G=./.venv/bin/graphify; $G query \"SN Ops Dashboard form warehouse summary\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json | head -60; echo ----; find . -type f | grep -i -E \"dashboard|hooks|warehouse|public|test\" | head -60; echo ---; grep -rniE \"warehouse_summary|ops_dashboard|Ops Dashboard\" . | cut -c1-250 | head -60",
+        "head -60 /private/tmp/t185u_agent/.claude/skills/graphify/SKILL.md",
+        "cd ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly; grep -nE \"doctype_js|def add_code_via_hook|def add_code\" -A6 frappe/desk/form/meta.py | head -60; grep -nE \"set_intro|dashboard\\b.*=|set_df_property\" frappe/public/js/frappe/form/form.js | head; grep -rn \"is_null\\|hide.*empty\\|read_only\" frappe/public/js/frappe/form/controls/base_control.js | head -20; grep -nE \"^\\s+(add_section|add_comment|set_headline)\\w*\\(\" frappe/public/js/frappe/form/dashboard.js; ls ./data/eval/spikes/734/.run/snapshots/shopnova_v1/docs; grep -rniE \"warehouse summary|dashboard\" ./data/eval/spikes/734/.run/snapshots/shopnova_v1/{docs,README.md} | head",
+        "F=./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly; sed -n '55,140p' $F/frappe/public/js/frappe/form/controls/base_control.js | cat -n | sed 's/^/+54 /'; cat -n $F/frappe/public/js/frappe/form/controls/html.js; sed -n '140,143p' $F/frappe/desk/form/meta.py; grep -niE \"banner|warehouse|dashboard\" ./data/eval/spikes/734/.run/snapshots/shopnova_v1/docs/feature_mapping.md; grep -n '\"warehouse_summary\": \"\"' -r ./data/eval/spikes/734/.run/snapshots/shopnova_v1/shopnova; grep -n \"escape_html\" -A12 $F/frappe/public/js/frappe/utils/utils.js | head -30"
+      ],
+      "graphify_used": true,
+      "is_error": false,
+      "num_turns": 6,
+      "permission_denials": [],
+      "query": "Render the warehouse summary on the SN Ops Dashboard form.",
+      "split": "tuning",
+      "stderr_preview": "",
+      "tools": [
+        {
+          "denied": false,
+          "id": "toolu_01VUPDVSSqtUtpZt5wQfvAkm",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; G=./.venv/bin/graphify; $G query \"SN Ops Dashboard form warehouse summary\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json | head -60; echo ----; find . -type f | grep -i -E \"dashboard|hooks|warehouse|public|test\" | head -60; echo ---; grep -rniE \"warehouse_summary|ops_dashboard|Ops Dashboard\" . | cut -c1-250 | head -60",
+            "description": "Query graph and locate the dashboard and warehouse summary code"
+          },
+          "name": "Bash",
+          "result_preview": "Graph: ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json (173 nodes) | Traversal: BFS depth=2 | Start: ['ops_dashboard.js', 'SNWarehouseTransferLink', 'ensure_form_ready()', 'SHN-185 summary cards mapped to native SRE statuses.'] | 35 nodes found\n\n[i] Complete answer over budget: all 35 nodes and 47 edges shown (~2607 tokens vs the requested ~2000-token budget). Edges are never dropped once every node fits, so this is alread"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01DBj4Urv4yt7fXTvwhcyeKa",
+          "input": {
+            "command": "head -60 /private/tmp/t185u_agent/.claude/skills/graphify/SKILL.md",
+            "description": "Read the Graphify skill instructions"
+          },
+          "name": "Bash",
+          "result_preview": "---\nname: graphify\ndescription: \"Use for any question about a codebase, its architecture, file relationships, or project content \u2014 especially when graphify-out/ exists, where the existing graph should answer the question before any raw file search. Turns any input (code, docs, papers, images, videos) into a persistent knowledge graph with god nodes, community detection, and query/path/explain tools.\"\n---\n\n# /graphify\n\nTurn any folder of files into a navigable knowledge graph with community detec"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01Pn77UWS2tQTsbDNktFXeSc",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1/shopnova; cat -n public/js/ops_dashboard.js; cat -n shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json; cat -n shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.py hooks.py public/css/shopnova.css api.py; sed -n '185,250p' scripts/seed_phase3.py | cat -n; sed -n 196,248p ../playwright/capture_phase3.py; cat -n public/js/shopnova.js",
+            "description": "Read the dashboard script, doctype, hooks, styles and fixtures"
+          },
+          "name": "Bash",
+          "result_preview": "     1\t/* global frappe, $ */\n     2\t\n     3\tfrappe.ui.form.on(\"SN Ops Dashboard\", {\n     4\t  onload(frm) {\n     5\t    render_banner(frm);\n     6\t  },\n     7\t  onload_post_render(frm) {\n     8\t    render_banner(frm);\n     9\t  },\n    10\t  refresh(frm) {\n    11\t    render_banner(frm);\n    12\t  },\n    13\t});\n    14\t\n    15\tfunction banner_host(frm) {\n    16\t  const field = frm.fields_dict.health_html;\n    17\t  if (!field) return null;\n    18\t  // Prefer the HTML control body; fall back to the wrapp"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01GuV55p88XCVE8mMPQZDDwT",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly; grep -nE \"doctype_js|def add_code_via_hook|def add_code\" -A6 frappe/desk/form/meta.py | head -60; grep -nE \"set_intro|dashboard\\b.*=|set_df_property\" frappe/public/js/frappe/form/form.js | head; grep -rn \"is_null\\|hide.*empty\\|read_only\" frappe/public/js/frappe/form/controls/base_control.js | head -20; grep -nE \"^\\s+(add_section|add_comment|set_headline)\\w*\\(\" frappe/public/js/frappe/form/dashboard.js; ls ./data/eval/spikes/734/.run/snapshots/shopnova_v1/docs; grep -rniE \"warehouse summary|dashboard\" ./data/eval/spikes/734/.run/snapshots/shopnova_v1/{docs,README.md} | head",
+            "description": "Check Frappe form rendering behavior and ShopNova docs"
+          },
+          "name": "Bash",
+          "result_preview": "82:\tdef add_code(self):\n83-\t\tif self.custom:\n84-\t\t\treturn\n85-\n86-\t\tpath = os.path.join(get_module_path(self.module), \"doctype\", scrub(self.name))\n87-\n88-\t\tdef _get_path(fname):\n--\n110:\t\tself.add_code_via_hook(\"doctype_js\", \"__js\")\n111-\t\tself.add_code_via_hook(\"doctype_list_js\", \"__list_js\")\n112-\t\tself.add_code_via_hook(\"doctype_kanban_js\", \"__kanban_js\")\n113-\t\tself.add_code_via_hook(\"doctype_tree_js\", \"__tree_js\")\n114-\t\tself.add_code_via_hook(\"doctype_calendar_js\", \"__calendar_js\")\n115-\t\tself.ad"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01KFSUf1Qaqm66j5DEEWtrWR",
+          "input": {
+            "command": "F=./data/eval/spikes/734/.run/graphify/t170u_frappe_pin_codeonly; sed -n '55,140p' $F/frappe/public/js/frappe/form/controls/base_control.js | cat -n | sed 's/^/+54 /'; cat -n $F/frappe/public/js/frappe/form/controls/html.js; sed -n '140,143p' $F/frappe/desk/form/meta.py; grep -niE \"banner|warehouse|dashboard\" ./data/eval/spikes/734/.run/snapshots/shopnova_v1/docs/feature_mapping.md; grep -n '\"warehouse_summary\": \"\"' -r ./data/eval/spikes/734/.run/snapshots/shopnova_v1/shopnova; grep -n \"escape_html\" -A12 $F/frappe/public/js/frappe/utils/utils.js | head -30",
+            "description": "Verify Frappe control visibility and HTML control source"
+          },
+          "name": "Bash",
+          "result_preview": "+54      1\t\t\t\tthis.df.parenttype === \"Web Form\" ||\n+54      2\t\t\t\tthis.df.is_web_form\n+54      3\t\t\t) {\n+54      4\t\t\t\tlet status = \"Write\";\n+54      5\t\n+54      6\t\t\t\t// like in case of a dialog box\n+54      7\t\t\t\tif (cint(this.df.hidden)) {\n+54      8\t\t\t\t\tif (explain) console.log(\"By Hidden: None\");\n+54      9\t\t\t\t\treturn \"None\";\n+54     10\t\t\t\t} else if (cint(this.df.hidden_due_to_dependency)) {\n+54     11\t\t\t\t\tif (explain) console.log(\"By Hidden Dependency: None\");\n+54     12\t\t\t\t\treturn \"None\";\n+54 "
+        }
+      ],
+      "total_cost_usd": 0.41921,
+      "usage": {
+        "cache_creation_input_tokens": 39817,
+        "cache_read_input_tokens": 93110,
+        "input_tokens": 8,
+        "output_tokens": 4101
+      }
+    },
+    {
+      "answer_text": "{\n  \"answer\": \"Change the `empty` entry in the `render_banner()` fallback map in shopnova/public/js/ops_dashboard.js (line 34, currently \\\"No warehouses configured\\\"). That edit alone does not change the seeded OPS-HEALTH-EMPTY dashboard: `frm.doc.banner_text` takes precedence over the map, and shopnova/scripts/seed_phase3.py line 209 stores the same literal in that field. Update the seed too, then re-run it, because existing records keep the old text until they are reseeded or edited. No DocType schema, Python controller, hook, CSS, ERPNext or Frappe change is needed. Two Playwright capture scripts (playwright/capture_phase3.py line 215 and playwright/recapture_banners.py line 122) hold duplicate fallback copies. They also prefer `banner_text`, so the seeded screenshot will show the new copy without editing them. Updating them is optional, to avoid drift, so they are not listed in impacted_files. The titles in scenarios/phase3.json quote the old copy as defect descriptions and are not rendered in the banner.\",\n  \"impacted_files\": [\n    \"shopnova/public/js/ops_dashboard.js\",\n    \"shopnova/scripts/seed_phase3.py\"\n  ],\n  \"dependencies\": [\n    {\n      \"source\": \"shopnova/hooks.py\",\n      \"target\": \"shopnova/public/js/ops_dashboard.js\",\n      \"kind\": \"doctype_js registration\"\n    },\n    {\n      \"source\": \"shopnova/public/js/ops_dashboard.js\",\n      \"target\": \"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\n      \"kind\": \"reads fields banner_mode and banner_text, renders into health_html\"\n    },\n    {\n      \"source\": \"shopnova/scripts/seed_phase3.py\",\n      \"target\": \"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\n      \"kind\": \"inserts records with banner_text, which overrides the JS fallback\"\n    },\n    {\n      \"source\": \"playwright/capture_phase3.py\",\n      \"target\": \"shopnova/public/js/ops_dashboard.js\",\n      \"kind\": \"duplicated fallback copy (optional sync)\"\n    },\n    {\n      \"source\": \"playwright/recapture_banners.py\",\n      \"target\": \"shopnova/public/js/ops_dashboard.js\",\n      \"kind\": \"duplicated fallback copy (optional sync)\"\n    }\n  ],\n  \"citations\": [\n    {\n      \"path\": \"shopnova/public/js/ops_dashboard.js\",\n      \"line\": 30,\n      \"quote\": \"frm.doc.banner_text ||\"\n    },\n    {\n      \"path\": \"shopnova/public/js/ops_dashboard.js\",\n      \"line\": 34,\n      \"quote\": \"empty: \\\"No warehouses configured\\\",\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase3.py\",\n      \"line\": 207,\n      \"quote\": \"\\\"dashboard_name\\\": \\\"OPS-HEALTH-EMPTY\\\",\"\n    },\n    {\n      \"path\": \"shopnova/scripts/seed_phase3.py\",\n      \"line\": 209,\n      \"quote\": \"\\\"banner_text\\\": \\\"No warehouses configured\\\",\"\n    },\n    {\n      \"path\": \"shopnova/hooks.py\",\n      \"line\": 17,\n      \"quote\": \"\\\"SN Ops Dashboard\\\": \\\"public/js/ops_dashboard.js\\\",\"\n    },\n    {\n      \"path\": \"shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.json\",\n      \"line\": 52,\n      \"quote\": \"\\\"fieldname\\\": \\\"banner_text\\\",\"\n    },\n    {\n      \"path\": \"playwright/capture_phase3.py\",\n      \"line\": 215,\n      \"quote\": \"empty: 'No warehouses configured',\"\n    },\n    {\n      \"path\": \"playwright/capture_phase3.py\",\n      \"line\": 226,\n      \"quote\": \"const text = cur_frm.doc.banner_text || texts[mode] || '';\"\n    },\n    {\n      \"path\": \"playwright/recapture_banners.py\",\n      \"line\": 122,\n      \"quote\": \"empty: 'No warehouses configured',\"\n    },\n    {\n      \"path\": \"playwright/recapture_banners.py\",\n      \"line\": 138,\n      \"quote\": \"text = cur_frm.doc.banner_text || texts[mode] || text;\"\n    },\n    {\n      \"path\": \"scenarios/phase3.json\",\n      \"line\": 64,\n      \"quote\": \"\\\"title\\\": \\\"Health banner doesn't show \\\\\\\"No warehouses configured\\\\\\\" when no warehouses exist\\\",\"\n    }\n  ],\n  \"unknown\": [\n    \"The replacement copy is not specified.\",\n    \"Whether deployed sites have SN Ops Dashboard records with their own stored banner_text; those would need reseeding or a data update to show the new copy.\",\n    \"Whether the Playwright duplicate strings should be kept in sync as part of this change.\",\n    \"Whether existing captured screenshots must be regenerated after the copy change.\"\n  ]\n}",
+      "case_id": "PROS-012",
+      "config_id": "N1s",
+      "duration_ms": 24302,
+      "elapsed_ms": 25017.6,
+      "exit_code": 0,
+      "graphify_commands": [
+        "cd /tmp/t185u_agent; ./.venv/bin/graphify query \"SN Ops Dashboard health banner empty message\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json | head -60",
+        "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; cat -n shopnova/public/js/ops_dashboard.js; rg -n -i \"no warehouses|OPS-HEALTH-EMPTY|banner_text|configured\" -g '!graphify-out' . | cut -c1-240; sed -n 185,300p shopnova/scripts/seed_phase3.py | cat -n; cat shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.{json,py}"
+      ],
+      "graphify_used": true,
+      "is_error": false,
+      "num_turns": 5,
+      "permission_denials": [],
+      "query": "Change the empty health-banner copy on SN Ops Dashboard.",
+      "split": "tuning",
+      "stderr_preview": "",
+      "tools": [
+        {
+          "denied": false,
+          "id": "toolu_01GnrQpnqR1hBVMuEineAcMM",
+          "input": {
+            "command": "cd /tmp/t185u_agent; ./.venv/bin/graphify query \"SN Ops Dashboard health banner empty message\" --graph ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json | head -60"
+          },
+          "name": "Bash",
+          "result_preview": "Graph: ./data/eval/spikes/734/.run/graphify/shopnova_snapshot_v1_codeonly/graphify-out/graph.json (173 nodes) | Traversal: BFS depth=2 | Start: ['ops_dashboard.js', 'Re-capture Ops Dashboard / Item Ops shots that need visible health banners.', 'banner_host()', 'render_empty()'] | 24 nodes found\n\nNODE ops_dashboard.js [src=shopnova/public/js/ops_dashboard.js loc=L1 community=7]\nNODE banner_host() [src=shopnova/public/js/ops_dashboard.js loc=L15 community=7]\nNODE Re-"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01GG2wJCF9iUrUZtD7WsZxRB",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; rg -n -i \"health.?banner|sn.ops.dashboard|health_html|banner\" . | cut -c1-260 | head -120; find . -ipath '*ops_dashboard*'"
+          },
+          "name": "Bash",
+          "result_preview": "./docs/feature_mapping.md:19:| Item lifecycle banner | Item custom fields + form JS | Custom fields | SHN-662 | `custom_lifecycle_status=CANCELLING` defective banner |\n./scripts/seed_phase2.py:130:    # SHN-662 fixture: REMOVING + defective banner (summary may still render)\n./scripts/seed_phase2.py:137:    banner_mode = \"defect_removing\" if scenario in (\"shn-662\", \"phase2\", \"defect_removing\") else \"correct\"\n./scripts/seed_phase2.py:150:            \"banner_mode\": banner_mode,\n./scripts/seed_phase"
+        },
+        {
+          "denied": false,
+          "id": "toolu_01Av8Ph7M275euQMKP38n4Nh",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; cat -n shopnova/public/js/ops_dashboard.js; rg -n -i \"no warehouses|OPS-HEALTH-EMPTY|banner_text|configured\" -g '!graphify-out' . | cut -c1-240; sed -n 185,300p shopnova/scripts/seed_phase3.py | cat -n; cat shopnova/shopnova/doctype/sn_ops_dashboard/sn_ops_dashboard.{json,py}"
+          },
+          "name": "Bash",
+          "result_preview": "     1\t/* global frappe, $ */\n     2\t\n     3\tfrappe.ui.form.on(\"SN Ops Dashboard\", {\n     4\t  onload(frm) {\n     5\t    render_banner(frm);\n     6\t  },\n     7\t  onload_post_render(frm) {\n     8\t    render_banner(frm);\n     9\t  },\n    10\t  refresh(frm) {\n    11\t    render_banner(frm);\n    12\t  },\n    13\t});\n    14\t\n    15\tfunction banner_host(frm) {\n    16\t  const field = frm.fields_dict.health_html;\n    17\t  if (!field) return null;\n    18\t  // Prefer the HTML control body; fall back to the wrapp"
+        },
+        {
+          "denied": false,
+          "id": "toolu_014v6EDQvXPSAxBcNjSUfHuP",
+          "input": {
+            "command": "cd ./data/eval/spikes/734/.run/snapshots/shopnova_v1; sed -n 70,100p playwright/recapture_banners.py; echo; cat -n playwright/recapture_banners.py | sed -n 115,146p; cat -n playwright/capture_phase3.py | sed -n 200,240p; cat -n shopnova/hooks.py; ls scripts shopnova/scripts"
+          },
+          "name": "Bash",
+          "result_preview": "        [],\n    ),\n    (\n        \"SHN-849\",\n        \"SHN-849-attachment-1.png\",\n        \"/app/sn-ops-dashboard/OPS-HEALTH-EMPTY\",\n        None,\n        [\"banner\"],\n    ),\n    (\n        \"SHN-849\",\n        \"SHN-849-attachment-2.png\",\n        \"/app/sn-ops-dashboard/OPS-HEALTH-EMPTY\",\n        None,\n        [\"banner\"],\n    ),\n    (\n        \"SHN-852\",\n        \"SHN-852-attachment-1.png\",\n        \"/app/sn-ops-dashboard/OPS-HEALTH-EMPTY\",\n        None,\n        [\"banner\"],\n    ),\n    (\n        \"SHN-1052\","
+        }
+      ],
+      "total_cost_usd": 0.3637294,
+      "usage": {
+        "cache_creation_input_tokens": 37348,
+        "cache_read_input_tokens": 51807,
+        "input_tokens": 6,
+        "output_tokens": 2728
+      }
+    }
+  ],
+  "complete": false,
+  "config_id": "N1s",
+  "generated_at": "2026-12-30T09:46:57.708879+00:00",
+  "model": "claude-opus-5-6",
+  "run_id": "t185u",
+  "subset": [
+    "PROS-001",
+    "PROS-004",
+    "PROS-008",
+    "PROS-009",
+    "PROS-012"
+  ]
+}

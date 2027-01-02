@@ -1,0 +1,26 @@
+{
+  "acceptance_grade": false,
+  "catalog_in_query_cases": 0,
+  "claim_citation_total": 165,
+  "claim_citation_valid": 22,
+  "citation_validation_failure": 29,
+  "evidence_category": "DIAGNOSTIC",
+  "fail_modes_first_failing_ref": {
+    "kind_and_target_mismatch": 18,
+    "kind_mismatch": 18,
+    "neighbor_does_not_support_target": 52,
+    "source_does_not_support_target": 55
+  },
+  "invalid_cited_independent_supporter": 3,
+  "invalid_claims": 143,
+  "invalid_model_response": 1,
+  "invalid_target_in_index": 143,
+  "invalid_with_independent_supporter_excluding_target": 66,
+  "invalid_without_independent_supporter": 77,
+  "label": "prompt_only_a_replay_same_validator",
+  "note": "Replay used the current fail-closed citation validator. Catalog was absent from this prompt-only process. Claims remain invalid when any cited ref fails target or kind support. Validator strictness was not changed.",
+  "prompt_hash": "ef4949ee837c5a693b5af867028bdc23c36eabadebb48586721cabf461d4506e",
+  "query_truncated_cases": 0,
+  "sample_size": 30,
+  "validator_unchanged": true
+}

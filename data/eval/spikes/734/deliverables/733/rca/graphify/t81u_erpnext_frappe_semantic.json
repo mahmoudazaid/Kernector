@@ -1,0 +1,54 @@
+{
+  "acceptance_grade": false,
+  "backend": "ollama",
+  "detect": {
+    "erpnext": {
+      "code": 5255,
+      "document": 326,
+      "elapsed_ms": 1603.6,
+      "files": 5754,
+      "image": 170,
+      "paper": 0,
+      "semantic_files": 499,
+      "video": 3,
+      "words": 2980926
+    },
+    "frappe": {
+      "code": 5010,
+      "document": 435,
+      "elapsed_ms": 1945.3,
+      "files": 5835,
+      "image": 382,
+      "paper": 0,
+      "semantic_files": 825,
+      "video": 8,
+      "words": 3159384
+    }
+  },
+  "erpnext": {
+    "status": "IN_PROGRESS",
+    "graph_json_present": false,
+    "cost_json_present": false,
+    "ast_extract_elapsed_s": 30.9,
+    "semantic_files_queued": 496,
+    "ast_cache_files": 4395,
+    "semantic_cache_files": 0,
+    "chunk_timeouts": {
+      "depth0_chunk65": 1,
+      "depth1_chunk32": 1,
+      "depth2_chunk16": 2,
+      "depth3_chunk8_dropped": 4
+    },
+    "approx_dropped_semantic_files": 32,
+    "note": "Local Ollama semantic extract remains in progress on public ERPNext. Default Graphify API timeout is 600s. Chunks timed out and split; 8-file chunks dropped at max recursion. Semantic cache is empty and graph.json is absent. Graph size, tokens, cost, and required-edge coverage remain unmeasured. Results are not fabricated. A later terminal-window recount still showed dropped 8-file chunks while the extract process remained running."
+  },
+  "frappe": {
+    "status": "NOT_STARTED",
+    "note": "Frappe semantic extract waits until ERPNext extract completes or fails."
+  },
+  "generated_at": "2026-12-24T09:37:00Z",
+  "model": "llama3.1:latest",
+  "ollama_available": true,
+  "ollama_vision": false,
+  "reason": "ERPNext semantic extract is incomplete. Measured timeouts and dropped chunks are recorded. Graph metrics stay unmeasured until graph.json exists."
+}

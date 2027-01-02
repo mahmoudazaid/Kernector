@@ -29,7 +29,7 @@ Preserve all configs. Extend; do not discard prior work.
 | **C — Graphify-primary** | Graphify-first consumer matching | Minimal / via `#608` | After `#608` |
 | **D — oasdiff-only** | Contract-diff baseline | Adapter only (`#738`) | After `#738` persisted path; local PoC earlier |
 | **E — Hybrid** | oasdiff + AI + cross-source evidence | Yes | After `#738` |
-| **F — Competitor baselines** | Umbrella for F1–F13 (`#733`) | No | Time-boxed; non-blocking |
+| **F — Competitor baselines** | Umbrella for F1–F14 (`#733`) | No | Time-boxed; non-blocking |
 | **F1** | Atlassian Jira Planner / Rovo / Teamwork Graph | No | P0 docs → hands-on |
 | **F2** | Optic | No | P0 docs → hands-on |
 | **F3** | itemis ANALYZE | No | P0 docs → hands-on |

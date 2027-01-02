@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Regenerate #734 competitive benchmark deliverables from current matrices.
+"""Regenerate historical #734 competitive benchmark deliverables from current matrices.
 
-Does not invent measured benchmark scores. Blocked configurations stay
-``not_executed`` / ``blocked`` with explicit blockers — never visualized as zero.
+Writes eval artifacts under deliverables/733/history/734/. Does not invent
+measured benchmark scores. Blocked configurations stay ``not_executed`` /
+``blocked`` with explicit blockers — never visualized as zero.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from typing import Any
 
 SPIKE = Path(__file__).resolve().parents[1]
 COMP = SPIKE / "competitors"
-DELIV = SPIKE / "deliverables"
+DELIV = SPIKE / "deliverables" / "733" / "history" / "734"
 DOCS_DELIV = (
     Path(__file__).resolve().parents[5]
     / "docs"
@@ -313,7 +314,7 @@ def build_execution_blockers(exploratory: dict[str, Any] | None = None) -> dict[
             },
             "F": {
                 "status": "documentation_verified",
-                "blocker": "Hands-on F1–F13 competitor tenants not authorized; matrices are docs research",
+                "blocker": "Hands-on F1–F14 competitor tenants not authorized; matrices are docs research",
                 "missing_dependency": "Trial licenses / tenant access per competitor",
                 "required_access": "F1 Atlassian Cloud+Rovo; F3 itemis; F4 Teamscale; F5 PactFlow; F11 CAST; F12 Xray MCP beta; others as applicable",
                 "related_issues": ["#733", "#734"],
@@ -485,7 +486,7 @@ CONFIG_TITLES = {
     "C": "Graphify-primary",
     "D": "oasdiff-only OpenAPI diff",
     "E": "Hybrid AI + oasdiff + cross-source evidence",
-    "F": "Competitor documentation sub-configs F1-F13",
+    "F": "Competitor documentation sub-configs F1-F14",
     "G": "External toolchain (Claude Code + Jira MCP + Graphify)",
     "G+oasdiff": "Config G plus local oasdiff",
     "manual_baseline": "Manual analyst baseline",
@@ -530,8 +531,12 @@ def _pct(part: int, whole: int) -> float:
     return round(100.0 * part / whole, 1) if whole else 0.0
 
 
-def _exec_status_label(status: str | None) -> str:
-    s = (status or "").lower()
+def _exec_status_label(status: str | dict[str, Any] | None) -> str:
+    if isinstance(status, dict):
+        status = str(status.get("hands_on") or status.get("evidence_kind") or "")
+        if status.lower() in {"not_executed", "documentation"}:
+            status = "documentation_only"
+    s = str(status or "").lower()
     if s.startswith("blocked"):
         return "BLOCKED"
     if s == "documentation_only":
@@ -1073,7 +1078,7 @@ def build_dashboard_data(
         "remaining_gap_pp": round(unk["pct"] - TARGET_UNKNOWN_PCT, 1),
         "scopes": [
             {
-                "label": "F1-F13",
+                "label": "F1-F14",
                 "before": BASELINE_UNKNOWN,
                 "after": unk,
             },
@@ -1340,7 +1345,7 @@ Sparse market coverage for **planning-time multi-source impact with explicit abs
 
 - Owner-authorized exploratory inspection of all **589** anonymized ShopNova tickets
 - Config **A** offline corpus relationship-retrieval probe (AskKnowledge workspace ask not run)
-- Config **F** documentation-verified F1–F13 matrices (no tenant execution)
+- Config **F** documentation-verified F1–F14 matrices (no tenant execution)
 - Eligibility rejection breakdown (snapshots absent; dual-review unavailable; hash drift documented, not silently approved)
 - Benchmark blockers for B–E / G / manual baseline documented
 
@@ -1359,7 +1364,7 @@ See `execution_blockers.md` and `dataset_eligibility_report.md`. Exploratory res
 | Scope | Cells | Total | % |
 | --- | ---: | ---: | ---: |
 | Baseline (prior) | {prev['cells']} | {prev['total']} | {prev['pct']} |
-| Updated F1–F13 | {unk['cells']} | {unk['total']} | {unk['pct']} |
+| Updated F1–F14 | {unk['cells']} | {unk['total']} | {unk['pct']} |
 | Target | — | — | <{TARGET_UNKNOWN_PCT} |
 
 Remaining gap: **{round(unk['pct'] - TARGET_UNKNOWN_PCT, 1)} pp**. Further reduction requires hands-on trials or new public docs — not inference from silence.

@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "creation": "2026-04-12 00:00:00.000000",
+  "doctype": "DocType",
+  "editable_grid": 1,
+  "engine": "InnoDB",
+  "field_order": [
+    "source_warehouse",
+    "target_warehouse",
+    "item_group",
+    "priority"
+  ],
+  "fields": [
+    {
+      "fieldname": "source_warehouse",
+      "fieldtype": "Link",
+      "in_list_view": 1,
+      "label": "Source Warehouse",
+      "options": "Warehouse",
+      "reqd": 1
+    },
+    {
+      "fieldname": "target_warehouse",
+      "fieldtype": "Link",
+      "in_list_view": 1,
+      "label": "Target Warehouse",
+      "options": "Warehouse",
+      "reqd": 1
+    },
+    {
+      "fieldname": "item_group",
+      "fieldtype": "Link",
+      "in_list_view": 1,
+      "label": "Item Group Scope",
+      "options": "Item Group"
+    },
+    {
+      "fieldname": "priority",
+      "fieldtype": "Int",
+      "in_list_view": 1,
+      "label": "Priority",
+      "default": "10"
+    }
+  ],
+  "istable": 1,
+  "links": [],
+  "modified": "2026-04-12 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "ShopNova",
+  "name": "SN Stock Transfer Rule",
+  "owner": "Administrator",
+  "permissions": [],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1
+}

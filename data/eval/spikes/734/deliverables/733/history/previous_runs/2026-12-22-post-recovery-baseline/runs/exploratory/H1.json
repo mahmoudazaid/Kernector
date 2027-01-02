@@ -1,0 +1,59 @@
+{
+  "acceptance_grade": false,
+  "availability": "available",
+  "cases": [
+    {
+      "baseline_revision_id": "rev_9484afa0bb034ea78a38415c7b4f7c2a",
+      "candidate_revision_id": "rev_d1827543fe2e4210a3683cfc31a32c58",
+      "case_id": "SHN-1030",
+      "change_ids": [
+        "api-version-changed",
+        "endpoint-added"
+      ],
+      "citations_valid": null,
+      "elapsed_ms": 63130,
+      "error": null,
+      "fail_closed": null,
+      "finding_count": 2,
+      "graphify_hit_count": 102,
+      "impact_count": 0,
+      "ok": true,
+      "outcome": null
+    },
+    {
+      "baseline_revision_id": null,
+      "candidate_revision_id": null,
+      "case_id": "SHN-187",
+      "change_ids": null,
+      "citations_valid": null,
+      "elapsed_ms": 60127,
+      "error": "citation validation required for confirmed Config H1 findings",
+      "fail_closed": true,
+      "finding_count": null,
+      "graphify_hit_count": null,
+      "impact_count": null,
+      "ok": false,
+      "outcome": null
+    }
+  ],
+  "change_ids": null,
+  "citation_accuracy": null,
+  "config": "H1",
+  "corpus": "shopnova",
+  "cost_per_analysis_usd": null,
+  "f1": null,
+  "finding_count": 2,
+  "label": "runtime_hybrid_not_dataset_benchmark",
+  "latency_p50_ms": 61628.5,
+  "latency_p95_ms": 62979.9,
+  "measured": true,
+  "mode": "exploratory",
+  "notes": "Runtime hybrid on a pets fixture pair labeled runtime_not_dataset. ShopNova and private corpora have zero same-contract OpenAPI revision pairs. Precision/Recall/F1 remain null.",
+  "precision": null,
+  "recall": null,
+  "sample_size": 2,
+  "shopnova_applicable_pairs": 0,
+  "status": "exploratory_runtime_hybrid",
+  "successful_cases": 1,
+  "workspace_reused": true
+}

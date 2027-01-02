@@ -1,0 +1,27 @@
+{
+  "acceptance_grade": false,
+  "custom_workflow_substituted": false,
+  "deepseek_api_key_set": false,
+  "deepseek_backend_default_model": "deepseek-v4-flash",
+  "deepseek_backend_env_key": "DEEPSEEK_API_KEY",
+  "documented_native_path_calls_llm": false,
+  "generated_at": "2026-12-24T11:55:10.844341Z",
+  "graphify_backends": [
+    "azure",
+    "bedrock",
+    "claude",
+    "claude-cli",
+    "deepseek",
+    "gemini",
+    "kimi",
+    "ollama",
+    "openai"
+  ],
+  "gv1_held_out_retrieval_f1": 0.0494,
+  "gv1_status": "MEASURED_LLM_FREE",
+  "gv2_deepseek_openrouter": "NOT_SUPPORTED",
+  "gv2_documented_native_agent": "MEASURED_LLM_FREE",
+  "gv2_documented_native_agent_held_out_f1": 0.0297,
+  "gv2_reason": "Graphify has no official OpenRouter backend. The DeepSeek backend requires DEEPSEEK_API_KEY and default model deepseek-v4-flash. Substituting OpenRouter credentials or a custom agent is out of scope.",
+  "openrouter_backend": false
+}

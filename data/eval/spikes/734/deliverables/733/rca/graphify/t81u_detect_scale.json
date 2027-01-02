@@ -1,0 +1,39 @@
+{
+  "acceptance_grade": false,
+  "corpus_upper_threshold_words": 500000,
+  "erpnext": {
+    "code": 5255,
+    "document": 326,
+    "elapsed_ms": 1603.6,
+    "files": 5754,
+    "image": 170,
+    "paper": 0,
+    "semantic_files": 499,
+    "video": 3,
+    "words": 2980926
+  },
+  "file_count_upper": 500,
+  "frappe": {
+    "code": 5010,
+    "document": 435,
+    "elapsed_ms": 1945.3,
+    "files": 5835,
+    "image": 382,
+    "paper": 0,
+    "semantic_files": 825,
+    "video": 8,
+    "words": 3159384
+  },
+  "generated_at": "2026-12-23T21:43:50.340642Z",
+  "shopnova": {
+    "code": 61,
+    "document": 6,
+    "elapsed_ms": 54.7,
+    "files": 67,
+    "image": 0,
+    "paper": 0,
+    "semantic_files": 6,
+    "video": 0,
+    "words": 14486
+  }
+}

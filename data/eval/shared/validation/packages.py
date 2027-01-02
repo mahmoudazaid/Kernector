@@ -35,9 +35,13 @@ DRAFT_PACKAGE_DIRS = (
     "test_design",
     "judge_calibration",
     "code_dependencies",
+    "code_dependencies/v2",
     "change_impact",
+    "change_impact/v2",
     "api_contract",
+    "api_contract/v2",
     "api_downstream_impact",
+    "api_downstream_impact/v2",
 )
 
 REQUIRED_PACKAGE_FILES = (
@@ -94,7 +98,12 @@ def case_records(payload: dict[str, Any]) -> list[dict[str, Any]]:
     if isinstance(payload.get("cases"), list):
         return list(payload["cases"])
     records: list[dict[str, Any]] = []
-    for key in ("historical_pairs", "no_change_pairs", "controlled_mutations"):
+    for key in (
+        "historical_pairs",
+        "no_change_pairs",
+        "controlled_mutations",
+        "controlled_pairs",
+    ):
         value = payload.get(key)
         if isinstance(value, list):
             records.extend(value)
@@ -317,6 +326,16 @@ def assert_dataset_hash_refs(eval_root: Path) -> None:
         spec = eval_root / "datasets" / "openapi" / "v1" / "specs" / name
         if sha256_file(spec) != expected:
             raise PackageValidationError(f"OpenAPI spec hash mismatch: {name}")
+    openapi_v2_meta = eval_root / "datasets" / "openapi" / "v2" / "dataset_meta.json"
+    if openapi_v2_meta.is_file():
+        v2_meta = load_json(openapi_v2_meta)
+        for name, expected in v2_meta.get("spec_sha256", {}).items():
+            spec = eval_root / "datasets" / "openapi" / "v2" / "specs" / name
+            if sha256_file(spec) != expected:
+                raise PackageValidationError(f"OpenAPI v2 spec hash mismatch: {name}")
+            v1_copy = eval_root / "datasets" / "openapi" / "v1" / "specs" / name
+            if v1_copy.is_file():
+                raise PackageValidationError(f"OpenAPI v2 copied a v1 spec: {name}")
 
 
 def assert_private_paths_gitignored(repo_root: Path) -> None:
@@ -343,6 +362,8 @@ def assert_private_paths_gitignored(repo_root: Path) -> None:
     for relative in (
         "data/eval/private/secret.json",
         "data/eval/datasets/private/secret.yaml",
+        "data/eval/datasets/private/shopnova/source_snapshots/v1/source.zip",
+        "data/eval/datasets/private/erpnext/source_snapshots/v1/source.zip",
     ):
         result = subprocess.run(
             ["git", "check-ignore", "-q", relative],
@@ -425,3 +446,9 @@ def validate_package(eval_root: Path, relative_dir: str) -> None:
     assert_provenance_present(package_dir)
     assert_expected_results_present(package_dir)
     assert_not_frozen_without_approval(package_dir)
+    if relative_dir == "code_dependencies":
+        from shared.validation.code_dependency_methodology import (
+            assert_code_dependency_methodology,
+        )
+
+        assert_code_dependency_methodology(eval_root, package_dir)

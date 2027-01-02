@@ -29,6 +29,8 @@ _SOURCE_TYPE_KINDS: dict[str, frozenset[str]] = {
     "task": frozenset({"work_item", "conflict", "regression_risk"}),
     "sub_task": frozenset({"work_item", "conflict", "regression_risk"}),
     "test": frozenset({"test", "regression_risk"}),
+    "test_plan": frozenset({"test", "regression_risk"}),
+    "test_execution": frozenset({"test", "regression_risk"}),
 }
 
 

@@ -16,6 +16,7 @@ from contracts.competitor_matrix import (
     COMPETITOR_CAPABILITY_KEYS,
     COMPETITOR_META,
     COMPETITOR_SUBCONFIGS,
+    FEATURE_MATRIX_COMPETITORS,
     CompetitorMatrixError,
     load_and_validate_feature_matrix,
     validate_adoption_matrix,
@@ -218,7 +219,9 @@ def test_feature_matrix_file_validates() -> None:
     path = COMPETITORS_DIR / "feature_matrix.json"
     assert path.is_file()
     matrix = load_and_validate_feature_matrix(path)
-    assert set(matrix["competitors"].keys()) == set(COMPETITOR_SUBCONFIGS)
+    assert set(matrix["competitors"].keys()) >= set(COMPETITOR_SUBCONFIGS)
+    assert "F14" in matrix["competitors"]
+    assert isinstance(matrix["execution_status"]["F14"], str)
     kernector = matrix["kernector"]
     for key in COMPETITOR_CAPABILITY_KEYS:
         assert kernector[key]["status"] in ALLOWED_KERNECTOR_STATUSES
@@ -241,7 +244,7 @@ def test_feature_matrix_rejects_incomplete_competitor() -> None:
             "priority": "P0",
             "capabilities": {key: _cell() for key in COMPETITOR_CAPABILITY_KEYS},
         }
-        for sub in COMPETITOR_SUBCONFIGS
+        for sub in FEATURE_MATRIX_COMPETITORS
     }
     del competitors["F2"]["capabilities"]["pricing_and_tco"]
     raw = {
@@ -251,7 +254,7 @@ def test_feature_matrix_rejects_incomplete_competitor() -> None:
             key: {"status": "PLANNED", "notes": "n/a"} for key in COMPETITOR_CAPABILITY_KEYS
         },
         "execution_status": {
-            sub: "documentation_only" for sub in COMPETITOR_SUBCONFIGS
+            sub: "documentation_only" for sub in FEATURE_MATRIX_COMPETITORS
         },
     }
     with pytest.raises(CompetitorMatrixError, match="pricing_and_tco"):
@@ -288,7 +291,7 @@ def test_no_measured_benchmark_scores_invented_in_matrix() -> None:
 
 def test_verification_date_is_current_pass() -> None:
     matrix = load_and_validate_feature_matrix(COMPETITORS_DIR / "feature_matrix.json")
-    assert matrix["verification_date"] == "2026-12-15"
+    assert matrix["verification_date"] == "2026-12-30"
     assert "2026-03-15" not in json.dumps(matrix)
 
 
@@ -297,7 +300,7 @@ def test_sealights_evidence_uses_tricentis_docs() -> None:
     f8 = matrix["competitors"]["F8"]
     assert "docs.tricentis.com" in f8["official_url"]
     impact = f8["capabilities"]["automated_and_manual_test_impact"]
-    assert impact["status"] == "VERIFIED_SUPPORTED"
+    assert impact["status"] == "VERIFIED_PARTIAL"
     assert "docs.tricentis.com" in impact["source_url"]
     assert f8["capabilities"]["self_hosted_deployment"]["status"] == "VERIFIED_UNSUPPORTED"
 

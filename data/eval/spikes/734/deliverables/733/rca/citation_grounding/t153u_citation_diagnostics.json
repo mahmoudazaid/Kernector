@@ -1,0 +1,47 @@
+{
+  "after": {
+    "evaluation_contract": "kernector.eval.code_dependency_citation.v1",
+    "indexed_verified_ids": [
+      "code:SHN-187:shopnova/api.py:9:whitelisted_method:shopnova/api.py",
+      "code:SHN-187:shopnova/hooks.py:13:doctype_list_js:shopnova/public/js/sre_list.js",
+      "code:SHN-187:shopnova/public/js/sre_list.js:2:cross_repository_document_binding:erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py",
+      "code:SHN-187:shopnova/public/js/sre_list.js:93:js_to_python_api:shopnova/api.py"
+    ],
+    "jira_claim_with_code_evidence_only": {
+      "error": "code evidence cannot independently validate a work_item claim without traceability: code:SHN-187:shopnova/hooks.py:13:doctype_list_js:shopnova/public/js/sre_list.js",
+      "kind": "work_item",
+      "rejection_class": "unsupported_impact_claim",
+      "target_id": "SHN-187",
+      "valid": false
+    },
+    "test_claim_with_code_evidence_only": {
+      "error": "code evidence cannot independently validate a test claim without traceability: code:SHN-187:shopnova/hooks.py:13:doctype_list_js:shopnova/public/js/sre_list.js",
+      "kind": "test",
+      "rejection_class": "unsupported_impact_claim",
+      "target_id": "tests/test_sre.py",
+      "valid": false
+    },
+    "verified_code_claim": {
+      "error": null,
+      "kind": "code_dependency",
+      "rejection_class": "accepted",
+      "target_id": "shopnova/hooks.py->shopnova/public/js/sre_list.js",
+      "valid": true
+    }
+  },
+  "before": {
+    "code_claim_citing_unverified_graphify_id": {
+      "error": "citation does not support claimed impact (code_dependency/shopnova/hooks.py->shopnova/public/js/sre_list.js): graphify:shopnova:hooks.py:L13",
+      "kind": "code_dependency",
+      "rejection_class": "unsupported_impact_claim",
+      "target_id": "shopnova/hooks.py->shopnova/public/js/sre_list.js",
+      "valid": false
+    },
+    "graphify_id_indexed_with_empty_supports": true,
+    "jira_claim_citing_graphify_id": {
+      "error": "citation does not support claimed impact (work_item/SHN-187): graphify:shopnova:hooks.py:L13",
+      "valid": false
+    },
+    "production_code_dependency_kind_rejected": true
+  }
+}

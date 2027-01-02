@@ -1,0 +1,122 @@
+{
+  "actions": [],
+  "allow_rename": 1,
+  "creation": "2026-04-12 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "dashboard_name",
+    "column_break_1",
+    "scenario_key",
+    "section_banner",
+    "banner_mode",
+    "banner_text",
+    "health_html",
+    "section_metrics",
+    "metrics",
+    "section_wh",
+    "warehouse_summary"
+  ],
+  "fields": [
+    {
+      "fieldname": "dashboard_name",
+      "fieldtype": "Data",
+      "label": "Dashboard Name",
+      "reqd": 1,
+      "unique": 1
+    },
+    {
+      "fieldname": "column_break_1",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "scenario_key",
+      "fieldtype": "Data",
+      "label": "Scenario Key",
+      "hidden": 1
+    },
+    {
+      "fieldname": "section_banner",
+      "fieldtype": "Section Break",
+      "label": "Health Banner"
+    },
+    {
+      "fieldname": "banner_mode",
+      "fieldtype": "Select",
+      "label": "Banner Mode",
+      "options": "ok\nwarn\nempty\ndash\nwrong",
+      "default": "ok",
+      "hidden": 1
+    },
+    {
+      "fieldname": "banner_text",
+      "fieldtype": "Data",
+      "label": "Banner Text",
+      "hidden": 1
+    },
+    {
+      "fieldname": "health_html",
+      "fieldtype": "HTML",
+      "label": "Health"
+    },
+    {
+      "fieldname": "section_metrics",
+      "fieldtype": "Section Break",
+      "label": "Key Metrics"
+    },
+    {
+      "fieldname": "metrics",
+      "fieldtype": "Table",
+      "label": "Metrics",
+      "options": "SN Ops Metric Row"
+    },
+    {
+      "fieldname": "section_wh",
+      "fieldtype": "Section Break",
+      "label": "Warehouse Snapshot"
+    },
+    {
+      "fieldname": "warehouse_summary",
+      "fieldtype": "Long Text",
+      "label": "Warehouse Summary"
+    }
+  ],
+  "index_web_pages_for_search": 0,
+  "links": [],
+  "modified": "2026-04-12 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "ShopNova",
+  "name": "SN Ops Dashboard",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "create": 1,
+      "delete": 1,
+      "email": 1,
+      "export": 1,
+      "print": 1,
+      "read": 1,
+      "report": 1,
+      "role": "System Manager",
+      "share": 1,
+      "write": 1
+    },
+    {
+      "create": 1,
+      "delete": 1,
+      "read": 1,
+      "write": 1,
+      "role": "ShopNova Admin"
+    },
+    {
+      "read": 1,
+      "role": "Inventory Viewer"
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1,
+  "autoname": "field:dashboard_name",
+  "naming_rule": "By fieldname"
+}

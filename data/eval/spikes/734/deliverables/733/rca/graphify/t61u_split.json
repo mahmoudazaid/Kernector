@@ -1,0 +1,41 @@
+{
+  "acceptance_grade": false,
+  "frozen_at": "2026-12-23T11:46:06.863472Z",
+  "held_out_case_ids": [
+    "SHN-1031",
+    "SHN-1032",
+    "SHN-1033",
+    "SHN-1034",
+    "SHN-1036",
+    "SHN-1037",
+    "SHN-1038",
+    "SHN-1039",
+    "SHN-1040",
+    "SHN-1041",
+    "SHN-1042",
+    "SHN-1043",
+    "SHN-1044",
+    "SHN-1052",
+    "SHN-1056"
+  ],
+  "labels_not_used_to_choose_split": true,
+  "policy": "First 15 ShopNova case IDs are tuning; remaining 15 are held-out.",
+  "source": "data/eval/spikes/734/.run/phase3/shopnova_case_ids.txt",
+  "tuning_case_ids": [
+    "SHN-187",
+    "SHN-533",
+    "SHN-337",
+    "SHN-738",
+    "SHN-508",
+    "SHN-1012",
+    "SHN-1013",
+    "SHN-1014",
+    "SHN-1023",
+    "SHN-1024",
+    "SHN-1025",
+    "SHN-1026",
+    "SHN-1027",
+    "SHN-1028",
+    "SHN-1030"
+  ]
+}

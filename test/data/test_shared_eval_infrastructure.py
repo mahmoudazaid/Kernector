@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -36,9 +37,95 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _git_ls_files(repo_root: Path, *pathspecs: str) -> list[str]:
+    """Return Git-tracked paths under the given pathspecs.
+
+    Args:
+        repo_root (Path): Repository root.
+        *pathspecs (str): Git pathspecs to list.
+
+    Returns:
+        list[str]: Tracked relative paths.
+    """
+    result = subprocess.run(
+        ["git", "-C", str(repo_root), "ls-files", "-z", "--", *pathspecs],
+        check=True,
+        capture_output=True,
+    )
+    return [item.decode() for item in result.stdout.split(b"\0") if item]
+
+
+def committed_corpus_paths(repo_root: Path, eval_prefix: str = "data/eval") -> list[Path]:
+    """Return Git-tracked ``corpus.json`` files under the evaluation tree.
+
+    Args:
+        repo_root (Path): Repository root.
+        eval_prefix (str): Evaluation tree prefix. Defaults to ``data/eval``.
+
+    Returns:
+        list[Path]: Sorted absolute paths of committed corpora.
+    """
+    paths = [
+        repo_root / relative
+        for relative in _git_ls_files(repo_root, eval_prefix)
+        if Path(relative).name == "corpus.json"
+    ]
+    return sorted(paths)
+
+
+def ignored_corpus_paths(repo_root: Path, eval_prefix: str = "data/eval") -> list[Path]:
+    """Return gitignored local ``corpus.json`` files under the evaluation tree.
+
+    Args:
+        repo_root (Path): Repository root.
+        eval_prefix (str): Evaluation tree prefix. Defaults to ``data/eval``.
+
+    Returns:
+        list[Path]: Sorted absolute paths of ignored local corpora.
+    """
+    result = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(repo_root),
+            "ls-files",
+            "-z",
+            "--others",
+            "--ignored",
+            "--exclude-standard",
+            "--",
+            eval_prefix,
+        ],
+        check=True,
+        capture_output=True,
+    )
+    paths = [
+        repo_root / item.decode()
+        for item in result.stdout.split(b"\0")
+        if item and Path(item.decode()).name == "corpus.json"
+    ]
+    return sorted(paths)
+
+
+def corpus_hashes_are_unique(paths: list[Path]) -> bool:
+    """Return whether the given corpus files have distinct SHA-256 digests.
+
+    Args:
+        paths (list[Path]): Corpus files to compare.
+
+    Returns:
+        bool: ``True`` when every file hash appears once.
+    """
+    hashes = [_sha256(path) for path in paths]
+    return len(hashes) == len(set(hashes))
+
+
 def test_shared_eval_hierarchy_exists() -> None:
     required = (
         EVAL_ROOT / "datasets" / "shopnova" / "v1",
+        EVAL_ROOT / "datasets" / "shopnova" / "source_snapshots" / "v1" / "manifest.json",
+        EVAL_ROOT / "datasets" / "erpnext" / "source_snapshots" / "v1" / "manifest.json",
+        EVAL_ROOT / "datasets" / "frappe" / "source_pins" / "v1" / "verification.json",
         EVAL_ROOT / "datasets" / "rag" / "v1",
         EVAL_ROOT / "datasets" / "openapi" / "v1",
         EVAL_ROOT / "datasets" / "private" / "README.md",
@@ -145,15 +232,101 @@ def test_openapi_labels_remain_non_acceptance_grade() -> None:
 
 
 def test_committed_corpora_are_not_duplicated() -> None:
-    corpora = sorted(EVAL_ROOT.rglob("corpus.json"))
+    corpora = committed_corpus_paths(REPO_ROOT)
     hashes = [_sha256(path) for path in corpora]
+    relative = [str(path.relative_to(EVAL_ROOT)) for path in corpora]
+
     assert hashes.count(SHOPNOVA_SHA) == 1
     assert hashes.count(RAG_SHA) == 1
-    relative = [str(path.relative_to(EVAL_ROOT)) for path in corpora]
     assert relative == [
         "datasets/rag/v1/corpus.json",
         "datasets/shopnova/v1/corpus.json",
     ]
+    assert corpus_hashes_are_unique(corpora)
+
+
+def test_gitignored_local_corpora_are_excluded_from_committed_detection() -> None:
+    tracked = {path.resolve() for path in committed_corpus_paths(REPO_ROOT)}
+    ignored = ignored_corpus_paths(REPO_ROOT)
+    filesystem = {path.resolve() for path in EVAL_ROOT.rglob("corpus.json")}
+    before = {path: _sha256(path) for path in ignored}
+
+    assert tracked <= filesystem
+    assert tracked.isdisjoint({path.resolve() for path in ignored})
+    if ignored:
+        assert len(filesystem) > len(tracked)
+    assert {path: _sha256(path) for path in ignored} == before
+
+
+def _init_temp_git_repo(root: Path) -> None:
+    subprocess.run(["git", "init"], cwd=root, check=True, capture_output=True)
+
+
+def _commit_temp_repo(root: Path, message: str) -> None:
+    subprocess.run(["git", "add", "-A"], cwd=root, check=True, capture_output=True)
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=eval-test",
+            "-c",
+            "user.email=eval-test@example.invalid",
+            "commit",
+            "-m",
+            message,
+        ],
+        cwd=root,
+        check=True,
+        capture_output=True,
+    )
+
+
+def test_tracked_duplicate_corpora_are_detected(tmp_path: Path) -> None:
+    repo = tmp_path / "dup"
+    eval_root = repo / "data" / "eval"
+    left = eval_root / "datasets" / "alpha" / "v1"
+    right = eval_root / "datasets" / "beta" / "v1"
+    left.mkdir(parents=True)
+    right.mkdir(parents=True)
+    payload = b'{"records":[]}\n'
+    (left / "corpus.json").write_bytes(payload)
+    (right / "corpus.json").write_bytes(payload)
+    _init_temp_git_repo(repo)
+    _commit_temp_repo(repo, "add duplicate corpora")
+
+    tracked = committed_corpus_paths(repo)
+
+    assert len(tracked) == 2
+    assert corpus_hashes_are_unique(tracked) is False
+
+
+def test_gitignored_duplicate_corpus_is_not_treated_as_committed(tmp_path: Path) -> None:
+    repo = tmp_path / "ignored"
+    eval_root = repo / "data" / "eval"
+    tracked_dir = eval_root / "datasets" / "alpha" / "v1"
+    local_dir = eval_root / "private" / "local-v1"
+    tracked_dir.mkdir(parents=True)
+    local_dir.mkdir(parents=True)
+    (repo / ".gitignore").write_text("data/eval/private/**\n", encoding="utf-8")
+    payload = b'{"records":[]}\n'
+    (tracked_dir / "corpus.json").write_bytes(payload)
+    (local_dir / "corpus.json").write_bytes(payload)
+    _init_temp_git_repo(repo)
+    subprocess.run(
+        ["git", "add", ".gitignore", "data/eval/datasets"],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+    )
+    _commit_temp_repo(repo, "add tracked corpus and ignore local copy")
+
+    tracked = committed_corpus_paths(repo)
+    ignored = ignored_corpus_paths(repo)
+
+    assert [path.name for path in tracked] == ["corpus.json"]
+    assert len(tracked) == 1
+    assert ignored
+    assert corpus_hashes_are_unique(tracked) is True
 
 
 def test_734_contract_shim_loads_shared_dataset_module() -> None:

@@ -1,0 +1,11 @@
+{
+  "adr": "docs/adr/0022-code-usage-evidence-port.md remains Proposed",
+  "citation_validation": "unchanged",
+  "do_not_implement_now": true,
+  "generated_at": "2026-12-23T15:20:12.642345Z",
+  "issue": 731,
+  "reason": "Confirmed construction gaps and citation fail-closed mapping cannot be fixed inside #733 without a production adapter, ADR 0022 acceptance, and a citation-kind decision. Do not implement this under #733.",
+  "required": true,
+  "status": "proposal_only",
+  "title": "Production Graphify adapter and typed code_dependency mapping"
+}

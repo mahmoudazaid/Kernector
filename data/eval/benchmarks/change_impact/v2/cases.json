@@ -1,0 +1,614 @@
+{
+  "acceptance_grade": false,
+  "approval_status": "draft",
+  "case_count": 33,
+  "cases": [
+    {
+      "case_id": "cia-SHN-187",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-187",
+      "source_type": "user_story",
+      "split": "tuning",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-533",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-533",
+      "source_type": "bug",
+      "split": "tuning",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-337",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-337",
+      "source_type": "technical_story",
+      "split": "tuning",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-738",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-738",
+      "source_type": "task",
+      "split": "tuning",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-508",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-508",
+      "source_type": "test",
+      "split": "tuning",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1012",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1012",
+      "source_type": "bug",
+      "split": "tuning",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1013",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1013",
+      "source_type": "bug",
+      "split": "tuning",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1014",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1014",
+      "source_type": "bug",
+      "split": "tuning",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1023",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1023",
+      "source_type": "task",
+      "split": "tuning",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1024",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1024",
+      "source_type": "task",
+      "split": "tuning",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1025",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1025",
+      "source_type": "user_story",
+      "split": "tuning",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1026",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1026",
+      "source_type": "user_story",
+      "split": "tuning",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1027",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1027",
+      "source_type": "user_story",
+      "split": "tuning",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1028",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1028",
+      "source_type": "user_story",
+      "split": "tuning",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1030",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1030",
+      "source_type": "task",
+      "split": "tuning",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1031",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1031",
+      "source_type": "task",
+      "split": "held_out",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1032",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1032",
+      "source_type": "task",
+      "split": "held_out",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1033",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1033",
+      "source_type": "task",
+      "split": "held_out",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1034",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1034",
+      "source_type": "task",
+      "split": "held_out",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1036",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1036",
+      "source_type": "user_story",
+      "split": "held_out",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1037",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1037",
+      "source_type": "user_story",
+      "split": "held_out",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1038",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1038",
+      "source_type": "user_story",
+      "split": "held_out",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1039",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1039",
+      "source_type": "user_story",
+      "split": "held_out",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1040",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1040",
+      "source_type": "user_story",
+      "split": "held_out",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1041",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1041",
+      "source_type": "user_story",
+      "split": "held_out",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1042",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1042",
+      "source_type": "technical_story",
+      "split": "held_out",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1043",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1043",
+      "source_type": "technical_story",
+      "split": "held_out",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1044",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1044",
+      "source_type": "technical_story",
+      "split": "held_out",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1052",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1052",
+      "source_type": "bug",
+      "split": "held_out",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-1056",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-1056",
+      "source_type": "technical_story",
+      "split": "held_out",
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-662",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-662",
+      "source_type": "bug",
+      "split": null,
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-681",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-681",
+      "source_type": "bug",
+      "split": null,
+      "team_scope": "unknown"
+    },
+    {
+      "case_id": "cia-SHN-938",
+      "core_dimensions": [
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts"
+      ],
+      "dataset_id": "kernector.datasets.shopnova.v1",
+      "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "dataset_version": "v2",
+      "evidence_cutoff_at": null,
+      "planning_snapshot": null,
+      "source_id": "SHN-938",
+      "source_type": "bug",
+      "split": null,
+      "team_scope": "unknown"
+    }
+  ],
+  "dataset_id": "kernector.datasets.shopnova.v1",
+  "dataset_integrity_status": "corpus_hash_drift_awaiting_reapproval",
+  "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "dataset_version": "v2",
+  "dual_reviewed": false,
+  "eligible_core_count": 0,
+  "frozen": false,
+  "gt_freeze_id": null,
+  "note": "v2 inventories the preserved 30 v1 candidates plus three owner-approved replacement candidates. Eligible core count remains 0 because historical planning-time snapshots were not reconstructed. Eligibility gates were not relaxed.",
+  "protocol": "docs/spikes/734-planning-time-change-impact/PROTOCOL.md",
+  "required_eligible_core_floor": 30,
+  "schema_version": "kernector.benchmarks.change_impact.v2",
+  "source_branch": "feat/733-comparative-benchmark"
+}

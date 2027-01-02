@@ -1,0 +1,28 @@
+{
+  "acceptance_grade": false,
+  "availability": "available",
+  "cases": [],
+  "change_ids": [
+    "api-version-changed",
+    "endpoint-added"
+  ],
+  "citation_accuracy": null,
+  "config": "D",
+  "corpus": "shopnova",
+  "cost_per_analysis_usd": null,
+  "f1": null,
+  "finding_count": 2,
+  "label": "runtime_verification_not_dataset_benchmark",
+  "latency_p50_ms": 513,
+  "latency_p95_ms": 513,
+  "measured": true,
+  "mode": "exploratory",
+  "notes": "Pinned oasdiff runtime verification on a synthetic pets revision pair. ShopNova has zero OpenAPI revision pairs. This is not a ShopNova dataset benchmark. Precision/Recall/F1 remain null.",
+  "precision": null,
+  "recall": null,
+  "sample_size": 1,
+  "shopnova_applicable_pairs": 0,
+  "status": "exploratory_runtime_verification",
+  "successful_cases": 0,
+  "workspace_reused": null
+}

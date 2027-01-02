@@ -1,0 +1,619 @@
+{
+  "name": "phase3",
+  "description": "Remaining ShopNova attachment screenshots",
+  "shots": [
+    {
+      "ticket_id": "SHN-337",
+      "filename": "shn-337-attachment-1.png",
+      "source_type": "technical_story",
+      "title": "Inventory Reservation: Refresh action",
+      "wait_for": ".sn-reservation-counters, .sn-sre-counters, .list-row",
+      "qa": [],
+      "route": "/app/stock-reservation-entry"
+    },
+    {
+      "ticket_id": "SHN-351",
+      "filename": "shn-351-attachment-1.png",
+      "source_type": "technical_story",
+      "title": "Replace columns in the stock reservation list",
+      "wait_for": ".sn-reservation-counters, .sn-sre-counters, .list-row",
+      "qa": [],
+      "route": "/app/stock-reservation-entry"
+    },
+    {
+      "ticket_id": "SHN-188",
+      "filename": "shn-188-attachment-1.png",
+      "source_type": "user_story",
+      "title": "Stock Reservation Entry Detail \u2014 Reserved Qty Breakdown",
+      "wait_for": "[data-fieldname='reserved_qty'], .form-layout",
+      "qa": [],
+      "route": "/app/stock-reservation-entry",
+      "open_first": true
+    },
+    {
+      "ticket_id": "SHN-720",
+      "filename": "shn-720-attachment-1.png",
+      "source_type": "user_story",
+      "title": "Monitor All Warehouses Stock Health",
+      "wait_for": ".sn-health-banner",
+      "qa": [],
+      "route": "/app/sn-ops-dashboard/OPS-HEALTH-OK"
+    },
+    {
+      "ticket_id": "SHN-721",
+      "filename": "SHN-721-health-banner.png",
+      "source_type": "user_story",
+      "title": "See Overall Fulfillment Operations Health on the Dashboard",
+      "wait_for": ".sn-health-banner",
+      "qa": [],
+      "route": "/app/sn-ops-dashboard/OPS-HEALTH-OK"
+    },
+    {
+      "ticket_id": "SHN-719",
+      "filename": "SHN-719-attachment-1.png",
+      "source_type": "user_story",
+      "title": "Key ShopNova Metrics at a Glance",
+      "wait_for": ".sn-health-banner, [data-fieldname='metrics']",
+      "qa": [],
+      "route": "/app/sn-ops-dashboard/OPS-METRICS-GLANCE"
+    },
+    {
+      "ticket_id": "SHN-849",
+      "filename": "SHN-849-attachment-1.png",
+      "source_type": "bug",
+      "title": "Health banner doesn't show \"No warehouses configured\" when no warehouses exist",
+      "wait_for": ".sn-health-banner",
+      "qa": [
+        "banner"
+      ],
+      "route": "/app/sn-ops-dashboard/OPS-HEALTH-EMPTY"
+    },
+    {
+      "ticket_id": "SHN-849",
+      "filename": "SHN-849-attachment-2.png",
+      "source_type": "bug",
+      "title": "Health banner doesn't show \"No warehouses configured\" when no warehouses exist",
+      "wait_for": ".sn-health-banner",
+      "qa": [
+        "banner"
+      ],
+      "route": "/app/sn-ops-dashboard/OPS-HEALTH-EMPTY"
+    },
+    {
+      "ticket_id": "SHN-852",
+      "filename": "SHN-852-attachment-1.png",
+      "source_type": "bug",
+      "title": "Health banner doesn't update to \"No warehouses configured\" after all warehouses are deleted while viewing",
+      "wait_for": ".sn-health-banner",
+      "qa": [
+        "banner"
+      ],
+      "route": "/app/sn-ops-dashboard/OPS-HEALTH-EMPTY"
+    },
+    {
+      "ticket_id": "SHN-165",
+      "filename": "attachment-165-1.png",
+      "source_type": "user_story",
+      "title": "View All Warehouses",
+      "wait_for": ".list-row, .list-row-container",
+      "qa": [],
+      "route": "/app/warehouse"
+    },
+    {
+      "ticket_id": "SHN-167",
+      "filename": "attachment-167-1.png",
+      "source_type": "user_story",
+      "title": "Add New Warehouse",
+      "wait_for": "[data-fieldname='warehouse_name'], .form-layout",
+      "qa": [],
+      "route": "/app/warehouse/new"
+    },
+    {
+      "ticket_id": "SHN-343",
+      "filename": "attachment-343-1.png",
+      "source_type": "user_story",
+      "title": "Fulfillment KPI Policies - Add Policy",
+      "wait_for": ".form-layout, .list-row, .list-row-container, .sn-health-banner, .page-container",
+      "qa": [],
+      "route": "/app/sn-kpi-policy/new"
+    },
+    {
+      "ticket_id": "SHN-344",
+      "filename": "attachment-344-1.png",
+      "source_type": "user_story",
+      "title": "Fulfillment KPI Policies - View Policies List",
+      "wait_for": ".form-layout, .list-row, .list-row-container, .sn-health-banner, .page-container",
+      "qa": [],
+      "route": "/app/sn-kpi-policy"
+    },
+    {
+      "ticket_id": "SHN-347",
+      "filename": "attachment-347-1.png",
+      "source_type": "user_story",
+      "title": "Fulfillment Performance Monitoring - View Warehouses & Open Sessions",
+      "wait_for": ".sn-health-banner, [data-fieldname='metrics']",
+      "qa": [],
+      "route": "/app/sn-ops-dashboard/OPS-METRICS-GLANCE"
+    },
+    {
+      "ticket_id": "SHN-348",
+      "filename": "attachment-348-1.png",
+      "source_type": "user_story",
+      "title": "Fulfillment Performance Monitoring - View Order Volume Share",
+      "wait_for": ".sn-health-banner, [data-fieldname='metrics']",
+      "qa": [],
+      "route": "/app/sn-ops-dashboard/OPS-METRICS-GLANCE"
+    },
+    {
+      "ticket_id": "SHN-463",
+      "filename": "attachment-463-1.png",
+      "source_type": "bug",
+      "title": "The username and logout menu are displayed on the login page in case of session expiry.",
+      "wait_for": "body",
+      "qa": [],
+      "route": "/login",
+      "skip_login": true,
+      "inject_login_defect": true
+    },
+    {
+      "ticket_id": "SHN-463",
+      "filename": "attachment-463-2.png",
+      "source_type": "bug",
+      "title": "The username and logout menu are displayed on the login page in case of session expiry.",
+      "wait_for": "body",
+      "qa": [],
+      "route": "/login",
+      "skip_login": true,
+      "inject_login_defect": true
+    },
+    {
+      "ticket_id": "SHN-476",
+      "filename": "attachment-476-1.png",
+      "source_type": "bug",
+      "title": "Error message for add fulfillment KPI policy displayed under wrong field",
+      "wait_for": ".form-layout, .list-row, .list-row-container, .sn-health-banner, .page-container",
+      "qa": [],
+      "route": "/app/sn-kpi-policy/new",
+      "inject_dialog": "SHN-476"
+    },
+    {
+      "ticket_id": "SHN-477",
+      "filename": "attachment-477-1.png",
+      "source_type": "bug",
+      "title": "Duplicate app policy error message displayed behind the dialog",
+      "wait_for": ".form-layout, .list-row, .list-row-container, .sn-health-banner, .page-container",
+      "qa": [],
+      "route": "/app/sn-kpi-policy/new",
+      "inject_dialog": "SHN-477"
+    },
+    {
+      "ticket_id": "SHN-531",
+      "filename": "attachment-531-1.png",
+      "source_type": "bug",
+      "title": "Add Policy Rule pop-up not dismissed after using adding the rule",
+      "wait_for": ".form-layout, .list-row, .list-row-container, .sn-health-banner, .page-container",
+      "qa": [],
+      "route": "/app/sn-kpi-policy/new",
+      "inject_dialog": "SHN-531"
+    },
+    {
+      "ticket_id": "SHN-1080",
+      "filename": "image-2026-12-09-12-27-53-618.png",
+      "source_type": "bug",
+      "title": "Save & Activate reports Activation but item details do not show Activation status",
+      "wait_for": ".form-layout, .list-row, .list-row-container, .sn-health-banner, .page-container",
+      "qa": [
+        "activate"
+      ],
+      "route": "/app/sn-stock-item-ops/SIO-ACTIVATE-STALE"
+    },
+    {
+      "ticket_id": "SHN-1079",
+      "filename": "screenshot-1.png",
+      "source_type": "user_story",
+      "title": "Warehouse transfer links Summary",
+      "copy_from": "SHN-564/screenshot-1.png",
+      "note": "shared corpus filename; reuse captured bytes"
+    },
+    {
+      "ticket_id": "SHN-1052",
+      "filename": "selenium-screenshot-2.png",
+      "source_type": "bug",
+      "title": "Overall Stock Health shows \"\u2014\" instead of matching Stock Availability API On-Hand and Reserved",
+      "wait_for": ".sn-health-banner",
+      "qa": [
+        "banner"
+      ],
+      "route": "/app/sn-ops-dashboard/OPS-HEALTH-DASH"
+    },
+    {
+      "ticket_id": "SHN-1044",
+      "filename": "image (19).png",
+      "source_type": "technical_story",
+      "title": "Update stock item Configuration step 2 ",
+      "copy_from": "SHN-563/image (19).png",
+      "note": "shared corpus filename; reuse captured bytes"
+    },
+    {
+      "ticket_id": "SHN-1041",
+      "filename": "image-2026-12-09-11-35-59-601.png",
+      "source_type": "user_story",
+      "title": "Warehouse Transfer Link Details",
+      "wait_for": ".form-layout, .list-row, .list-row-container, .sn-health-banner, .page-container",
+      "qa": [],
+      "route": "/app/sn-warehouse-transfer-link/WTL-CAIRO-ALEX"
+    },
+    {
+      "ticket_id": "SHN-1040",
+      "filename": "image-2026-11-25-12-00-33-226.png",
+      "source_type": "user_story",
+      "title": "Warehouse transfer links List Table",
+      "wait_for": ".list-row, .list-row-container",
+      "qa": [],
+      "route": "/app/sn-warehouse-transfer-link"
+    },
+    {
+      "ticket_id": "SHN-1039",
+      "filename": "image-2026-11-25-10-45-51-112.png",
+      "source_type": "user_story",
+      "title": "Per-Stock Item Order Priority Queues Time-Series",
+      "wait_for": ".sn-item-ops-header, .form-layout, [data-fieldname='partners']",
+      "qa": [],
+      "route": "/app/sn-stock-item-ops/SIO-ALPHA-FULL",
+      "scroll_to": "[data-fieldname='utilization_lines']"
+    },
+    {
+      "ticket_id": "SHN-1038",
+      "filename": "image-2026-11-25-10-44-32-202.png",
+      "source_type": "user_story",
+      "title": "Per-Stock Item Historical In / Out Fulfillment Throughput",
+      "wait_for": ".sn-item-ops-header, .form-layout, [data-fieldname='partners']",
+      "qa": [],
+      "route": "/app/sn-stock-item-ops/SIO-ALPHA-FULL",
+      "scroll_to": "[data-fieldname='throughput_lines']"
+    },
+    {
+      "ticket_id": "SHN-1037",
+      "filename": "image-2026-11-25-10-45-31-308.png",
+      "source_type": "user_story",
+      "title": "Per-Stock Item Order Volume Share Breakdown (Donut / Pie Chart)",
+      "wait_for": ".sn-item-ops-header, .form-layout, [data-fieldname='partners']",
+      "qa": [],
+      "route": "/app/sn-stock-item-ops/SIO-ALPHA-FULL",
+      "scroll_to": "[data-fieldname='volume_share_html']"
+    },
+    {
+      "ticket_id": "SHN-1036",
+      "filename": "image-2026-11-25-10-39-44-306.png",
+      "source_type": "user_story",
+      "title": "Stock Item Fulfillment Throughput Overview Table",
+      "wait_for": ".sn-item-ops-header, .form-layout, [data-fieldname='partners']",
+      "qa": [],
+      "route": "/app/sn-stock-item-ops/SIO-ALPHA-FULL",
+      "scroll_to": "[data-fieldname='throughput_lines']"
+    },
+    {
+      "ticket_id": "SHN-1028",
+      "filename": "image-2026-11-19-13-49-38-710.png",
+      "source_type": "user_story",
+      "title": "View transfer partner details",
+      "wait_for": ".form-layout, .list-row, .list-row-container, .sn-health-banner, .page-container",
+      "qa": [],
+      "route": "/app/sn-warehouse-transfer-link/WTL-CAIRO-ALEX"
+    },
+    {
+      "ticket_id": "SHN-1027",
+      "filename": "image-2026-11-19-13-39-43-616.png",
+      "source_type": "user_story",
+      "title": "View Stock Transfer Rules on stock item",
+      "wait_for": ".sn-item-ops-header, .form-layout, [data-fieldname='partners']",
+      "qa": [],
+      "route": "/app/sn-stock-item-ops/SIO-ALPHA-FULL",
+      "scroll_to": "[data-fieldname='transfer_rules_text']"
+    },
+    {
+      "ticket_id": "SHN-1026",
+      "filename": "image-2026-11-19-13-38-56-221.png",
+      "source_type": "user_story",
+      "title": "View partner warehouses on stock item",
+      "wait_for": ".sn-item-ops-header, .form-layout, [data-fieldname='partners']",
+      "qa": [],
+      "route": "/app/sn-stock-item-ops/SIO-ALPHA-FULL",
+      "scroll_to": "[data-fieldname='partners']"
+    },
+    {
+      "ticket_id": "SHN-1025",
+      "filename": "image-2026-11-19-13-34-37-531.png",
+      "source_type": "user_story",
+      "title": "View the Transfer Routing Summary on stock item",
+      "wait_for": ".sn-item-ops-header, .form-layout, [data-fieldname='partners']",
+      "qa": [],
+      "route": "/app/sn-stock-item-ops/SIO-ALPHA-FULL"
+    },
+    {
+      "ticket_id": "SHN-1014",
+      "filename": "SHN-901-channels-panel-missing-summary.png",
+      "source_type": "bug",
+      "title": "[SHN-901] Fulfillment Lines tab missing \"0 of T lines fulfilled\" summary when all fulfillment lines are Down",
+      "copy_from": "SHN-1012/SHN-901-channels-panel-missing-summary.png",
+      "note": "shared corpus filename; reuse captured bytes"
+    },
+    {
+      "ticket_id": "SHN-1014",
+      "filename": "selenium-screenshot-309.png",
+      "source_type": "bug",
+      "title": "[SHN-901] Fulfillment Lines tab missing \"0 of T lines fulfilled\" summary when all fulfillment lines are Down",
+      "wait_for": "[data-fieldname='fulfillment_lines']",
+      "qa": [
+        "fulfillment"
+      ],
+      "route": "/app/sn-order-fulfillment/OF-87045"
+    },
+    {
+      "ticket_id": "SHN-1013",
+      "filename": "SHN-901-channels-panel-missing-summary.png",
+      "source_type": "bug",
+      "title": "[SHN-901] Fulfillment Lines tab missing \"\u2014 / T lines fulfilled\" summary when any line status is Unknown",
+      "copy_from": "SHN-1012/SHN-901-channels-panel-missing-summary.png",
+      "note": "shared corpus filename; reuse captured bytes"
+    },
+    {
+      "ticket_id": "SHN-1013",
+      "filename": "selenium-screenshot-306.png",
+      "source_type": "bug",
+      "title": "[SHN-901] Fulfillment Lines tab missing \"\u2014 / T lines fulfilled\" summary when any line status is Unknown",
+      "wait_for": "[data-fieldname='fulfillment_lines']",
+      "qa": [
+        "fulfillment"
+      ],
+      "route": "/app/sn-order-fulfillment/OF-87044"
+    },
+    {
+      "ticket_id": "SHN-1012",
+      "filename": "selenium-screenshot-303.png",
+      "source_type": "bug",
+      "title": "[SHN-901] Fulfillment Lines tab missing header summary (N of T lines fulfilled / \u2014 / 0 of T)",
+      "wait_for": "[data-fieldname='fulfillment_lines']",
+      "qa": [],
+      "route": "/app/sn-order-fulfillment/OF-87043"
+    },
+    {
+      "ticket_id": "SHN-948",
+      "filename": "image-2026-11-10-15-30-38-259.png",
+      "source_type": "user_story",
+      "title": "Integration - Transfer Routing Details",
+      "wait_for": ".sn-item-ops-header, .form-layout, [data-fieldname='partners']",
+      "qa": [],
+      "route": "/app/sn-stock-item-ops/SIO-ALPHA-FULL"
+    },
+    {
+      "ticket_id": "SHN-942",
+      "filename": "image-2026-11-05-16-45-28-046.png",
+      "source_type": "bug",
+      "title": "Operations - Item details ",
+      "wait_for": ".sn-item-ops-header, .form-layout, [data-fieldname='partners']",
+      "qa": [
+        "ops"
+      ],
+      "route": "/app/sn-stock-item-ops/SIO-ALPHA-FULL"
+    },
+    {
+      "ticket_id": "SHN-941",
+      "filename": "snapjet-2026-11-07_21-14-19.png",
+      "source_type": "bug",
+      "title": "Stock Item not found empty state with Return to Item Stock Inventory is unreliable for missing stock item",
+      "wait_for": ".sn-health-banner, [data-fieldname='empty_state_html']",
+      "qa": [],
+      "route": "/app/sn-stock-item-ops/SIO-NOT-FOUND"
+    },
+    {
+      "ticket_id": "SHN-938",
+      "filename": "snapjet-2026-11-07_21-17-45.png",
+      "source_type": "bug",
+      "title": "Item details header stock health dash missing Unable to calculate stock health tooltip",
+      "wait_for": ".form-layout, .list-row, .list-row-container, .sn-health-banner, .page-container",
+      "qa": [
+        "health"
+      ],
+      "route": "/app/sn-stock-item-ops/SIO-HEALTH-MISSING"
+    },
+    {
+      "ticket_id": "SHN-902",
+      "filename": "Screenshot 2026-11-05 134858.png",
+      "source_type": "user_story",
+      "title": "View Stock Item Warehouse Transfer Links Tab",
+      "wait_for": ".list-row, .list-row-container",
+      "qa": [],
+      "route": "/app/sn-warehouse-transfer-link"
+    },
+    {
+      "ticket_id": "SHN-901",
+      "filename": "image-2026-11-05-13-13-04-156.png",
+      "source_type": "user_story",
+      "title": "View Order Fulfillment Lines Tab",
+      "wait_for": "[data-fieldname='fulfillment_lines']",
+      "qa": [],
+      "route": "/app/sn-order-fulfillment/OF-901-OK"
+    },
+    {
+      "ticket_id": "SHN-898",
+      "filename": "image-2026-10-26-13-50-15-646.png",
+      "source_type": "user_story",
+      "title": "View Stock Item Warehouse Link Traffic",
+      "wait_for": ".sn-item-ops-header, .form-layout, [data-fieldname='partners']",
+      "qa": [],
+      "route": "/app/sn-stock-item-ops/SIO-ALPHA-FULL",
+      "scroll_to": "[data-fieldname='partners']"
+    },
+    {
+      "ticket_id": "SHN-898",
+      "filename": "Screenshot 2026-10-22 121855.png",
+      "source_type": "user_story",
+      "title": "View Stock Item Warehouse Link Traffic",
+      "wait_for": ".sn-item-ops-header, .form-layout, [data-fieldname='partners']",
+      "qa": [],
+      "route": "/app/sn-stock-item-ops/SIO-ALPHA-FULL",
+      "scroll_to": "[data-fieldname='partners']"
+    },
+    {
+      "ticket_id": "SHN-897",
+      "filename": "Screenshot 2026-10-22 120130.png",
+      "source_type": "user_story",
+      "title": "View Stock Item Header and Metadata",
+      "wait_for": ".sn-item-ops-header, .form-layout, [data-fieldname='partners']",
+      "qa": [],
+      "route": "/app/sn-stock-item-ops/SIO-ALPHA-FULL"
+    },
+    {
+      "ticket_id": "SHN-894",
+      "filename": "Screenshot 2026-11-01 193910.png",
+      "source_type": "user_story",
+      "title": "Operations - Channel Throughput Data from Inventory Service",
+      "wait_for": ".list-row, .list-row-container",
+      "qa": [],
+      "route": "/app/sn-channel-metric"
+    },
+    {
+      "ticket_id": "SHN-894",
+      "filename": "Screenshot 2026-11-01 194026.png",
+      "source_type": "user_story",
+      "title": "Operations - Channel Throughput Data from Inventory Service",
+      "wait_for": ".form-layout",
+      "qa": [],
+      "route": "/app/sn-channel-metric/CH-API"
+    },
+    {
+      "ticket_id": "SHN-893",
+      "filename": "transfer-routing-1.png",
+      "source_type": "user_story",
+      "title": "Operations - Transfer Routing, Partner Table, and Stock Transfer Rule Data from Stock Availability Dashboard",
+      "wait_for": ".sn-item-ops-header, .form-layout, [data-fieldname='partners']",
+      "qa": [],
+      "route": "/app/sn-stock-item-ops/SIO-ALPHA-FULL",
+      "scroll_to": "[data-fieldname='partners']"
+    },
+    {
+      "ticket_id": "SHN-893",
+      "filename": "transfer-routing-2.png",
+      "source_type": "user_story",
+      "title": "Operations - Transfer Routing, Partner Table, and Stock Transfer Rule Data from Stock Availability Dashboard",
+      "wait_for": ".sn-item-ops-header, .form-layout, [data-fieldname='partners']",
+      "qa": [],
+      "route": "/app/sn-stock-item-ops/SIO-ALPHA-FULL",
+      "scroll_to": "[data-fieldname='partners']"
+    },
+    {
+      "ticket_id": "SHN-887",
+      "filename": "channel-api.png",
+      "source_type": "user_story",
+      "title": "Operations - Warehouse Transfer Link Up/Down State from Stock Availability API",
+      "wait_for": ".list-row, .list-row-container",
+      "qa": [],
+      "route": "/app/sn-warehouse-transfer-link"
+    },
+    {
+      "ticket_id": "SHN-887",
+      "filename": "channel-snap.png",
+      "source_type": "user_story",
+      "title": "Operations - Warehouse Transfer Link Up/Down State from Stock Availability API",
+      "wait_for": ".list-row, .list-row-container",
+      "qa": [],
+      "route": "/app/sn-warehouse-transfer-link"
+    },
+    {
+      "ticket_id": "SHN-747",
+      "filename": "image-2026-09-15-14-44-55-642.png",
+      "source_type": "user_story",
+      "title": "View Stock Item Stock Utilization",
+      "wait_for": ".sn-item-ops-header, .form-layout, [data-fieldname='partners']",
+      "qa": [],
+      "route": "/app/sn-stock-item-ops/SIO-ALPHA-FULL",
+      "scroll_to": "[data-fieldname='utilization_lines']"
+    },
+    {
+      "ticket_id": "SHN-717",
+      "filename": "selenium-screenshot-1.png",
+      "source_type": "bug",
+      "title": "Active stock item Stock Utilization tab does not show Warehouse Capacity Utilization chart when Stock Availability data is present",
+      "wait_for": ".form-layout, .list-row, .list-row-container, .sn-health-banner, .page-container",
+      "qa": [
+        "util"
+      ],
+      "route": "/app/sn-stock-item-ops/SIO-UTIL-MISSING"
+    },
+    {
+      "ticket_id": "SHN-681",
+      "filename": "selenium-screenshot-108.png",
+      "source_type": "bug",
+      "title": "Page Title when the status FAILD is not \"[Stock Item name] \u2014 Failed\"",
+      "wait_for": ".form-layout, .list-row, .list-row-container, .sn-health-banner, .page-container",
+      "qa": [
+        "title"
+      ],
+      "route": "/app/sn-stock-item-ops/SIO-FAILED-TITLE"
+    },
+    {
+      "ticket_id": "SHN-622",
+      "filename": "selenium-screenshot-633.png",
+      "source_type": "bug",
+      "title": "The configuration stock item direct to broken link \"undefined\"",
+      "wait_for": ".sn-health-banner, [data-fieldname='empty_state_html']",
+      "qa": [],
+      "route": "/app/sn-stock-item-ops/SIO-BROKEN-LINK"
+    },
+    {
+      "ticket_id": "SHN-564",
+      "filename": "image-2026-08-25-13-54-22-335.png",
+      "source_type": "user_story",
+      "title": "Configure Stock Transfer \u2014 Step 3: Review and Activate",
+      "wait_for": ".form-layout",
+      "qa": [],
+      "route": "/app/sn-stock-transfer-config/STC-REVIEW-ACTIVATE"
+    },
+    {
+      "ticket_id": "SHN-564",
+      "filename": "screenshot-1.png",
+      "source_type": "user_story",
+      "title": "Configure Stock Transfer \u2014 Step 3: Review and Activate",
+      "wait_for": ".form-layout",
+      "qa": [],
+      "route": "/app/sn-stock-transfer-config/STC-REVIEW-ACTIVATE"
+    },
+    {
+      "ticket_id": "SHN-562",
+      "filename": "Screenshot 2026-08-05 153359.png",
+      "source_type": "user_story",
+      "title": "Configure Stock Transfer \u2014 Step 1: Stock Item Info",
+      "wait_for": ".form-layout",
+      "qa": [],
+      "route": "/app/sn-stock-transfer-config/STC-ITEM-INFO"
+    },
+    {
+      "ticket_id": "SHN-560",
+      "filename": "Screenshot 2026-08-05 141545.png",
+      "source_type": "user_story",
+      "title": "View Authorized Warehouse Transfer Links",
+      "wait_for": ".list-row, .list-row-container",
+      "qa": [],
+      "route": "/app/sn-warehouse-transfer-link"
+    },
+    {
+      "ticket_id": "SHN-559",
+      "filename": "Screenshot 2026-08-05 141459.png",
+      "source_type": "user_story",
+      "title": "View Fulfillment Lines",
+      "wait_for": "[data-fieldname='fulfillment_lines']",
+      "qa": [],
+      "route": "/app/sn-order-fulfillment/OF-901-OK"
+    },
+    {
+      "ticket_id": "SHN-551",
+      "filename": "Screenshot 2026-07-29 111308.png",
+      "source_type": "user_story",
+      "title": "Discover Stock Item from Stock Availability Dashboard",
+      "wait_for": ".sn-item-ops-header, .form-layout, [data-fieldname='partners']",
+      "qa": [],
+      "route": "/app/sn-stock-item-ops/SIO-ALPHA-FULL"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "acceptance_grade": false,
+  "approval_status": "draft",
+  "benchmark_id": "kernector.benchmarks.api_contract.draft.v2",
+  "dataset_id": "kernector.datasets.openapi.v2",
+  "dataset_version": "v2",
+  "dual_reviewed": false,
+  "files": {
+    "README.md": "71efe25b11d60ce1988c5d3ab4f4e32efab1bb718e832a8437aa8fa5cc798501",
+    "cases.json": "2e80b4e6b8040401e184fcab5f50ceac98c0c034b128312b9fc9a413ac1cd0c8",
+    "ground_truth.json": "dd86e2b09e99847d5bf7bca721b6998c7d801907b18bb18e30a706062b1ea0f7",
+    "review_worksheet.csv": "cec9b3cc0d48558bbd686457320af1d589562d0fd649cb31caff6b5a218baaac",
+    "rubric.json": "2090d18ed66d421335745719ac765cbcb7abaacb4f7d6853ca8735e0d8b92128"
+  },
+  "frozen": false,
+  "gt_freeze_id": null,
+  "note": "Draft v2 historical and controlled pairs. Not acceptance-grade. v1 package preserved.",
+  "preserves_dataset": "datasets/openapi/v1",
+  "requires_git_repository": false,
+  "schema_version": "kernector.benchmarks.api_contract.v2",
+  "source_branch": "feat/733-comparative-benchmark"
+}

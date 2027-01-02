@@ -1,0 +1,24 @@
+{
+  "acceptance_grade": false,
+  "accuracy": 1.0,
+  "correct_pairs": 2,
+  "dual_reviewed": false,
+  "measured_pairs": 2,
+  "note": "API Ground Truth is single-author and not acceptance-grade.",
+  "pairs": [
+    {
+      "expected_breaking": true,
+      "match": true,
+      "pair_id": "openai-a27cad2f-d9c3021a",
+      "predicted_breaking": true,
+      "status": "EXPLORATORY"
+    },
+    {
+      "expected_breaking": false,
+      "match": true,
+      "pair_id": "openai-45a7d3cc-5b2ca280",
+      "predicted_breaking": false,
+      "status": "EXPLORATORY"
+    }
+  ]
+}

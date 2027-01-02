@@ -1,0 +1,118 @@
+{
+  "generated_at": "2026-12-22T16:00:25.797839Z",
+  "graphs": {
+    "erpnext": {
+      "app_hooks_degree": 0,
+      "app_hooks_node_ids": [
+        "erpnext_hooks"
+      ],
+      "app_hooks_relpath": "erpnext/hooks.py",
+      "disk_py_js": 3723,
+      "disk_py_js_missing_from_graph": 48,
+      "edges": 107418,
+      "git_head": "316a03a7b660b672b40f23c75c920128a924669e",
+      "graph_mtime": 1797887300.3924313,
+      "graph_root": "shopnova-erp/frappe_docker/development/frappe-bench/apps/erpnext",
+      "missing_sample": [
+        "erpnext/public/banking/assets/amountFormula-D-2yGbbK.js",
+        "erpnext/public/banking/assets/CSVImport-CzC_vr4T.js",
+        "erpnext/public/banking/assets/rolldown-runtime-CNOWq4Kh.js",
+        "erpnext/public/banking/assets/SelectedTransactionDetails-BR9ZgkY-.js",
+        "erpnext/public/banking/assets/vendor-react-CXUvGoyQ.js",
+        "erpnext/public/banking/assets/IncorrectlyClearedEntries-CH6fIULP.js",
+        "erpnext/public/banking/assets/ActionLogDialogBody-DarCLHuj.js",
+        "erpnext/public/banking/assets/checkbox-z5znSxID.js",
+        "erpnext/public/banking/assets/vendor-frappe-oV1h9FyL.js",
+        "erpnext/public/banking/assets/StatementDetails-B4ORlePk.js",
+        "erpnext/public/banking/assets/TransferModalContent-Cv2t8tPf.js",
+        "erpnext/public/banking/assets/error-banner-Dam7_QJv.js"
+      ],
+      "nodes": 38112,
+      "relation_counts": {
+        "calls": 48367,
+        "contains": 12977,
+        "declares": 62,
+        "dynamic_import": 14,
+        "imports": 10243,
+        "imports_from": 9575,
+        "indirect_call": 689,
+        "inherits": 1240,
+        "method": 16294,
+        "rationale_for": 3633,
+        "references": 2932,
+        "uses": 1382
+      },
+      "unique_source_files": 3891
+    },
+    "frappe": {
+      "app_hooks_degree": 5,
+      "app_hooks_node_ids": [
+        "frappe_hooks"
+      ],
+      "app_hooks_relpath": "frappe/hooks.py",
+      "disk_py_js": 3334,
+      "disk_py_js_missing_from_graph": 171,
+      "edges": 138295,
+      "git_head": "314dec450f578db4f4cd1987b152563648b32010",
+      "graph_mtime": 1797887299.8905048,
+      "graph_root": "shopnova-erp/frappe_docker/development/frappe-bench/apps/frappe",
+      "missing_sample": [
+        "frappe/build/__init__.py",
+        "frappe/build/page/__init__.py",
+        "frappe/public/dist/js/logtypes.bundle.2DA34EB2.js",
+        "frappe/public/dist/js/form_builder.bundle.46V5G64R.js",
+        "frappe/public/dist/js/side_panel.bundle.6DI57ANX.js",
+        "frappe/public/dist/js/dialog.bundle.MHXBBJLG.js",
+        "frappe/public/dist/js/file_uploader.bundle.ZB6AY6TI.js",
+        "frappe/public/dist/js/user_settings_dialog.bundle.Z4ZDWNLG.js",
+        "frappe/public/dist/js/workflow_builder.bundle.6AIC424P.js",
+        "frappe/public/dist/js/data_import_tools.bundle.WSNHM4JH.js",
+        "frappe/public/dist/js/bottom_sheet.bundle.3ASMWG35.js",
+        "frappe/public/dist/js/telemetry.bundle.KKJKIQIU.js"
+      ],
+      "nodes": 53437,
+      "relation_counts": {
+        "calls": 49785,
+        "contains": 27593,
+        "declares": 185,
+        "imports": 14193,
+        "imports_from": 13586,
+        "indirect_call": 2198,
+        "inherits": 1648,
+        "method": 13480,
+        "rationale_for": 6592,
+        "re_exports": 973,
+        "references": 4735,
+        "uses": 3178
+      },
+      "unique_source_files": 4400
+    },
+    "shopnova": {
+      "app_hooks_degree": 0,
+      "app_hooks_node_ids": [
+        "shopnova_hooks"
+      ],
+      "app_hooks_relpath": "shopnova/hooks.py",
+      "disk_py_js": 43,
+      "disk_py_js_missing_from_graph": 0,
+      "edges": 239,
+      "git_head": "e582e48bf52167e8f7a43f782766b972b5d7cfec",
+      "graph_mtime": 1797887205.8629375,
+      "graph_root": "shopnova-erp/apps/shopnova",
+      "missing_sample": [],
+      "nodes": 173,
+      "relation_counts": {
+        "calls": 84,
+        "contains": 85,
+        "imports": 17,
+        "imports_from": 18,
+        "inherits": 12,
+        "method": 1,
+        "rationale_for": 19,
+        "references": 3
+      },
+      "unique_source_files": 44
+    }
+  },
+  "notes": "Inventory of Graphify indexes used by ShopNova scenarios. Degree 0 on ShopNova/ERPNext app hooks.py is extraction, not missing source coverage."
+}

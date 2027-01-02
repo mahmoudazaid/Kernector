@@ -1,0 +1,20 @@
+{
+  "blockers": [
+    "Cursor Agent CLI is not logged in and CURSOR_API_KEY is unset",
+    "Cursor Jira DC MCP is configured against a corporate host outside the approved ShopNova/OpenAPI corpus; native Cursor execution is fail-closed for unauthorized private-data processing",
+    "Cursor Jira/Confluence MCP is not authenticated for native execution"
+  ],
+  "cases": [],
+  "config_id": "N5",
+  "metrics": {
+    "impact_f1": "NOT_MEASURABLE",
+    "impact_precision": "NOT_MEASURABLE",
+    "impact_recall": "NOT_MEASURABLE",
+    "retrieval_f1": "NOT_MEASURABLE",
+    "retrieval_precision": "NOT_MEASURABLE",
+    "retrieval_recall": "NOT_MEASURABLE"
+  },
+  "name": "Cursor native retrieval + Jira/Confluence MCP + oasdiff",
+  "native_execution": false,
+  "status": "BLOCKED"
+}

@@ -1,0 +1,100 @@
+{
+  "actions": [],
+  "allow_rename": 1,
+  "autoname": "field:order_key",
+  "creation": "2026-04-12 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "order_key",
+    "sales_order",
+    "customer_name",
+    "column_break_meta",
+    "scenario_key",
+    "hide_header_summary",
+    "section_lines",
+    "fulfillment_lines"
+  ],
+  "fields": [
+    {
+      "fieldname": "order_key",
+      "fieldtype": "Data",
+      "label": "Order Key",
+      "reqd": 1,
+      "unique": 1
+    },
+    {
+      "fieldname": "sales_order",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "label": "Sales Order Ref"
+    },
+    {
+      "fieldname": "customer_name",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "label": "Customer"
+    },
+    {
+      "fieldname": "column_break_meta",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "scenario_key",
+      "fieldtype": "Data",
+      "hidden": 1,
+      "label": "Scenario Key"
+    },
+    {
+      "default": "0",
+      "fieldname": "hide_header_summary",
+      "fieldtype": "Check",
+      "hidden": 1,
+      "label": "Hide Header Summary"
+    },
+    {
+      "fieldname": "section_lines",
+      "fieldtype": "Section Break",
+      "label": "Fulfillment Lines"
+    },
+    {
+      "fieldname": "fulfillment_lines",
+      "fieldtype": "Table",
+      "label": "Fulfillment Lines",
+      "options": "SN Fulfillment Line"
+    }
+  ],
+  "index_web_pages_for_search": 0,
+  "links": [],
+  "modified": "2026-04-12 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "ShopNova",
+  "name": "SN Order Fulfillment",
+  "naming_rule": "By fieldname",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "create": 1,
+      "delete": 1,
+      "email": 1,
+      "export": 1,
+      "print": 1,
+      "read": 1,
+      "report": 1,
+      "role": "System Manager",
+      "share": 1,
+      "write": 1
+    },
+    {
+      "create": 1,
+      "delete": 1,
+      "read": 1,
+      "role": "Fulfillment Ops Admin",
+      "write": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1
+}

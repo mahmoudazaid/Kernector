@@ -1,0 +1,218 @@
+{
+  "acceptance_grade": false,
+  "approval_status": "draft",
+  "controlled_pairs": [
+    {
+      "approval_status": "draft",
+      "case_id": "ctrl-openai-8fc7-remove-models",
+      "expected_breaking": true,
+      "independent_findings": [
+        "removed path /models"
+      ],
+      "label_source": "Independent YAML structure review of stored OpenAPI specs. Path, schema, parameter, and required-list diffs were inspected. oasdiff was not used.",
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "api_consumers"
+      ],
+      "review_status": "draft",
+      "status": "draft"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "ctrl-openai-8fc7-required-models-query",
+      "expected_breaking": true,
+      "independent_findings": [
+        "added required query parameter engine on GET /models"
+      ],
+      "label_source": "Independent YAML structure review of stored OpenAPI specs. Path, schema, parameter, and required-list diffs were inspected. oasdiff was not used.",
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "api_consumers"
+      ],
+      "review_status": "draft",
+      "status": "draft"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "ctrl-openai-8fc7-remove-completion-model-required",
+      "expected_breaking": false,
+      "independent_findings": [
+        "CreateCompletionRequest still includes the model property",
+        "removed required list so model becomes optional",
+        "existing clients that send model remain request-compatible",
+        "omitting model newly becomes schema-valid; this is non-breaking for existing clients"
+      ],
+      "label_source": "Independent YAML structure review of stored OpenAPI specs. Path, schema, parameter, and required-list diffs were inspected. oasdiff was not used.",
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "api_consumers"
+      ],
+      "review_status": "draft",
+      "status": "draft"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "ctrl-openai-8fc7-remove-engines",
+      "expected_breaking": true,
+      "independent_findings": [
+        "removed path /engines"
+      ],
+      "label_source": "Independent YAML structure review of stored OpenAPI specs. Path, schema, parameter, and required-list diffs were inspected. oasdiff was not used.",
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "api_consumers"
+      ],
+      "review_status": "draft",
+      "status": "draft"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "ctrl-openai-8fc7-optional-models-query",
+      "expected_breaking": false,
+      "independent_findings": [
+        "added optional query parameter engine on GET /models"
+      ],
+      "label_source": "Independent YAML structure review of stored OpenAPI specs. Path, schema, parameter, and required-list diffs were inspected. oasdiff was not used.",
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "api_consumers"
+      ],
+      "review_status": "draft",
+      "status": "draft"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "ctrl-openai-8fc7-description-only",
+      "expected_breaking": false,
+      "independent_findings": [
+        "changed info.description only"
+      ],
+      "label_source": "Independent YAML structure review of stored OpenAPI specs. Path, schema, parameter, and required-list diffs were inspected. oasdiff was not used.",
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "api_consumers"
+      ],
+      "review_status": "draft",
+      "status": "draft"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "ctrl-openai-8fc7-optional-list-models-property",
+      "expected_breaking": false,
+      "independent_findings": [
+        "added optional schema property ListModelsResponse.kernector_note"
+      ],
+      "label_source": "Independent YAML structure review of stored OpenAPI specs. Path, schema, parameter, and required-list diffs were inspected. oasdiff was not used.",
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "api_consumers"
+      ],
+      "review_status": "draft",
+      "status": "draft"
+    },
+    {
+      "approval_status": "draft",
+      "case_id": "ctrl-openai-8fc7-add-path",
+      "expected_breaking": false,
+      "independent_findings": [
+        "added path /kernector-health"
+      ],
+      "label_source": "Independent YAML structure review of stored OpenAPI specs. Path, schema, parameter, and required-list diffs were inspected. oasdiff was not used.",
+      "missing_evidence": [
+        "dual_review",
+        "freeze",
+        "api_consumers"
+      ],
+      "review_status": "draft",
+      "status": "draft"
+    }
+  ],
+  "dataset_id": "kernector.datasets.openapi.v2",
+  "dataset_version": "v2",
+  "dual_reviewed": false,
+  "frozen": false,
+  "historical_pairs": {
+    "pairs": [
+      {
+        "case_id": "openai-8fc7f83b-45a7d3cc",
+        "excluded_from_breaking_change_accuracy": false,
+        "expected_breaking": false,
+        "independent_findings": [
+          "added paths /images/edits, /images/generations, /images/variations",
+          "added schemas CreateImageEditRequest, CreateImageRequest, CreateImageVariationRequest, ImagesResponse",
+          "no path or schema removed",
+          "existing operations and shared schemas are equal after docs-stripped comparison",
+          "info.version changed from 1.0.6 to 1.1.0"
+        ],
+        "label_source": "Independent YAML structure review of stored OpenAPI specs. Path/schema/parameter/required-list diffs and docs-stripped equality were inspected. oasdiff, Kernector, RAG, and LLM predictions were not used.",
+        "missing_evidence": [
+          "dual_review",
+          "freeze"
+        ],
+        "review_status": "draft",
+        "status": "draft",
+        "structural_change": true
+      },
+      {
+        "case_id": "openai-a9b863bd-8fc7f83b",
+        "excluded_from_breaking_change_accuracy": true,
+        "expected_breaking": null,
+        "independent_findings": [
+          "added path /moderations",
+          "added schemas CreateModerationRequest, CreateModerationResponse",
+          "baseline specification independently invalid due to oaiMeta"
+        ],
+        "label_source": "Independent YAML structure review of stored OpenAPI specs. Path/schema/parameter/required-list diffs and docs-stripped equality were inspected. oasdiff, Kernector, RAG, and LLM predictions were not used.",
+        "missing_evidence": [
+          "independent_openapi_validation",
+          "dual_review",
+          "freeze"
+        ],
+        "review_status": "blocked_missing_evidence",
+        "status": "draft",
+        "structural_change": true
+      }
+    ]
+  },
+  "label_source": "Independent YAML structure review of stored OpenAPI specs. Path/schema/parameter/required-list diffs and docs-stripped equality were inspected. oasdiff, Kernector, RAG, and LLM predictions were not used.",
+  "note": "Independent YAML structure review labels. Diagnostic results stay separate from acceptance-grade results. Not dual-reviewed.",
+  "pairs": [
+    {
+      "docs_stripped_equal": false,
+      "expected_breaking": false,
+      "independent_findings": [
+        "added paths /images/edits, /images/generations, /images/variations",
+        "added schemas CreateImageEditRequest, CreateImageRequest, CreateImageVariationRequest, ImagesResponse",
+        "no path or schema removed",
+        "existing operations and shared schemas are equal after docs-stripped comparison",
+        "info.version changed from 1.0.6 to 1.1.0"
+      ],
+      "label_source": "Independent YAML structure review of stored OpenAPI specs. Path/schema/parameter/required-list diffs and docs-stripped equality were inspected. oasdiff, Kernector, RAG, and LLM predictions were not used.",
+      "pair_id": "openai-8fc7f83b-45a7d3cc",
+      "structural_change": true
+    },
+    {
+      "excluded_from_breaking_change_accuracy": true,
+      "expected_breaking": null,
+      "independent_findings": [
+        "added path /moderations",
+        "added schemas CreateModerationRequest, CreateModerationResponse",
+        "baseline specification independently invalid due to oaiMeta"
+      ],
+      "label_source": "Independent YAML structure review of stored OpenAPI specs. Path/schema/parameter/required-list diffs and docs-stripped equality were inspected. oasdiff, Kernector, RAG, and LLM predictions were not used.",
+      "pair_id": "openai-a9b863bd-8fc7f83b",
+      "structural_change": true
+    }
+  ],
+  "preserves_dataset": "datasets/openapi/v1",
+  "requires_git_repository": false,
+  "schema_version": "kernector.benchmarks.api_contract.v2",
+  "source_branch": "feat/733-comparative-benchmark"
+}

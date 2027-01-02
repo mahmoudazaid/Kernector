@@ -1,0 +1,19 @@
+{
+  "declared_before_sessions": true,
+  "held_out_used_for_new_runs": false,
+  "note": "PROS-016 and PROS-021 are analyzed from existing t177u traces only. They are held-out and were not rerun.",
+  "splits": {
+    "PROS-001": "tuning",
+    "PROS-004": "tuning",
+    "PROS-008": "tuning",
+    "PROS-009": "tuning",
+    "PROS-012": "tuning"
+  },
+  "subset": [
+    "PROS-001",
+    "PROS-004",
+    "PROS-008",
+    "PROS-009",
+    "PROS-012"
+  ]
+}

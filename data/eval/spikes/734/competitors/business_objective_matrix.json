@@ -1,0 +1,99 @@
+{
+  "verification_date": "2027-01-01",
+  "source": "Derived from the active #733 comparative dashboard product-objective table. Statuses are repository/backlog assessments, not measured benchmark scores.",
+  "acceptance_status": "INCONCLUSIVE",
+  "objectives": [
+    {
+      "id": "OBJ-01",
+      "title": "Impacted business requirements and capabilities",
+      "kernector_current": "PARTIALLY_IMPLEMENTED",
+      "kernector_planned": "PLANNED",
+      "backlog": [
+        "#745"
+      ],
+      "evidence": "Project intelligence and Jira connectors exist (ADR 0011). No planning-time requirement-impact workflow in product HTTP/UI."
+    },
+    {
+      "id": "OBJ-02",
+      "title": "Impacted producer APIs and services",
+      "kernector_current": "PARTIALLY_IMPLEMENTED",
+      "kernector_planned": "PLANNED",
+      "backlog": [
+        "#726",
+        "#728"
+      ],
+      "evidence": "Contract-change application, oasdiff adapter, and persisted revisions exist (ADR 0021). No contract HTTP route or web UI found."
+    },
+    {
+      "id": "OBJ-03",
+      "title": "Impacted consumers, teams and repositories",
+      "kernector_current": "NOT_IMPLEMENTED",
+      "kernector_planned": "PLANNED",
+      "backlog": [
+        "#712",
+        "#729",
+        "#730"
+      ],
+      "evidence": "Consumer matching, team notification, and planning-time consumer reports are open tickets."
+    },
+    {
+      "id": "OBJ-04",
+      "title": "Impacted code, functions and dependencies",
+      "kernector_current": "PARTIALLY_IMPLEMENTED",
+      "kernector_planned": "PLANNED",
+      "backlog": [
+        "#731"
+      ],
+      "evidence": "Hybrid RAG retrieval exists (default off). Production Graphify adapter is absent. ADR 0022 is Proposed, not Accepted."
+    },
+    {
+      "id": "OBJ-05",
+      "title": "Impacted API endpoints and fields",
+      "kernector_current": "PARTIALLY_IMPLEMENTED",
+      "kernector_planned": "PLANNED",
+      "backlog": [
+        "#727"
+      ],
+      "evidence": "oasdiff findings exist in the contract-change path. Field extraction ticket remains open."
+    },
+    {
+      "id": "OBJ-06",
+      "title": "Impacted automated and manual tests, including Xray",
+      "kernector_current": "PARTIALLY_IMPLEMENTED",
+      "kernector_planned": "PLANNED",
+      "backlog": [
+        "#743"
+      ],
+      "evidence": "Xray connector and pack tools exist. Affected-test identification is not an existing impact workflow."
+    },
+    {
+      "id": "OBJ-07",
+      "title": "Impacted documentation and existing work items",
+      "kernector_current": "PARTIALLY_IMPLEMENTED",
+      "kernector_planned": "PLANNED",
+      "backlog": [
+        "#742"
+      ],
+      "evidence": "Document sync, citations (ADR 0020), and project relationships exist. Cross-source impact report remains open."
+    },
+    {
+      "id": "OBJ-08",
+      "title": "Contradictions, conflicts, breaking changes and regression risks",
+      "kernector_current": "PARTIALLY_IMPLEMENTED",
+      "kernector_planned": "PLANNED",
+      "backlog": [
+        "#714",
+        "#662"
+      ],
+      "evidence": "oasdiff can classify breaking contract changes. Requirement contradiction detection is not implemented."
+    },
+    {
+      "id": "OBJ-09",
+      "title": "Evidence-backed findings and explicit uncertainty",
+      "kernector_current": "PARTIALLY_IMPLEMENTED",
+      "kernector_planned": "PLANNED",
+      "backlog": [],
+      "evidence": "Citation navigation and fail-closed unknown handling exist. Dual-reviewed impact evidence protocol is not frozen."
+    }
+  ]
+}

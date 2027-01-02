@@ -1,0 +1,61 @@
+{
+  "acceptance_grade": false,
+  "acceptance_status": "INCONCLUSIVE",
+  "ast_required_edge_coverage": 0.4545,
+  "c_h2_fallback": {},
+  "citation_validation_weakened": false,
+  "code_dependency_live_evidence_count": 200,
+  "code_dependency_live_valid_count": 200,
+  "documented_native_agent_held_out_f1": 0.0297,
+  "documented_native_agent_relationship_f1": 0.0401,
+  "erpnext_frappe_semantic": "IN_PROGRESS",
+  "evidence_mapping_evaluation_only": true,
+  "frappe_semantic": "NOT_STARTED",
+  "generated_at": "2026-12-24T09:35:02.077427Z",
+  "graphify_decision": "DEFER",
+  "graphrag_approach": "INCONCLUSIVE",
+  "gv2_was_complete_documented_workflow": false,
+  "gv7_status": "BLOCKED_PROVIDER",
+  "gv8_status": "BLOCKED_PROVIDER",
+  "investigation_completed": true,
+  "issue": 733,
+  "jira_validator_rejected_code_dependency": true,
+  "previous_required_edge_coverage": 0.4545,
+  "production_graphify_implemented": false,
+  "providers": {
+    "chat_model": "openai/gpt-5-mini",
+    "embedding_model": "qwen/qwen3-embedding-8b",
+    "graphify_openrouter_backend": false,
+    "openrouter_resolved": true
+  },
+  "recommendation_note": "Graphify as a tool did not recover the missing required edges or beat Kernector GV3 on held-out retrieval. GraphRAG as an approach is not adopted from this diagnostic set. Acceptance stays INCONCLUSIVE until owner hash approval and dual review.",
+  "remaining_blockers": [
+    "ERPNext/Frappe semantic extract not fully measured",
+    "GV7/GV8 LLM reruns incomplete",
+    "OpenRouter chat for frozen openai/gpt-5-mini rejected with HTTP 403 TOS",
+    "Owner hash approval pending",
+    "Independent dual review not completed"
+  ],
+  "run_label": "t81u",
+  "semantic_recovered_required_edges": [],
+  "semantic_required_edge_coverage": 0.4545,
+  "semantic_supported": true,
+  "still_missing_required_edges": [
+    "cross_repo_document",
+    "hooks_app_include_js",
+    "hooks_doctype_js",
+    "hooks_doctype_list_js",
+    "js_to_python_api",
+    "transitive_js_python"
+  ],
+  "t76u_held_out_retrieval_f1": {
+    "GV1": 0.0494,
+    "GV2": 0.0304,
+    "GV3": 0.0812,
+    "GV4": 0.0302,
+    "GV5": 0.0658,
+    "GV6": 0.127,
+    "GV9": 0.0279
+  },
+  "test_validator_rejected_code_dependency": true
+}

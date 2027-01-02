@@ -1,0 +1,19 @@
+{
+  "credit_after": {
+    "http_status": 200,
+    "limit": 35,
+    "limit_remaining": 26.751077141,
+    "usage": 8.248922859
+  },
+  "credit_before": {
+    "http_status": 200,
+    "limit": 35,
+    "limit_remaining": 26.762646654,
+    "usage": 8.237353346
+  },
+  "key_replaced": false,
+  "measured_at": "2026-12-30T11:07:30.177557+00:00",
+  "measured_usage_delta_usd": 0.011569513,
+  "note": "Delta covers index embeddings, query embeddings, and K0/K1 chat after the pre-index estimate snapshot. Per-call OpenRouter cost was not present on chat usage objects.",
+  "per_call_cost_field": null
+}
