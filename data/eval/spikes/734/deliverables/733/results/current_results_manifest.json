@@ -2,7 +2,7 @@
   "acceptance_eligible_cases": 0,
   "best_impact_detection_f1": null,
   "canonical_dashboard": "data/eval/spikes/734/deliverables/733/comparative_dashboard.html",
-  "commit_sha": "5afdbd296460b8a8252ba69f3b4f00638a74deb8",
+  "commit_sha": "f4486d33c8700ea4fa7b9604fe2ff47e8ed60a0a",
   "configuration": "t153u evidence-contract diagnostics; t143u Graphify file-retrieval scores remain labeled current for those measurements; last-measured t137u LLM scores historical",
   "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
   "dataset_version": "shopnova.v1",

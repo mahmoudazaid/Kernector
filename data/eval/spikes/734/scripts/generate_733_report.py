@@ -1429,9 +1429,9 @@ def _readme_text() -> str:
     return (
         "# #733 comparative benchmark reports\n\n"
         "Canonical dashboard: `comparative_dashboard.html`.\n\n"
-        "The active t269u owner-review dashboard is `comparative_dashboard.html`. "
+        "The active t270u owner-review dashboard is `comparative_dashboard.html`. "
         "The native-agent supporting report is `native_agent_comparative_dashboard.html`. "
-        "Superseded snapshots, including `733-t269u-prearchive-20270101T195100Z`, "
+        "Superseded snapshots, including `733-t270u-prearchive-20270101T234103Z`, "
         "live under `history/previous_runs/`.\n\n"
         "## Directory structure\n\n"
         "```text\n"
@@ -3292,6 +3292,8 @@ def build_artifacts() -> dict[str, Any]:
         "generator": "generate_733_report.py",
         "generated_from_commit": commit,
         "acceptance_status": "INCONCLUSIVE",
+        "created_for_issue": "#733",
+        "spike_issue": "#734",
         "eligible_core": 0,
         "dual_review_capacity": False,
         "gt_freeze_id": None,
@@ -3308,7 +3310,8 @@ def build_artifacts() -> dict[str, Any]:
             "corpus_sha256": shopnova["corpus_sha256"],
             "approved_corpus_sha256": shopnova["approved_corpus_sha256"],
             "integrity_status": shopnova["integrity_status"],
-            "ticket_count": shopnova["ticket_count"],
+            "document_count": shopnova.get("document_count")
+            or shopnova.get("ticket_count"),
         },
         "private_corpus": private,
         "protocol_gates": {
@@ -3471,9 +3474,7 @@ def build_artifacts() -> dict[str, Any]:
         "artifact_layout": dict(ARTIFACT_RELPATHS),
         "generator": "generate_733_report.py",
         "do_not_close_issue": True,
-        "history_path": (
-            "data/eval/spikes/734/deliverables/733/history/previous_runs/phase1"
-        ),
+        "history_path": "data/eval/spikes/734/deliverables/733/history",
     }
     dashboard = {
         "phase": REPORT_PHASE,

@@ -1,0 +1,518 @@
+{
+  "capability_keys": [
+    "planning_time_change_impact",
+    "business_requirement_conflict_detection",
+    "superseded_requirements_detection",
+    "cross_source_evidence_discovery",
+    "automatic_requirements_traceability",
+    "cross_repository_dependency_analysis",
+    "cross_team_producer_consumer_impact",
+    "api_field_level_breaking_change_detection",
+    "hypothetical_changes_without_two_revisions",
+    "consumer_code_and_sdk_impact",
+    "automated_and_manual_test_impact",
+    "jira_xray_integration",
+    "database_schema_change_impact",
+    "proactive_jira_warnings",
+    "evidence_provenance_and_freshness",
+    "explicit_uncertainty_and_abstention",
+    "mcp_and_external_ai_interoperability",
+    "self_hosted_deployment",
+    "byok_and_local_models",
+    "authorization_and_data_isolation",
+    "vendor_independence",
+    "onboarding_effort",
+    "pricing_and_tco"
+  ],
+  "competitors": {
+    "F1": {
+      "capabilities": {
+        "api_field_level_breaking_change_detection": "NOT_APPLICABLE",
+        "authorization_and_data_isolation": "VERIFIED_PARTIAL",
+        "automated_and_manual_test_impact": "UNKNOWN",
+        "automatic_requirements_traceability": "VERIFIED_PARTIAL",
+        "business_requirement_conflict_detection": "UNKNOWN",
+        "byok_and_local_models": "VERIFIED_PARTIAL",
+        "consumer_code_and_sdk_impact": "VERIFIED_PARTIAL",
+        "cross_repository_dependency_analysis": "VERIFIED_PARTIAL",
+        "cross_source_evidence_discovery": "VERIFIED_PARTIAL",
+        "cross_team_producer_consumer_impact": "VERIFIED_PARTIAL",
+        "database_schema_change_impact": "UNKNOWN",
+        "evidence_provenance_and_freshness": "VERIFIED_PARTIAL",
+        "explicit_uncertainty_and_abstention": "UNKNOWN",
+        "hypothetical_changes_without_two_revisions": "UNKNOWN",
+        "jira_xray_integration": "VERIFIED_PARTIAL",
+        "mcp_and_external_ai_interoperability": "VERIFIED_SUPPORTED",
+        "onboarding_effort": "VERIFIED_PARTIAL",
+        "planning_time_change_impact": "VERIFIED_PARTIAL",
+        "pricing_and_tco": "VERIFIED_PARTIAL",
+        "proactive_jira_warnings": "VERIFIED_PARTIAL",
+        "self_hosted_deployment": "VERIFIED_PARTIAL",
+        "superseded_requirements_detection": "UNKNOWN",
+        "vendor_independence": "VERIFIED_UNSUPPORTED"
+      },
+      "name": "Atlassian Jira Planner / Rovo / Teamwork Graph"
+    },
+    "F10": {
+      "capabilities": {
+        "api_field_level_breaking_change_detection": "NOT_APPLICABLE",
+        "authorization_and_data_isolation": "UNKNOWN",
+        "automated_and_manual_test_impact": "UNKNOWN",
+        "automatic_requirements_traceability": "UNKNOWN",
+        "business_requirement_conflict_detection": "NOT_APPLICABLE",
+        "byok_and_local_models": "UNKNOWN",
+        "consumer_code_and_sdk_impact": "UNKNOWN",
+        "cross_repository_dependency_analysis": "UNKNOWN",
+        "cross_source_evidence_discovery": "UNKNOWN",
+        "cross_team_producer_consumer_impact": "NOT_APPLICABLE",
+        "database_schema_change_impact": "VERIFIED_SUPPORTED",
+        "evidence_provenance_and_freshness": "UNKNOWN",
+        "explicit_uncertainty_and_abstention": "UNKNOWN",
+        "hypothetical_changes_without_two_revisions": "VERIFIED_PARTIAL",
+        "jira_xray_integration": "NOT_APPLICABLE",
+        "mcp_and_external_ai_interoperability": "UNKNOWN",
+        "onboarding_effort": "UNKNOWN",
+        "planning_time_change_impact": "VERIFIED_PARTIAL",
+        "pricing_and_tco": "UNKNOWN",
+        "proactive_jira_warnings": "UNKNOWN",
+        "self_hosted_deployment": "VERIFIED_PARTIAL",
+        "superseded_requirements_detection": "UNKNOWN",
+        "vendor_independence": "VERIFIED_PARTIAL"
+      },
+      "name": "Atlas"
+    },
+    "F11": {
+      "capabilities": {
+        "api_field_level_breaking_change_detection": "NOT_APPLICABLE",
+        "authorization_and_data_isolation": "VERIFIED_PARTIAL",
+        "automated_and_manual_test_impact": "UNKNOWN",
+        "automatic_requirements_traceability": "NOT_APPLICABLE",
+        "business_requirement_conflict_detection": "NOT_APPLICABLE",
+        "byok_and_local_models": "UNKNOWN",
+        "consumer_code_and_sdk_impact": "VERIFIED_PARTIAL",
+        "cross_repository_dependency_analysis": "VERIFIED_SUPPORTED",
+        "cross_source_evidence_discovery": "VERIFIED_PARTIAL",
+        "cross_team_producer_consumer_impact": "VERIFIED_PARTIAL",
+        "database_schema_change_impact": "VERIFIED_PARTIAL",
+        "evidence_provenance_and_freshness": "VERIFIED_PARTIAL",
+        "explicit_uncertainty_and_abstention": "UNKNOWN",
+        "hypothetical_changes_without_two_revisions": "VERIFIED_PARTIAL",
+        "jira_xray_integration": "NOT_APPLICABLE",
+        "mcp_and_external_ai_interoperability": "VERIFIED_SUPPORTED",
+        "onboarding_effort": "VERIFIED_PARTIAL",
+        "planning_time_change_impact": "VERIFIED_PARTIAL",
+        "pricing_and_tco": "UNKNOWN",
+        "proactive_jira_warnings": "NOT_APPLICABLE",
+        "self_hosted_deployment": "VERIFIED_SUPPORTED",
+        "superseded_requirements_detection": "NOT_APPLICABLE",
+        "vendor_independence": "VERIFIED_PARTIAL"
+      },
+      "name": "CAST Imaging"
+    },
+    "F12": {
+      "capabilities": {
+        "api_field_level_breaking_change_detection": "NOT_APPLICABLE",
+        "authorization_and_data_isolation": "VERIFIED_PARTIAL",
+        "automated_and_manual_test_impact": "VERIFIED_PARTIAL",
+        "automatic_requirements_traceability": "VERIFIED_PARTIAL",
+        "business_requirement_conflict_detection": "UNKNOWN",
+        "byok_and_local_models": "UNKNOWN",
+        "consumer_code_and_sdk_impact": "UNKNOWN",
+        "cross_repository_dependency_analysis": "NOT_APPLICABLE",
+        "cross_source_evidence_discovery": "VERIFIED_PARTIAL",
+        "cross_team_producer_consumer_impact": "UNKNOWN",
+        "database_schema_change_impact": "NOT_APPLICABLE",
+        "evidence_provenance_and_freshness": "VERIFIED_PARTIAL",
+        "explicit_uncertainty_and_abstention": "VERIFIED_SUPPORTED",
+        "hypothetical_changes_without_two_revisions": "VERIFIED_PARTIAL",
+        "jira_xray_integration": "VERIFIED_SUPPORTED",
+        "mcp_and_external_ai_interoperability": "VERIFIED_PARTIAL",
+        "onboarding_effort": "VERIFIED_PARTIAL",
+        "planning_time_change_impact": "VERIFIED_PARTIAL",
+        "pricing_and_tco": "VERIFIED_PARTIAL",
+        "proactive_jira_warnings": "VERIFIED_PARTIAL",
+        "self_hosted_deployment": "VERIFIED_PARTIAL",
+        "superseded_requirements_detection": "UNKNOWN",
+        "vendor_independence": "VERIFIED_UNSUPPORTED"
+      },
+      "name": "Xray AI Hub"
+    },
+    "F13": {
+      "capabilities": {
+        "api_field_level_breaking_change_detection": "NOT_APPLICABLE",
+        "authorization_and_data_isolation": "VERIFIED_PARTIAL",
+        "automated_and_manual_test_impact": "NOT_APPLICABLE",
+        "automatic_requirements_traceability": "NOT_APPLICABLE",
+        "business_requirement_conflict_detection": "NOT_APPLICABLE",
+        "byok_and_local_models": "NOT_APPLICABLE",
+        "consumer_code_and_sdk_impact": "NOT_APPLICABLE",
+        "cross_repository_dependency_analysis": "VERIFIED_PARTIAL",
+        "cross_source_evidence_discovery": "VERIFIED_PARTIAL",
+        "cross_team_producer_consumer_impact": "NOT_APPLICABLE",
+        "database_schema_change_impact": "NOT_APPLICABLE",
+        "evidence_provenance_and_freshness": "VERIFIED_PARTIAL",
+        "explicit_uncertainty_and_abstention": "UNKNOWN",
+        "hypothetical_changes_without_two_revisions": "NOT_APPLICABLE",
+        "jira_xray_integration": "VERIFIED_PARTIAL",
+        "mcp_and_external_ai_interoperability": "VERIFIED_SUPPORTED",
+        "onboarding_effort": "VERIFIED_PARTIAL",
+        "planning_time_change_impact": "UNKNOWN",
+        "pricing_and_tco": "VERIFIED_PARTIAL",
+        "proactive_jira_warnings": "NOT_APPLICABLE",
+        "self_hosted_deployment": "VERIFIED_SUPPORTED",
+        "superseded_requirements_detection": "NOT_APPLICABLE",
+        "vendor_independence": "VERIFIED_PARTIAL"
+      },
+      "name": "SonarQube"
+    },
+    "F14": {
+      "capabilities": {
+        "api_field_level_breaking_change_detection": "UNKNOWN",
+        "authorization_and_data_isolation": "VERIFIED_PARTIAL",
+        "automated_and_manual_test_impact": "VERIFIED_PARTIAL",
+        "automatic_requirements_traceability": "VERIFIED_PARTIAL",
+        "business_requirement_conflict_detection": "UNKNOWN",
+        "byok_and_local_models": "UNKNOWN",
+        "consumer_code_and_sdk_impact": "VERIFIED_PARTIAL",
+        "cross_repository_dependency_analysis": "VERIFIED_PARTIAL",
+        "cross_source_evidence_discovery": "VERIFIED_PARTIAL",
+        "cross_team_producer_consumer_impact": "UNKNOWN",
+        "database_schema_change_impact": "UNKNOWN",
+        "evidence_provenance_and_freshness": "VERIFIED_PARTIAL",
+        "explicit_uncertainty_and_abstention": "UNKNOWN",
+        "hypothetical_changes_without_two_revisions": "VERIFIED_PARTIAL",
+        "jira_xray_integration": "VERIFIED_PARTIAL",
+        "mcp_and_external_ai_interoperability": "VERIFIED_SUPPORTED",
+        "onboarding_effort": "VERIFIED_PARTIAL",
+        "planning_time_change_impact": "VERIFIED_PARTIAL",
+        "pricing_and_tco": "VERIFIED_SUPPORTED",
+        "proactive_jira_warnings": "UNKNOWN",
+        "self_hosted_deployment": "VERIFIED_PARTIAL",
+        "superseded_requirements_detection": "UNKNOWN",
+        "vendor_independence": "VERIFIED_PARTIAL"
+      },
+      "name": "Graphify Commercial Platform"
+    },
+    "F2": {
+      "capabilities": {
+        "api_field_level_breaking_change_detection": "VERIFIED_PARTIAL",
+        "authorization_and_data_isolation": "UNKNOWN",
+        "automated_and_manual_test_impact": "NOT_APPLICABLE",
+        "automatic_requirements_traceability": "NOT_APPLICABLE",
+        "business_requirement_conflict_detection": "NOT_APPLICABLE",
+        "byok_and_local_models": "NOT_APPLICABLE",
+        "consumer_code_and_sdk_impact": "UNKNOWN",
+        "cross_repository_dependency_analysis": "VERIFIED_PARTIAL",
+        "cross_source_evidence_discovery": "NOT_APPLICABLE",
+        "cross_team_producer_consumer_impact": "VERIFIED_PARTIAL",
+        "database_schema_change_impact": "NOT_APPLICABLE",
+        "evidence_provenance_and_freshness": "UNKNOWN",
+        "explicit_uncertainty_and_abstention": "UNKNOWN",
+        "hypothetical_changes_without_two_revisions": "UNKNOWN",
+        "jira_xray_integration": "NOT_APPLICABLE",
+        "mcp_and_external_ai_interoperability": "UNKNOWN",
+        "onboarding_effort": "VERIFIED_PARTIAL",
+        "planning_time_change_impact": "NOT_APPLICABLE",
+        "pricing_and_tco": "NOT_APPLICABLE",
+        "proactive_jira_warnings": "NOT_APPLICABLE",
+        "self_hosted_deployment": "VERIFIED_PARTIAL",
+        "superseded_requirements_detection": "NOT_APPLICABLE",
+        "vendor_independence": "VERIFIED_PARTIAL"
+      },
+      "name": "Optic"
+    },
+    "F3": {
+      "capabilities": {
+        "api_field_level_breaking_change_detection": "NOT_APPLICABLE",
+        "authorization_and_data_isolation": "UNKNOWN",
+        "automated_and_manual_test_impact": "VERIFIED_SUPPORTED",
+        "automatic_requirements_traceability": "VERIFIED_SUPPORTED",
+        "business_requirement_conflict_detection": "UNKNOWN",
+        "byok_and_local_models": "UNKNOWN",
+        "consumer_code_and_sdk_impact": "VERIFIED_PARTIAL",
+        "cross_repository_dependency_analysis": "VERIFIED_PARTIAL",
+        "cross_source_evidence_discovery": "VERIFIED_SUPPORTED",
+        "cross_team_producer_consumer_impact": "VERIFIED_PARTIAL",
+        "database_schema_change_impact": "UNKNOWN",
+        "evidence_provenance_and_freshness": "VERIFIED_PARTIAL",
+        "explicit_uncertainty_and_abstention": "UNKNOWN",
+        "hypothetical_changes_without_two_revisions": "UNKNOWN",
+        "jira_xray_integration": "UNKNOWN",
+        "mcp_and_external_ai_interoperability": "UNKNOWN",
+        "onboarding_effort": "VERIFIED_PARTIAL",
+        "planning_time_change_impact": "VERIFIED_PARTIAL",
+        "pricing_and_tco": "UNKNOWN",
+        "proactive_jira_warnings": "UNKNOWN",
+        "self_hosted_deployment": "VERIFIED_PARTIAL",
+        "superseded_requirements_detection": "UNKNOWN",
+        "vendor_independence": "VERIFIED_PARTIAL"
+      },
+      "name": "itemis ANALYZE"
+    },
+    "F4": {
+      "capabilities": {
+        "api_field_level_breaking_change_detection": "NOT_APPLICABLE",
+        "authorization_and_data_isolation": "VERIFIED_PARTIAL",
+        "automated_and_manual_test_impact": "VERIFIED_SUPPORTED",
+        "automatic_requirements_traceability": "VERIFIED_SUPPORTED",
+        "business_requirement_conflict_detection": "UNKNOWN",
+        "byok_and_local_models": "UNKNOWN",
+        "consumer_code_and_sdk_impact": "VERIFIED_PARTIAL",
+        "cross_repository_dependency_analysis": "VERIFIED_PARTIAL",
+        "cross_source_evidence_discovery": "VERIFIED_SUPPORTED",
+        "cross_team_producer_consumer_impact": "VERIFIED_PARTIAL",
+        "database_schema_change_impact": "UNKNOWN",
+        "evidence_provenance_and_freshness": "VERIFIED_PARTIAL",
+        "explicit_uncertainty_and_abstention": "UNKNOWN",
+        "hypothetical_changes_without_two_revisions": "UNKNOWN",
+        "jira_xray_integration": "VERIFIED_PARTIAL",
+        "mcp_and_external_ai_interoperability": "UNKNOWN",
+        "onboarding_effort": "VERIFIED_PARTIAL",
+        "planning_time_change_impact": "VERIFIED_PARTIAL",
+        "pricing_and_tco": "VERIFIED_PARTIAL",
+        "proactive_jira_warnings": "VERIFIED_PARTIAL",
+        "self_hosted_deployment": "VERIFIED_SUPPORTED",
+        "superseded_requirements_detection": "UNKNOWN",
+        "vendor_independence": "VERIFIED_PARTIAL"
+      },
+      "name": "Teamscale"
+    },
+    "F5": {
+      "capabilities": {
+        "api_field_level_breaking_change_detection": "VERIFIED_SUPPORTED",
+        "authorization_and_data_isolation": "VERIFIED_PARTIAL",
+        "automated_and_manual_test_impact": "VERIFIED_PARTIAL",
+        "automatic_requirements_traceability": "NOT_APPLICABLE",
+        "business_requirement_conflict_detection": "NOT_APPLICABLE",
+        "byok_and_local_models": "NOT_APPLICABLE",
+        "consumer_code_and_sdk_impact": "VERIFIED_SUPPORTED",
+        "cross_repository_dependency_analysis": "VERIFIED_PARTIAL",
+        "cross_source_evidence_discovery": "VERIFIED_PARTIAL",
+        "cross_team_producer_consumer_impact": "VERIFIED_SUPPORTED",
+        "database_schema_change_impact": "NOT_APPLICABLE",
+        "evidence_provenance_and_freshness": "VERIFIED_PARTIAL",
+        "explicit_uncertainty_and_abstention": "UNKNOWN",
+        "hypothetical_changes_without_two_revisions": "VERIFIED_PARTIAL",
+        "jira_xray_integration": "NOT_APPLICABLE",
+        "mcp_and_external_ai_interoperability": "VERIFIED_PARTIAL",
+        "onboarding_effort": "VERIFIED_PARTIAL",
+        "planning_time_change_impact": "VERIFIED_PARTIAL",
+        "pricing_and_tco": "VERIFIED_PARTIAL",
+        "proactive_jira_warnings": "NOT_APPLICABLE",
+        "self_hosted_deployment": "VERIFIED_SUPPORTED",
+        "superseded_requirements_detection": "NOT_APPLICABLE",
+        "vendor_independence": "VERIFIED_PARTIAL"
+      },
+      "name": "PactFlow"
+    },
+    "F6": {
+      "capabilities": {
+        "api_field_level_breaking_change_detection": "VERIFIED_SUPPORTED",
+        "authorization_and_data_isolation": "VERIFIED_PARTIAL",
+        "automated_and_manual_test_impact": "NOT_APPLICABLE",
+        "automatic_requirements_traceability": "NOT_APPLICABLE",
+        "business_requirement_conflict_detection": "NOT_APPLICABLE",
+        "byok_and_local_models": "NOT_APPLICABLE",
+        "consumer_code_and_sdk_impact": "UNKNOWN",
+        "cross_repository_dependency_analysis": "VERIFIED_PARTIAL",
+        "cross_source_evidence_discovery": "NOT_APPLICABLE",
+        "cross_team_producer_consumer_impact": "VERIFIED_PARTIAL",
+        "database_schema_change_impact": "NOT_APPLICABLE",
+        "evidence_provenance_and_freshness": "VERIFIED_PARTIAL",
+        "explicit_uncertainty_and_abstention": "UNKNOWN",
+        "hypothetical_changes_without_two_revisions": "VERIFIED_PARTIAL",
+        "jira_xray_integration": "NOT_APPLICABLE",
+        "mcp_and_external_ai_interoperability": "VERIFIED_SUPPORTED",
+        "onboarding_effort": "VERIFIED_PARTIAL",
+        "planning_time_change_impact": "VERIFIED_PARTIAL",
+        "pricing_and_tco": "VERIFIED_PARTIAL",
+        "proactive_jira_warnings": "NOT_APPLICABLE",
+        "self_hosted_deployment": "UNKNOWN",
+        "superseded_requirements_detection": "NOT_APPLICABLE",
+        "vendor_independence": "VERIFIED_PARTIAL"
+      },
+      "name": "Bump.sh"
+    },
+    "F7": {
+      "capabilities": {
+        "api_field_level_breaking_change_detection": "NOT_APPLICABLE",
+        "authorization_and_data_isolation": "VERIFIED_PARTIAL",
+        "automated_and_manual_test_impact": "UNKNOWN",
+        "automatic_requirements_traceability": "NOT_APPLICABLE",
+        "business_requirement_conflict_detection": "NOT_APPLICABLE",
+        "byok_and_local_models": "NOT_APPLICABLE",
+        "consumer_code_and_sdk_impact": "VERIFIED_PARTIAL",
+        "cross_repository_dependency_analysis": "VERIFIED_PARTIAL",
+        "cross_source_evidence_discovery": "VERIFIED_PARTIAL",
+        "cross_team_producer_consumer_impact": "VERIFIED_PARTIAL",
+        "database_schema_change_impact": "NOT_APPLICABLE",
+        "evidence_provenance_and_freshness": "VERIFIED_PARTIAL",
+        "explicit_uncertainty_and_abstention": "UNKNOWN",
+        "hypothetical_changes_without_two_revisions": "UNKNOWN",
+        "jira_xray_integration": "NOT_APPLICABLE",
+        "mcp_and_external_ai_interoperability": "VERIFIED_SUPPORTED",
+        "onboarding_effort": "VERIFIED_PARTIAL",
+        "planning_time_change_impact": "VERIFIED_PARTIAL",
+        "pricing_and_tco": "VERIFIED_PARTIAL",
+        "proactive_jira_warnings": "NOT_APPLICABLE",
+        "self_hosted_deployment": "VERIFIED_SUPPORTED",
+        "superseded_requirements_detection": "NOT_APPLICABLE",
+        "vendor_independence": "VERIFIED_PARTIAL"
+      },
+      "name": "CodeScene"
+    },
+    "F8": {
+      "capabilities": {
+        "api_field_level_breaking_change_detection": "NOT_APPLICABLE",
+        "authorization_and_data_isolation": "VERIFIED_PARTIAL",
+        "automated_and_manual_test_impact": "VERIFIED_PARTIAL",
+        "automatic_requirements_traceability": "NOT_APPLICABLE",
+        "business_requirement_conflict_detection": "NOT_APPLICABLE",
+        "byok_and_local_models": "NOT_APPLICABLE",
+        "consumer_code_and_sdk_impact": "UNKNOWN",
+        "cross_repository_dependency_analysis": "VERIFIED_PARTIAL",
+        "cross_source_evidence_discovery": "VERIFIED_PARTIAL",
+        "cross_team_producer_consumer_impact": "UNKNOWN",
+        "database_schema_change_impact": "UNKNOWN",
+        "evidence_provenance_and_freshness": "VERIFIED_PARTIAL",
+        "explicit_uncertainty_and_abstention": "UNKNOWN",
+        "hypothetical_changes_without_two_revisions": "UNKNOWN",
+        "jira_xray_integration": "UNKNOWN",
+        "mcp_and_external_ai_interoperability": "UNKNOWN",
+        "onboarding_effort": "VERIFIED_PARTIAL",
+        "planning_time_change_impact": "VERIFIED_PARTIAL",
+        "pricing_and_tco": "UNKNOWN",
+        "proactive_jira_warnings": "UNKNOWN",
+        "self_hosted_deployment": "VERIFIED_UNSUPPORTED",
+        "superseded_requirements_detection": "NOT_APPLICABLE",
+        "vendor_independence": "VERIFIED_UNSUPPORTED"
+      },
+      "name": "Tricentis SeaLights"
+    },
+    "F9": {
+      "capabilities": {
+        "api_field_level_breaking_change_detection": "NOT_APPLICABLE",
+        "authorization_and_data_isolation": "VERIFIED_PARTIAL",
+        "automated_and_manual_test_impact": "UNKNOWN",
+        "automatic_requirements_traceability": "NOT_APPLICABLE",
+        "business_requirement_conflict_detection": "NOT_APPLICABLE",
+        "byok_and_local_models": "UNKNOWN",
+        "consumer_code_and_sdk_impact": "VERIFIED_SUPPORTED",
+        "cross_repository_dependency_analysis": "VERIFIED_SUPPORTED",
+        "cross_source_evidence_discovery": "VERIFIED_PARTIAL",
+        "cross_team_producer_consumer_impact": "VERIFIED_PARTIAL",
+        "database_schema_change_impact": "UNKNOWN",
+        "evidence_provenance_and_freshness": "VERIFIED_PARTIAL",
+        "explicit_uncertainty_and_abstention": "UNKNOWN",
+        "hypothetical_changes_without_two_revisions": "VERIFIED_PARTIAL",
+        "jira_xray_integration": "UNKNOWN",
+        "mcp_and_external_ai_interoperability": "VERIFIED_SUPPORTED",
+        "onboarding_effort": "VERIFIED_PARTIAL",
+        "planning_time_change_impact": "VERIFIED_PARTIAL",
+        "pricing_and_tco": "VERIFIED_PARTIAL",
+        "proactive_jira_warnings": "NOT_APPLICABLE",
+        "self_hosted_deployment": "VERIFIED_SUPPORTED",
+        "superseded_requirements_detection": "NOT_APPLICABLE",
+        "vendor_independence": "VERIFIED_PARTIAL"
+      },
+      "name": "Sourcegraph"
+    }
+  },
+  "kernector": {
+    "api_field_level_breaking_change_detection": {
+      "notes": "Related #735 / oasdiff G+ path; Kernector-native GA not claimed.",
+      "status": "EXPERIMENTAL"
+    },
+    "authorization_and_data_isolation": {
+      "notes": "RBAC / workspace isolation in platform; not a competitive invention.",
+      "status": "IMPLEMENTED"
+    },
+    "automated_and_manual_test_impact": {
+      "notes": "Xray impact scenarios; not GA.",
+      "status": "PLANNED"
+    },
+    "automatic_requirements_traceability": {
+      "notes": "Traceability hypothesis; not GA.",
+      "status": "PLANNED"
+    },
+    "business_requirement_conflict_detection": {
+      "notes": "Covered by frozen #734 scenarios; productization incomplete.",
+      "status": "PLANNED"
+    },
+    "byok_and_local_models": {
+      "notes": "Provider-agnostic / local model paths supported at platform level.",
+      "status": "IMPLEMENTED"
+    },
+    "consumer_code_and_sdk_impact": {
+      "notes": "Scenario dimension; not GA.",
+      "status": "PLANNED"
+    },
+    "cross_repository_dependency_analysis": {
+      "notes": "Graphify B/C and scenarios; product incomplete.",
+      "status": "PLANNED"
+    },
+    "cross_source_evidence_discovery": {
+      "notes": "Evidence protocol in #734; product surface limited.",
+      "status": "EXPERIMENTAL"
+    },
+    "cross_team_producer_consumer_impact": {
+      "notes": "API/Xray scenarios; not GA.",
+      "status": "PLANNED"
+    },
+    "database_schema_change_impact": {
+      "notes": "F10 future assessment; no approved GT scenario yet.",
+      "status": "PLANNED"
+    },
+    "evidence_provenance_and_freshness": {
+      "notes": "Protocol requirements; product UX incomplete.",
+      "status": "EXPERIMENTAL"
+    },
+    "explicit_uncertainty_and_abstention": {
+      "notes": "Safety gates / abstention in eval design; product enforcement incomplete.",
+      "status": "EXPERIMENTAL"
+    },
+    "hypothetical_changes_without_two_revisions": {
+      "notes": "Differentiator hypothesis; needs validation.",
+      "status": "PLANNED"
+    },
+    "jira_xray_integration": {
+      "notes": "Connectors/MCP paths exist in platform; planning-time reviewer not GA.",
+      "status": "EXPERIMENTAL"
+    },
+    "mcp_and_external_ai_interoperability": {
+      "notes": "MCP integrations are part of Kernector architecture (ADR 0017); change-impact agent productization separate.",
+      "status": "IMPLEMENTED"
+    },
+    "onboarding_effort": {
+      "notes": "Not measured as TTFUR benchmark yet; commercial onboarding metrics deferred to #725/#343.",
+      "status": "EXPERIMENTAL"
+    },
+    "planning_time_change_impact": {
+      "notes": "#734 Config A harness + AskKnowledge PoC; not product GA.",
+      "status": "EXPERIMENTAL"
+    },
+    "pricing_and_tco": {
+      "notes": "No invented pricing; commercial validation deferred to #725/#343.",
+      "status": "PLANNED"
+    },
+    "proactive_jira_warnings": {
+      "notes": "Entry hypothesis; not shipped.",
+      "status": "PLANNED"
+    },
+    "self_hosted_deployment": {
+      "notes": "Self-hosted deployment is a platform capability.",
+      "status": "IMPLEMENTED"
+    },
+    "superseded_requirements_detection": {
+      "notes": "Scenario coverage; not claimed as shipped feature.",
+      "status": "PLANNED"
+    },
+    "vendor_independence": {
+      "notes": "Core design goal vs single-vendor suite lock-in.",
+      "status": "IMPLEMENTED"
+    }
+  },
+  "measured_benchmark_results": "not_executed",
+  "source": "Derived from feature_matrix.json and COMPETITOR_CAPABILITY_KEYS. No scores invented.",
+  "verification_date": "2026-12-30"
+}

@@ -20,7 +20,7 @@
   "canonical_dashboard": "data/eval/spikes/734/deliverables/733/comparative_dashboard.html",
   "do_not_close_issue": true,
   "generator": "generate_733_report.py",
-  "history_path": "data/eval/spikes/734/deliverables/733/history/previous_runs/phase1",
+  "history_path": "data/eval/spikes/734/deliverables/733/history",
   "issue": 733,
   "phase": 2,
   "report_version": 2,

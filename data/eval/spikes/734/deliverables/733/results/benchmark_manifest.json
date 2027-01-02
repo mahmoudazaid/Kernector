@@ -12,6 +12,7 @@
     "H1": "exploratory_runtime_hybrid",
     "H2": "exploratory_runtime_hybrid"
   },
+  "created_for_issue": "#733",
   "dependencies": {
     "608": "closed",
     "734": "closed",
@@ -22,11 +23,11 @@
   },
   "dual_review_capacity": false,
   "eligible_core": 0,
-  "generated_from_commit": "5afdbd296460b8a8252ba69f3b4f00638a74deb8",
+  "generated_from_commit": "f4486d33c8700ea4fa7b9604fe2ff47e8ed60a0a",
   "generator": "generate_733_report.py",
   "gt_freeze_id": null,
   "input_hashes": {
-    "EVIDENCE.md": "ad49261202a343ea7f9a984c08e11ac6c14306e022dc4b20d04f61072b7d9998",
+    "EVIDENCE.md": "1213e7bad5f53a829761ec71ce486576517b1bd6b82c5d8d5cbfc17d900e4968",
     "benchmark_results.json": "bc4c8bc5f0a388eb231b8c4e4bf9ed108ab152fa769349c1553a3d508aac6f1e",
     "competitive_dashboard.html": "2a248aa441c4b3e807ca3c47601a4ad62ced5309b8df6cc14bde59ba5dadf21b",
     "feature_matrix.json": "da8829e772b6a3be18d346422d85962a39fe087fde85a06e55d360b9af1c0adb",
@@ -53,7 +54,8 @@
   "shopnova": {
     "approved_corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
     "corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
-    "integrity_status": "corpus_hash_drift_awaiting_reapproval",
-    "ticket_count": 589
-  }
+    "document_count": 589,
+    "integrity_status": "corpus_hash_drift_awaiting_reapproval"
+  },
+  "spike_issue": "#734"
 }

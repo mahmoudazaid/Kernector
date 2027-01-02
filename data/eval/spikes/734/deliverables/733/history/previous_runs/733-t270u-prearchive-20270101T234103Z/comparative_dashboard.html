@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>#733 t269u comparative dashboard — final owner-review consolidation</title>
+  <style>
+    :root {
+      --ink: #1b1f24;
+      --muted: #5b6470;
+      --line: #d5dbe3;
+      --paper: #f7f4ee;
+      --card: #fff;
+      --measured: #1f6b4a;
+      --hist: #8a5a12;
+      --doc: #1d4f86;
+      --unk: #6b7280;
+      --block: #8b2e2e;
+      --p0: #9b2335;
+      --p1: #b45309;
+      --p2: #1d4f86;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+      color: var(--ink);
+      background: var(--paper);
+      line-height: 1.45;
+    }
+    header {
+      padding: 20px 24px 12px;
+      border-bottom: 2px solid var(--ink);
+      background: #efe8dc;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.55rem; }
+    h2 { margin: 0 0 10px; font-size: 1.25rem; }
+    h3 { margin: 18px 0 8px; font-size: 1.05rem; }
+    .banner {
+      display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0;
+    }
+    .pill {
+      border: 1px solid var(--ink);
+      padding: 2px 8px;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      background: #fff;
+    }
+    .pill.exploratory { background: #f3e2b3; }
+    .pill.blocked { background: #efd0d0; }
+    nav, .filters {
+      padding: 10px 24px;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+    }
+    nav a, .filters button {
+      display: inline-block;
+      margin: 0 8px 6px 0;
+      color: var(--ink);
+      text-decoration: none;
+      border: 1px solid var(--line);
+      padding: 4px 8px;
+      background: #fff;
+      font: inherit;
+      cursor: pointer;
+    }
+    nav a:hover, .filters button:hover, .filters button.active {
+      background: #efe8dc;
+    }
+    main { padding: 16px 24px 48px; max-width: 1400px; }
+    section.tab {
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 16px 18px 20px;
+      margin: 0 0 16px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 10px 0 14px;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 5px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f3eee4; }
+    .cards { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+    .card {
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      min-width: 150px;
+      background: #fbfaf7;
+    }
+    .card strong { display: block; font-size: 1.15rem; }
+    .note { color: var(--muted); font-size: 0.95rem; }
+    .measured { color: var(--measured); font-weight: 700; }
+    .historical { color: var(--hist); font-weight: 700; }
+    .documented { color: var(--doc); font-weight: 700; }
+    .unknown { color: var(--unk); font-weight: 700; }
+    .blocked { color: var(--block); font-weight: 700; }
+    .barwrap {
+      display: grid;
+      grid-template-columns: 170px 1fr 70px;
+      gap: 6px;
+      align-items: center;
+      margin: 4px 0;
+      font-size: 13px;
+    }
+    .bar {
+      height: 12px;
+      background: #e6e1d6;
+      border: 1px solid var(--line);
+    }
+    .bar > span {
+      display: block;
+      height: 100%;
+      background: #2f5d50;
+    }
+    .heat td.s { background: #1f6b4a; color: #fff; }
+    .heat td.p { background: #c9a227; }
+    .heat td.n { background: #8b2e2e; color: #fff; }
+    .heat td.u { background: #9aa3ad; color: #fff; }
+    .heat td.a { background: #e5e7eb; }
+    .heat td.i { background: #dbeafe; }
+    .heat td.pl { background: #fde68a; }
+    .heat td.ni { background: #fecaca; }
+    code { font-size: 12px; }
+    .small { font-size: 12px; color: var(--muted); }
+    ul { margin-top: 6px; }
+    noscript { display: block; padding: 8px 24px; background: #fff3cd; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>#733 comparative dashboard — t269u final owner-review consolidation</h1>
+    <div class="banner">
+      <span class="pill exploratory">EXPLORATORY</span>
+      <span class="pill blocked">ACCEPTANCE INCONCLUSIVE</span>
+      <span class="pill">eligible_core = 0</span>
+      <span class="pill">Verification date 2027-01-01</span>
+      <span class="pill">t269u</span>
+    </div>
+    <p class="note">
+      Labels remain draft / unapproved / not dual-reviewed. Diagnostic and acceptance-grade results stay separate.
+      ShopNova, Private Project, and OpenAPI results stay in separate blocks.
+      N0/N1, N1–N6, and K0/K1 stay separately identified. Historical A–H scores are not mixed with later subset means.
+      Private corpus bodies, source, API specifications, credentials, and sensitive identifiers are omitted.
+      Previous t191u canonical dashboard and the dirty native-agent dashboard are archived as superseded snapshots.
+      This file is the one active comparative dashboard. Results are Not acceptance-grade.
+    </p>
+    <p class="small">
+      Legend:
+      <span class="measured">MEASURED</span> ·
+      <span class="historical">HISTORICAL</span> ·
+      <span class="documented">DOCUMENTED</span> ·
+      <span class="unknown">UNKNOWN / N/A</span> ·
+      <span class="blocked">BLOCKED</span>
+    </p>
+  </header>
+  <noscript>
+    JavaScript is off. All twelve sections remain visible below. Dataset filters and tab highlighting need JavaScript; tables and scores do not.
+  </noscript>
+  <nav id="tabs">
+    <a href="#exec">1. Executive Summary</a>
+    <a href="#objectives">2. Kernector Product Objectives</a>
+    <a href="#datasets">3. Dataset Coverage</a>
+    <a href="#configs">4. Architecture Configurations</a>
+    <a href="#graphify">5. Graphify Evaluation</a>
+    <a href="#oasdiff">6. oasdiff Evaluation</a>
+    <a href="#competitors">7. Competitor Matrix</a>
+    <a href="#objvs">8. Business Objectives vs Competitors</a>
+    <a href="#diff">9. Competitive Differentiation</a>
+    <a href="#arch">10. Architecture Decisions</a>
+    <a href="#roadmap">11. Roadmap Recommendations</a>
+    <a href="#accept">12. Evidence and Acceptance Status</a>
+  </nav>
+  <div class="filters" id="filters">
+    Dataset filter:
+    <button type="button" data-ds="all" class="active">All</button>
+    <button type="button" data-ds="shopnova">ShopNova</button>
+    <button type="button" data-ds="private">Private Project</button>
+    <button type="button" data-ds="openapi">OpenAPI</button>
+  </div>
+  <main>
+
+  <section id="exec" class="tab">
+    <h2>1. Executive Summary</h2>
+    <div class="cards">
+      <div class="card">Ready for owner review<strong>YES</strong></div>
+      <div class="card">Technical acceptance<strong>NO</strong></div>
+      <div class="card">Commercial differentiation<strong>INCONCLUSIVE</strong></div>
+      <div class="card">Architecture recommendation<strong>PARTIALLY</strong></div>
+      <div class="card">#733 disposition<strong>REMAIN OPEN</strong></div>
+      <div class="card">MVP architecture<strong>Hybrid RAG + oasdiff</strong></div>
+    </div>
+    <p>
+      Technical acceptance is not achieved. <a href="https://github.com/mahmoudazaid/Kernector/issues/734">#734</a> gates remain unmet:
+      Precision ≥90% and Recall ≥80% on the lower 95% CI, evidence traceability 100%,
+      ≥30 dual-reviewed core cases, frozen methodology, and owner approval.
+      Current <code>eligible_core=0</code>. Corpus hashes await reapproval. Dual-review capacity is false.
+    </p>
+    <p>
+      Latest <span class="measured">MEASURED</span> diagnostic Hybrid RAG comparison on five ShopNova tuning cases:
+      K0 impact F1 0.792; K1 impact F1 0.558. Graphify increased key-fact coverage (+0.100) and citation grounding (+0.020)
+      and reduced impact precision. This five-case result is not a universal Graphify conclusion.
+    </p>
+    <p>
+      Native Claude Code Graphify on the same five cases: N0s and N1s impact F1 both 0.917.
+      Historical t177u 30-case N0/N1 remains historical only (impact F1 0.910 / 0.836).
+    </p>
+    <p>
+      oasdiff native engine is retained as the contract-diff engine. Current Kernector classification mapping
+      matches native oasdiff on the v2 controlled set (P 1.0 / R 0.667 / F1 0.800) with one unknown.
+      Proposed <code>eval.compat.v2</code> overlay scored 1.0 on that set; production ADR 0021 mapping is unchanged.
+      Downstream consumer impact remains UNKNOWN (n=15).
+    </p>
+    <p>
+      Minimum effective architecture for MVP: retain Hybrid RAG, project intelligence, workspace isolation, BYOK,
+      domain packs, Xray connectors, and the oasdiff contract-change path. Defer production Graphify (<a href="https://github.com/mahmoudazaid/Kernector/issues/731">#731</a>)
+      and GraphRAG (<a href="https://github.com/mahmoudazaid/Kernector/issues/656">#656</a>). Planning-time impact workflow remains planned (<a href="https://github.com/mahmoudazaid/Kernector/issues/742">#742</a>, <a href="https://github.com/mahmoudazaid/Kernector/issues/745">#745</a>, <a href="https://github.com/mahmoudazaid/Kernector/issues/712">#712</a>).
+    </p>
+    <p>
+      No competitor hands-on accuracy comparison is available. F6 and F13 have limited public-fixture probes,
+      not Kernector-equivalent accuracy scores. F14 Graphify Commercial is documentation-only.
+      Commercial recommendations stay hypotheses until <a href="https://github.com/mahmoudazaid/Kernector/issues/725">#725</a> and <a href="https://github.com/mahmoudazaid/Kernector/issues/343">#343</a>.
+    </p>
+    <h3>t269u remesure — technical readiness versus exploratory findings</h3>
+    <p>
+      Technical acceptance remains NO. Owner decisions recorded 2027-01-01: PRs #768, #770, and #772 merged;
+      <a href="https://github.com/mahmoudazaid/Kernector/issues/677">#677</a> and
+      <a href="https://github.com/mahmoudazaid/Kernector/issues/690">#690</a> stay deferred.
+      Unsupported capabilities are evaluation limitations. Docker api/mcp/web healthy with OOMKilled=false.
+      Xray Cloud authentication HTTP 200. Canonical corpus 589 items; original types Test 303, Test Plan 2, Test Execution 1
+      recovered from descriptions after Jira Cloud remapped those issues to Task. Jira resync unchanged 589; GitHub unchanged 51.
+      Hybrid RAG 8 ShopNova hits; local isolation 0; code identifier capture_phase2.py score 1.0; openapi.yaml top hit; citations 8/8 retrieve-level.
+    </p>
+    <p>
+      Exploratory native scores against draft Ground Truth, five tuning cases, held-out 0:
+      N1 impact F1 0.917; N2 0.850; N3 0.917; N4 0.917 partially supported where #677 search_knowledge is required;
+      N5 0.510; N6 0.476 partially supported where #677 search_knowledge is required.
+      Config D remesure finding_count 2, elapsed_ms 1280; historical overlay 652 preserved.
+      Graphify retrieval probe SHN-187 ok, 127 hits; this is retrieval, not a new impact F1.
+      Config G live adapter remains unwired and was not simulated.
+      Claude Code 2.1.358 and Cursor agent 2026.12.29-c9d2c23 have Kernector and Atlassian MCP connected.
+      F1 Rovo Chat remains BLOCKED_NO_ACCESS.
+      Chat AskKnowledge remesure was not run: workspace_ai_profiles=0; no profile was fabricated.
+      Attachment-dependent scenarios were excluded because #690 remains deferred.
+    </p>
+  </section>
+
+  <section id="objectives" class="tab">
+    <h2>2. Kernector Product Objectives</h2>
+    <p class="note">Statuses verified against current repository code, accepted ADRs, and the GitHub backlog on 2027-01-01. Planned tickets are not treated as existing functionality. PRs #768, #770, and #772 are merged. #677 and #690 remain deferred.</p>
+    <table>
+      <tr>
+        <th>Objective</th><th>Kernector current</th><th>Kernector planned</th><th>Repository / backlog evidence</th>
+      </tr>
+      <tr>
+        <td>OBJ-01 Impacted business requirements and capabilities</td>
+        <td>PARTIALLY_IMPLEMENTED</td>
+        <td>PLANNED <a href="https://github.com/mahmoudazaid/Kernector/issues/745">#745</a></td>
+        <td>Project intelligence and Jira connectors exist (ADR 0011). No planning-time requirement-impact workflow in product HTTP/UI.</td>
+      </tr>
+      <tr>
+        <td>OBJ-02 Impacted producer APIs and services</td>
+        <td>PARTIALLY_IMPLEMENTED</td>
+        <td>PLANNED <a href="https://github.com/mahmoudazaid/Kernector/issues/726">#726</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/728">#728</a></td>
+        <td>Contract-change application, oasdiff adapter, and persisted revisions exist (ADR 0021). No contract HTTP route or web UI found.</td>
+      </tr>
+      <tr>
+        <td>OBJ-03 Impacted consumers, teams and repositories</td>
+        <td>NOT_IMPLEMENTED</td>
+        <td>PLANNED <a href="https://github.com/mahmoudazaid/Kernector/issues/712">#712</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/729">#729</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/730">#730</a></td>
+        <td>Consumer matching, team notification, and planning-time consumer reports are open tickets.</td>
+      </tr>
+      <tr>
+        <td>OBJ-04 Impacted code, functions and dependencies</td>
+        <td>PARTIALLY_IMPLEMENTED</td>
+        <td>PLANNED <a href="https://github.com/mahmoudazaid/Kernector/issues/731">#731</a></td>
+        <td>Hybrid RAG retrieval exists (default off). Production Graphify adapter is absent. ADR 0022 is Proposed, not Accepted.</td>
+      </tr>
+      <tr>
+        <td>OBJ-05 Impacted API endpoints and fields</td>
+        <td>PARTIALLY_IMPLEMENTED</td>
+        <td>PLANNED <a href="https://github.com/mahmoudazaid/Kernector/issues/727">#727</a></td>
+        <td>oasdiff findings exist in the contract-change path. Field extraction ticket remains open.</td>
+      </tr>
+      <tr>
+        <td>OBJ-06 Impacted automated and manual tests, including Xray</td>
+        <td>PARTIALLY_IMPLEMENTED</td>
+        <td>PLANNED <a href="https://github.com/mahmoudazaid/Kernector/issues/743">#743</a></td>
+        <td>Xray connector and pack tools exist. Affected-test identification is not an existing impact workflow.</td>
+      </tr>
+      <tr>
+        <td>OBJ-07 Impacted documentation and existing work items</td>
+        <td>PARTIALLY_IMPLEMENTED</td>
+        <td>PLANNED <a href="https://github.com/mahmoudazaid/Kernector/issues/742">#742</a></td>
+        <td>Document sync, citations (ADR 0020), and project relationships exist. Cross-source impact report remains open.</td>
+      </tr>
+      <tr>
+        <td>OBJ-08 Contradictions, conflicts, breaking changes and regression risks</td>
+        <td>PARTIALLY_IMPLEMENTED</td>
+        <td>PLANNED <a href="https://github.com/mahmoudazaid/Kernector/issues/714">#714</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/662">#662</a></td>
+        <td>oasdiff can classify breaking contract changes. Requirement contradiction detection is not implemented.</td>
+      </tr>
+      <tr>
+        <td>OBJ-09 Evidence-backed findings and explicit uncertainty</td>
+        <td>PARTIALLY_IMPLEMENTED</td>
+        <td>PLANNED</td>
+        <td>Citation navigation and fail-closed unknown handling exist. Dual-reviewed impact evidence protocol is not frozen.</td>
+      </tr>
+    </table>
+    <h3>Additional comparison dimensions</h3>
+    <table>
+      <tr><th>Dimension</th><th>Status</th><th>Evidence</th></tr>
+      <tr><td>Planning-time versus implementation-time impact</td><td>PLANNED</td><td><a href="https://github.com/mahmoudazaid/Kernector/issues/734">#734</a> closed as spike; product path <a href="https://github.com/mahmoudazaid/Kernector/issues/715">#715</a>. Current results are implementation-adjacent snapshot evaluations.</td></tr>
+      <tr><td>Cross-source analysis</td><td>PARTIALLY_IMPLEMENTED</td><td>Jira, GitHub, documents, Xray connectors and project relationships exist. Unified impact assembly is not shipped.</td></tr>
+      <tr><td>Cross-repository and cross-team impact</td><td>PLANNED</td><td>GitHub connector exists. Cross-team consumer impact tickets remain open.</td></tr>
+      <tr><td>Project intelligence and contextual understanding</td><td>IMPLEMENTED</td><td>ADR 0011; <code>application/project/</code>, <code>application/relationship/</code>, HTTP project routes.</td></tr>
+      <tr><td>Security, authorization and workspace isolation</td><td>IMPLEMENTED</td><td>ADR 0006, 0014, 0016; RBAC routes and workspace-scoped stores.</td></tr>
+      <tr><td>BYOK and vendor independence</td><td>IMPLEMENTED</td><td>Workspace credential vault, system AI routes, AI providers panel. Hybrid RAG can use configured providers.</td></tr>
+      <tr><td>Domain-agnostic architecture and domain packs</td><td>IMPLEMENTED</td><td>ADR 0001 / 0007; <code>packs/software_delivery/</code>.</td></tr>
+      <tr><td>User-facing workflow integration</td><td>PARTIALLY_IMPLEMENTED</td><td>Chat, projects, settings UI exist. Planning-time change-impact UI does not.</td></tr>
+    </table>
+  </section>
+
+  <section id="datasets" class="tab">
+    <h2>3. Dataset Coverage</h2>
+    <p class="note">No new datasets were generated. Missing evidence is not reconstructed. Unknown impacts are not scored as negatives.</p>
+
+    <div data-ds="shopnova">
+      <h3>Dataset 1 — ShopNova</h3>
+      <table>
+        <tr><th>Item</th><th>Coverage status</th><th>Notes</th></tr>
+        <tr><td>ShopNova Jira corpus</td><td>AVAILABLE / EXECUTED diagnostic</td><td>589 tickets. Observed hash differs from approved hash. Integrity: corpus_hash_drift_awaiting_reapproval.</td></tr>
+        <tr><td>ShopNova source snapshot</td><td>AVAILABLE / EXECUTED diagnostic</td><td>65 files. Snapshot tree is the evaluated source. Recorded HEAD does not identify the evaluated snapshot.</td></tr>
+        <tr><td>ERPNext and Frappe source snapshots / pins</td><td>AVAILABLE / PARTIALLY_EXECUTED</td><td>ERPNext pin dirty on islands/yarn.lock; Frappe pin clean. GT cites no Frappe source. K0/K1 indexed ShopNova only.</td></tr>
+        <tr><td>Requirements, bugs, linked tests</td><td>AVAILABLE</td><td>Corpus type counts include 55 bugs, 131 user stories, 303 tests. Acceptance criteria present on ShopNova baseline. t269u original-key map 589/589. Original Test Plan SHN-595 now live SHN-397; SHN-663 now live SHN-276; original Test Execution SHN-627 now live SHN-421. Live Jira types after remap: Epic 12, Story 169, Bug 55, Task 350, Sub-task 3. Types were not fabricated.</td></tr>
+        <tr><td>t269u Xray and relationship reconcile</td><td>EXECUTED diagnostic</td><td>Xray Cloud authenticate HTTP 200. GraphQL getTests total 0 after remap. Live unique issuelinks 395: Test 295, Relates 96, Blocks 2, Duplicate 2. Xray containment is not live Jira issuelinks. Remaining gaps are evaluation limitations.</td></tr>
+        <tr><td>Shared Ground Truth v1</td><td>AVAILABLE / BLOCKED for acceptance</td><td>Unfrozen. Code-dependency and change-impact candidates exist. eligible_core=0.</td></tr>
+        <tr><td>Prospective Ground Truth v2</td><td>AVAILABLE / BLOCKED for acceptance</td><td>Draft PROS-001..030 plus 3 replacement change-impact candidates. Independent dual review missing.</td></tr>
+        <tr><td>Graphify and RAG execution results</td><td>EXECUTED diagnostic</td><td>t170u retrieval, t177u N0/N1, t185u N0s/N1s, t190u K0/K1. Not acceptance-grade.</td></tr>
+        <tr><td>Competitor results</td><td>PARTIALLY_EXECUTED</td><td>Hands-on F6/F13 public probes only. Other competitors BLOCKED or FAILED_EXECUTION. No ShopNova competitor accuracy scores.</td></tr>
+      </table>
+      <p>ShopNova relationship-retrieval coverage 0.9801 on 589 tickets is exploratory corpus coverage, not impact Precision/Recall.</p>
+    </div>
+
+    <div data-ds="private">
+      <h3>Dataset 2 — Private Project</h3>
+      <p class="note">Local-only authorized evidence. Identifiers, ticket bodies, and specification contents are omitted.</p>
+      <table>
+        <tr><th>Item</th><th>Coverage status</th><th>Notes</th></tr>
+        <tr><td>Private Jira corpus</td><td>AVAILABLE / PARTIALLY_EXECUTED</td><td>is_private=true. item_count allowlisted. integrity_status=corpus_hash_drift_awaiting_reapproval. acceptance_status=INCONCLUSIVE.</td></tr>
+        <tr><td>Software requirements and bugs</td><td>AVAILABLE</td><td>Local corpus inventory exists. Ticket bodies and type counts stay local-only.</td></tr>
+        <tr><td>Test cases and associated evidence</td><td>AVAILABLE</td><td>Local test inventory exists. Field-population counts stay local-only.</td></tr>
+        <tr><td>Source code</td><td class="blocked">BLOCKED</td><td>source_repo_present=false. No source reconstruction.</td></tr>
+        <tr><td>API specifications</td><td>AVAILABLE local-only</td><td>Two distinct private specifications plus controlled mutation files. Same-contract historical revision pairs = 0.</td></tr>
+        <tr><td>Kernector evaluation results</td><td>PARTIALLY_EXECUTED diagnostic</td><td>Impact P/R/F1 null. Config A/B/E/F/G blocked. Config C Graphify ID probe measured; F1 null. Retrieval coverage scores stay local-only. t269u kept Private Project results separate; private bodies omitted; no competitor upload. AskKnowledge remesure was not run.</td></tr>
+        <tr><td>Competitor evaluation results</td><td class="blocked">BLOCKED</td><td>Private content must not be transmitted to competitor services.</td></tr>
+        <tr><td>Private change-impact candidates</td><td>NOT_EXECUTED</td><td>0 approved change-impact cases. Unknown impacts are not scored as negatives.</td></tr>
+      </table>
+      <p>Private Project results are not extrapolated from ShopNova scores. Structural ticket-count similarity is not treated as equivalent evidence.</p>
+    </div>
+
+    <div data-ds="openapi">
+      <h3>Dataset 3 — Real OpenAPI specifications</h3>
+      <table>
+        <tr><th>Item</th><th>Coverage status</th><th>Notes</th></tr>
+        <tr><td>Real private API specifications</td><td>AVAILABLE local-only / PARTIALLY_EXECUTED</td><td>Identical-pair probes succeeded. Same-contract revision pairs remain 0, so dataset D/E scoring on the private corpus is BLOCKED.</td></tr>
+        <tr><td>Genuine historical revision pairs v1</td><td>PARTIALLY_EXECUTED</td><td>5 historical pairs; 1 eligible after independent validation. 4 excluded as independently invalid.</td></tr>
+        <tr><td>Controlled mutation pairs v1</td><td>EXECUTED diagnostic</td><td>38 scenarios; 28 executed; 10 N/A.</td></tr>
+        <tr><td>Public OpenAPI revision pairs v2</td><td>EXECUTED diagnostic</td><td>2 historical (1 valid, 1 validation-negative) + 8 controlled (3 breaking / 5 non-breaking).</td></tr>
+        <tr><td>oasdiff native results</td><td>EXECUTED diagnostic</td><td>See oasdiff tab. Historical and controlled results stay separate.</td></tr>
+        <tr><td>Current Kernector classification</td><td>EXECUTED diagnostic</td><td>ADR 0021 mapping. One v2 controlled case remained unknown.</td></tr>
+        <tr><td>Proposed evaluation mapping</td><td>EXECUTED diagnostic</td><td>eval.compat.v2 overlay. Not a production mapping change.</td></tr>
+        <tr><td>API consumer / downstream-impact evidence</td><td class="unknown">UNKNOWN</td><td>15 downstream cases remain UNKNOWN. Unknown is not a negative.</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section id="configs" class="tab">
+    <h2>4. Architecture Configurations</h2>
+    <p class="note">P/R/F1 remain null on acceptance scoring. Cost is N/A unless a measured USD value exists. Models, datasets, and protocols are not mixed.</p>
+
+    <div data-ds="shopnova">
+      <h3>Historical Config A–H — ShopNova / pets fixtures <span class="historical">HISTORICAL EXPLORATORY</span></h3>
+      <table>
+        <tr>
+          <th>Config</th><th>n</th><th>P</th><th>R</th><th>F1</th><th>Citation</th><th>Latency p50/p95 ms</th><th>Cost</th><th>Status</th>
+        </tr>
+        <tr><td>A Baseline RAG</td><td>30</td><td>N/A</td><td>N/A</td><td>N/A</td><td>0.283</td><td>1362.5 / 2990.8</td><td>N/A</td><td>exploratory_partial</td></tr>
+        <tr><td>B Graphify-assisted RAG</td><td>30</td><td>N/A</td><td>N/A</td><td>N/A</td><td>0.491</td><td>1542.5 / 2815.8</td><td>N/A</td><td>exploratory_partial</td></tr>
+        <tr><td>C Graphify-primary</td><td>30</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>1689.5 / 3311.4</td><td>N/A</td><td>exploratory_partial</td></tr>
+        <tr><td>D oasdiff standalone</td><td>1</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>652 / 652</td><td>N/A</td><td>pets fixture runtime; corpus pairs 0; t269u remesure elapsed_ms 1280 finding_count 2; overlay D.json still 652</td></tr>
+        <tr><td>E oasdiff + AI + cross-source</td><td>30</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>46686 / 91663</td><td>N/A</td><td>exploratory_runtime_hybrid; 17 successful; historical run did not provide oasdiff findings to the model</td></tr>
+        <tr><td>F Competitors</td><td>0</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>documentation_verified</td></tr>
+        <tr><td>G External toolchain</td><td>0</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td class="blocked">blocked_stub; live adapter unwired; host Claude Code 2.1.358 present; not simulated</td></tr>
+        <tr><td>G+oasdiff</td><td>0</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td class="blocked">blocked</td></tr>
+        <tr><td>H1 RAG + Graphify + oasdiff</td><td>30</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>51219.5 / 105895.3</td><td>N/A</td><td>exploratory_runtime_hybrid; 22 successful; historical run did not provide oasdiff findings to the model</td></tr>
+        <tr><td>H2 Graphify-primary + oasdiff</td><td>30</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>19568 / 22639.2</td><td>N/A</td><td>exploratory_runtime_hybrid; 30 successful; historical run did not provide oasdiff findings to the model</td></tr>
+      </table>
+      <h3>Latency comparison — historical Config A–H p50 (ms)</h3>
+      <div class="barwrap"><span>D</span><div class="bar"><span style="width:1%"></span></div><span>652</span></div>
+      <div class="barwrap"><span>A</span><div class="bar"><span style="width:3%"></span></div><span>1363</span></div>
+      <div class="barwrap"><span>B</span><div class="bar"><span style="width:3%"></span></div><span>1543</span></div>
+      <div class="barwrap"><span>C</span><div class="bar"><span style="width:3%"></span></div><span>1690</span></div>
+      <div class="barwrap"><span>H2</span><div class="bar"><span style="width:38%"></span></div><span>19568</span></div>
+      <div class="barwrap"><span>E</span><div class="bar"><span style="width:91%"></span></div><span>46686</span></div>
+      <div class="barwrap"><span>H1</span><div class="bar"><span style="width:100%"></span></div><span>51220</span></div>
+      <p class="small">Scale max = H1 p50. These latencies are not comparable to later K0/K1 or N0s/N1s means.</p>
+    </div>
+
+    <div data-ds="shopnova">
+      <h3>t170u diagnostic file retrieval — ShopNova prospective <span class="historical">HISTORICAL DIAGNOSTIC</span></h3>
+      <p>Lexical file retrieval is not Hybrid RAG. Dependency and end-to-end impact were unscored. Config A ask and Config G MCP were BLOCKED.</p>
+      <table>
+        <tr><th>System</th><th>Split</th><th>n</th><th>P</th><th>R</th><th>F1</th><th>FP</th><th>FN</th></tr>
+        <tr><td>Lexical RAG</td><td>tuning</td><td>15</td><td>0.054</td><td>0.638</td><td>0.098</td><td>335</td><td>13</td></tr>
+        <tr><td>Lexical RAG</td><td>held-out</td><td>15</td><td>0.061</td><td>0.711</td><td>0.111</td><td>334</td><td>11</td></tr>
+        <tr><td>Integrated Graphify G7</td><td>tuning</td><td>15</td><td>0.035</td><td>0.404</td><td>0.063</td><td>338</td><td>20</td></tr>
+        <tr><td>Integrated Graphify G7</td><td>held-out</td><td>15</td><td>0.068</td><td>0.517</td><td>0.113</td><td>265</td><td>18</td></tr>
+        <tr><td>Native Graphify G1</td><td>tuning</td><td>15</td><td>0.027</td><td>0.438</td><td>0.049</td><td>1804</td><td>19</td></tr>
+        <tr><td>Native Graphify G1</td><td>held-out</td><td>15</td><td>0.031</td><td>0.517</td><td>0.057</td><td>660</td><td>18</td></tr>
+      </table>
+      <h3>t170u held-out retrieval F1</h3>
+      <div class="barwrap"><span>Lexical RAG</span><div class="bar"><span style="width:98%"></span></div><span>0.111</span></div>
+      <div class="barwrap"><span>Integrated G7</span><div class="bar"><span style="width:100%"></span></div><span>0.113</span></div>
+      <div class="barwrap"><span>Native G1</span><div class="bar"><span style="width:50%"></span></div><span>0.057</span></div>
+    </div>
+
+    <div data-ds="shopnova">
+      <h3>Latest measured diagnostic — K0 / K1 Hybrid RAG <span class="measured">MEASURED</span></h3>
+      <p>DeepSeek v4.1 Flash + qwen3-embedding-8b. Five tuning cases. Held-out n=0. Cost per call N/A. Index + eval usage delta $0.011570.</p>
+      <table>
+        <tr><th>Config</th><th>n</th><th>Coverage</th><th>Impact P</th><th>Impact R</th><th>Impact F1</th><th>Kind-exact dep F1</th><th>File-pair F1</th><th>Citation</th><th>FP</th><th>Tokens</th><th>Latency ms</th><th>Cost</th></tr>
+        <tr><td>K0 Hybrid RAG</td><td>5</td><td>0.573</td><td>0.708</td><td>1.000</td><td>0.792</td><td>0.000</td><td>0.313</td><td>0.811</td><td>0.800</td><td>9039</td><td>5211</td><td>N/A</td></tr>
+        <tr><td>K1 Hybrid RAG + Graphify</td><td>5</td><td>0.673</td><td>0.396</td><td>1.000</td><td>0.558</td><td>0.100</td><td>0.300</td><td>0.832</td><td>1.800</td><td>11554</td><td>6030</td><td>N/A</td></tr>
+      </table>
+      <h3>K0 / K1 impact F1</h3>
+      <div class="barwrap"><span>K0</span><div class="bar"><span style="width:79%"></span></div><span>0.792</span></div>
+      <div class="barwrap"><span>K1</span><div class="bar"><span style="width:56%"></span></div><span>0.558</span></div>
+      <p>PROS-004 empty required-impact gold is unscored. Mean impact F1 is over four scored cases. n=5 is insufficient for statistical superiority.</p>
+      <h3>t269u native-agent exploratory scores N1–N6 <span class="measured">MEASURED diagnostic</span></h3>
+      <p>Draft Ground Truth. Five tuning cases. Held-out n=0. Not acceptance-grade. Identical cases and evidence access. N4 and N6 are partially supported where #677 search_knowledge is required.</p>
+      <table>
+        <tr><th>Config</th><th>n</th><th>Impact F1</th><th>File-pair F1</th><th>Citation</th><th>Latency ms</th><th>Cost USD</th><th>Status</th></tr>
+        <tr><td>N1 Claude Code native retrieval</td><td>5</td><td>0.917</td><td>0.315</td><td>0.915</td><td>41850</td><td>0.385</td><td>exploratory; not rerun</td></tr>
+        <tr><td>N2 Claude Code + Jira MCP + oasdiff</td><td>5</td><td>0.850</td><td>0.276</td><td>0.896</td><td>64937</td><td>0.489</td><td>exploratory; not rerun</td></tr>
+        <tr><td>N3 Claude Code + Graphify + Jira MCP + oasdiff</td><td>5</td><td>0.917</td><td>0.277</td><td>0.910</td><td>45866</td><td>0.438</td><td>exploratory; not rerun</td></tr>
+        <tr><td>N4 Claude Code + Kernector MCP</td><td>5</td><td>0.917</td><td>0.326</td><td>0.915</td><td>37564</td><td>0.354</td><td>exploratory; partially supported; #677</td></tr>
+        <tr><td>N5 Cursor + Jira MCP + oasdiff</td><td>5</td><td>0.510</td><td>0.245</td><td>0.899</td><td>169428</td><td>N/A</td><td>exploratory; cost NOT_MEASURABLE</td></tr>
+        <tr><td>N6 Cursor + Kernector MCP</td><td>5</td><td>0.476</td><td>0.203</td><td>0.891</td><td>142157</td><td>N/A</td><td>exploratory; partially supported; #677</td></tr>
+      </table>
+      <p>AskKnowledge A/B/C/E/H remesure was not run because workspace_ai_profiles=0. Historical overlay scores remain. Config G was not simulated.</p>
+    </div>
+
+    <div data-ds="private">
+      <h3>Private Project configuration status</h3>
+      <table>
+        <tr><th>Config</th><th>Status</th><th>P/R/F1</th><th>Reason</th></tr>
+        <tr><td>A</td><td class="blocked">BLOCKED</td><td>N/A</td><td>Private content cannot go to unauthorized providers. No local embedding model for the earlier probe.</td></tr>
+        <tr><td>B / E / G</td><td class="blocked">BLOCKED</td><td>N/A</td><td>Depends on blocked A, missing Graphify product path, or missing MCP session.</td></tr>
+        <tr><td>C Graphify ID probe</td><td>EXECUTED diagnostic</td><td>N/A</td><td>Diagnostic probe measured. Coverage, latency, and F1 stay local-only except F1 null.</td></tr>
+        <tr><td>Relationship probe</td><td>EXECUTED diagnostic</td><td>N/A</td><td>Coverage and related-ticket counts stay local-only.</td></tr>
+        <tr><td>D</td><td>PARTIALLY_EXECUTED</td><td>N/A</td><td>Identical-pair probes only. Applicable revision pairs = 0.</td></tr>
+        <tr><td>F competitors</td><td class="blocked">BLOCKED</td><td>N/A</td><td>Private corpus must not be sent to competitor tenants.</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section id="graphify" class="tab">
+    <h2>5. Graphify Evaluation</h2>
+    <p>
+      Graphify Open Source and Graphify Commercial (F14) are separate products.
+      OSS was evaluated through existing native and integrated results.
+      Commercial Graphify is documentation-only; hands-on NOT_EXECUTED; performance INCONCLUSIVE.
+    </p>
+    <div data-ds="shopnova">
+      <h3>Native Graphify vs coding agent — t185u N0s / N1s <span class="measured">MEASURED diagnostic</span></h3>
+      <p>Claude Opus. Same five tuning cases as K0/K1. Not mixed with DeepSeek Hybrid RAG scores.</p>
+      <table>
+        <tr><th>Config</th><th>n</th><th>Coverage</th><th>Impact F1</th><th>File-pair F1</th><th>Kind-exact</th><th>Citation</th><th>Tokens</th><th>Latency ms</th><th>Cost USD</th></tr>
+        <tr><td>N0s native agent</td><td>5</td><td>0.720</td><td>0.917</td><td>0.341</td><td>0.000</td><td>0.872</td><td>118135</td><td>39890</td><td>0.463</td></tr>
+        <tr><td>N1s native Graphify</td><td>5</td><td>0.720</td><td>0.917</td><td>0.343</td><td>0.000</td><td>0.862</td><td>155191</td><td>40738</td><td>0.464</td></tr>
+      </table>
+      <h3>Historical t177u 30-case forced Graphify <span class="historical">HISTORICAL</span></h3>
+      <table>
+        <tr><th>Config</th><th>n</th><th>Coverage</th><th>Impact P</th><th>Impact R</th><th>Impact F1</th><th>File-pair F1</th><th>Dep F1</th><th>Citation</th><th>Tokens</th><th>Latency ms</th><th>Cost USD</th></tr>
+        <tr><td>N0</td><td>30</td><td>0.826</td><td>0.958</td><td>0.896</td><td>0.910</td><td>0.244</td><td>0.013</td><td>0.936</td><td>129750</td><td>34697</td><td>0.459</td></tr>
+        <tr><td>N1 forced Graphify</td><td>30</td><td>0.809</td><td>0.885</td><td>0.833</td><td>0.836</td><td>0.191</td><td>0.017</td><td>0.928</td><td>168043</td><td>57680</td><td>0.563</td></tr>
+      </table>
+      <h3>Graphify incremental-value comparison</h3>
+      <table>
+        <tr><th>Comparison</th><th>Impact F1 delta</th><th>Coverage delta</th><th>File-pair delta</th><th>Interpretation</th></tr>
+        <tr><td>N1s − N0s (5-case, Claude)</td><td>0.000</td><td>0.000</td><td>+0.002</td><td>No impact or coverage gain; more tokens.</td></tr>
+        <tr><td>K1 − K0 (5-case, DeepSeek Hybrid RAG)</td><td>−0.233</td><td>+0.100</td><td>−0.013</td><td>Coverage up; impact precision down. Do not generalize.</td></tr>
+        <tr><td>N1 − N0 (30-case historical, forced tools)</td><td>−0.074</td><td>−0.017</td><td>−0.053</td><td>Forced query/path/explain/affected is not native skill usage.</td></tr>
+        <tr><td>t170u G7 − lexical RAG held-out F1</td><td>N/A</td><td>N/A</td><td>N/A</td><td>Retrieval F1 0.113 vs 0.111; still low precision. Different protocol. Zero-overlap cases score F1=0.0.</td></tr>
+      </table>
+      <h3>Framework relationship gaps on evaluated snapshots</h3>
+      <table>
+        <tr><th>Graph</th><th>Nodes</th><th>DocType JSON in graph</th><th>JS↔Python edges</th><th>hooks incident edges</th></tr>
+        <tr><td>ShopNova snapshot</td><td>173</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td>ERPNext snapshot</td><td>38112</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td>Frappe snapshot</td><td>62306</td><td>1</td><td>4</td><td>144</td></tr>
+      </table>
+      <p>K0/K1 did not retrieve <code>hooks.py</code>. ShopNova graph has 0 DocType JSON nodes. Native merge produced 0 file-tagged cross-repository edges. Custom framework enrichment was not rerun.</p>
+      <h3>t269u native Graphify versus integrated Graphify</h3>
+      <p>Native Graphify is the OSS CLI used by coding agents. Integrated Graphify is the Kernector evaluation overlay. Production Graphify adapter remains unimplemented (<a href="https://github.com/mahmoudazaid/Kernector/issues/731">#731</a>). N1s minus N0s impact F1 is 0.000. K1 minus K0 impact F1 is −0.233. t170u G1 native held-out retrieval F1 is 0.057 versus G7 integrated 0.113. t269u Graphify retrieval probe SHN-187 ok, 127 hits, 19626.6 ms. The probe is retrieval evidence. No new impact F1 was invented from it. Native N3 exploratory impact F1 remains 0.917 on the five tuning cases. Decision: DEFER native and integrated production Graphify until frozen evaluation shows incremental value.</p>
+    </div>
+    <p>Official Graphify ERPNext six-question benchmark remains a methodology-inspired replication. Published vendor scores are not Kernector-measured results.</p>
+  </section>
+
+  <section id="oasdiff" class="tab">
+    <h2>6. oasdiff Evaluation</h2>
+    <div data-ds="openapi">
+      <h3>v1 historical eligible pair <span class="historical">HISTORICAL</span></h3>
+      <p>n=1. Accuracy 1.0. F1 undefined because there were no positive gold labels. Four of five historical pairs were independently invalid and excluded.</p>
+      <h3>v1 controlled mutations <span class="historical">HISTORICAL DIAGNOSTIC</span></h3>
+      <table>
+        <tr><th>Mapper</th><th>n executed</th><th>P</th><th>R</th><th>F1</th><th>Accuracy</th><th>Exact</th></tr>
+        <tr><td>t137u native / mapping</td><td>28 of 38</td><td>1.000</td><td>0.833</td><td>0.909</td><td>0.929</td><td>24/28</td></tr>
+        <tr><td>t143u eval.compat.v2</td><td>28</td><td>1.000</td><td>1.000</td><td>1.000</td><td>N/A</td><td>28/28</td></tr>
+        <tr><td>Production ADR 0021 mapping</td><td>28</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>24/28</td></tr>
+      </table>
+      <h3>v2 controlled mutations <span class="measured">LATEST MEASURED diagnostic</span></h3>
+      <table>
+        <tr><th>Mapper</th><th>n</th><th>P</th><th>R</th><th>F1</th><th>Accuracy</th><th>Unknown</th></tr>
+        <tr><td>Native oasdiff</td><td>8</td><td>1.000</td><td>0.667</td><td>0.800</td><td>0.875</td><td>0</td></tr>
+        <tr><td>Kernector ADR 0021 mapping</td><td>8</td><td>1.000</td><td>0.667</td><td>0.800</td><td>0.857</td><td>1</td></tr>
+        <tr><td>Proposed eval.compat.v2</td><td>8</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0</td></tr>
+      </table>
+      <h3>v2 controlled F1</h3>
+      <div class="barwrap"><span>Native oasdiff</span><div class="bar"><span style="width:80%"></span></div><span>0.800</span></div>
+      <div class="barwrap"><span>Kernector mapping</span><div class="bar"><span style="width:80%"></span></div><span>0.800</span></div>
+      <div class="barwrap"><span>Proposed overlay</span><div class="bar"><span style="width:100%"></span></div><span>1.000</span></div>
+      <h3>v2 historical valid pair</h3>
+      <p>n=1. All three mappers accuracy 1.0. P/R/F1 null (true negative only).</p>
+      <p>Identity self-diffs: 10 pairs, 0 FP/FN. Downstream consumer impact: UNKNOWN n=15.</p>
+    </div>
+    <div data-ds="private">
+      <p>Private OpenAPI: specifications available locally. Same-contract historical revision pairs = 0. Controlled mutations exist locally and stay local-only. No private oasdiff accuracy score is published here.</p>
+    </div>
+    <p>Contract-diff engine performance, current classification mapping, proposed mapping, historical pairs, and controlled mutations are separate dimensions. Production ADR 0021 mapping was not changed.</p>
+    <p>t269u Config D remesure: finding_count 2, elapsed_ms 1280. Historical overlay D.json elapsed_ms 652 is preserved. ShopNova applicable pairs remain 0. Private applicable pairs remain 0. P/R/F1 remain null. Native oasdiff and Kernector ADR 0021 mapping both scored v2 controlled F1 0.800. Proposed eval.compat.v2 overlay scored 1.0 on n=8 and is not a production mapping change. Decision: RETAIN native oasdiff; IMPROVE classification mapping after owner review.</p>
+  </section>
+
+  <section id="competitors" class="tab">
+    <h2>7. Competitor Matrix</h2>
+    <p class="note">Official documentation revalidated 2027-01-01. Missing documentation is UNKNOWN, not VERIFIED_UNSUPPORTED. Hands-on gaps remain INCONCLUSIVE. No paid competitor services were purchased.</p>
+    <p class="note">t269u remesure used identical ShopNova cases and evidence access. Claude Code 2.1.358 and Cursor agent 2026.12.29-c9d2c23 have Kernector MCP and Atlassian MCP connected. Cursor jira MCP is disabled. Kernector MCP profile allowlist is 19 tools; search_knowledge remains tool_unavailable because <a href="https://github.com/mahmoudazaid/Kernector/issues/677">#677</a> is deferred. F1 Rovo Chat remains BLOCKED_NO_ACCESS after Home HTTP 200, no Chat launcher, and absent twg/rovo CLIs. Exploratory N1–N6 scores are on the configs tab. No competitor hands-on accuracy score was fabricated. Private Project content was not uploaded.</p>
+    <table>
+      <tr><th>ID</th><th>Competitor</th><th>Hands-on</th><th>Performance</th><th>Primary documented surface</th><th>Official source</th></tr>
+      <tr><td>F1</td><td>Atlassian Jira Planner / Rovo / Teamwork Graph</td><td class="blocked">BLOCKED_NO_ACCESS</td><td>INCONCLUSIVE</td><td class="documented">Cross-source search, chat, agents over Teamwork Graph</td><td><a href="https://www.atlassian.com/software/rovo">rovo</a></td></tr>
+      <tr><td>F2</td><td>Optic</td><td>FAILED_EXECUTION</td><td>INCONCLUSIVE</td><td class="documented">OpenAPI diff, breaking-change and lint rules; public site fetch failed; wiki remains</td><td><a href="https://github.com/opticdev/optic/wiki">Optic wiki</a></td></tr>
+      <tr><td>F3</td><td>itemis ANALYZE</td><td class="blocked">BLOCKED_NO_ACCESS</td><td>INCONCLUSIVE</td><td class="documented">Requirements traceability and documented impact analysis</td><td><a href="https://www.itemis.com/en/products/itemis-analyze/">itemis ANALYZE</a></td></tr>
+      <tr><td>F4</td><td>Teamscale</td><td class="blocked">BLOCKED_NO_ACCESS</td><td>INCONCLUSIVE</td><td class="documented">Quality platform; Test Gap Analysis on method coverage</td><td><a href="https://teamscale.com/">teamscale.com</a> · <a href="https://docs.teamscale.com/reference/test-gap-analysis/">TGA docs</a></td></tr>
+      <tr><td>F5</td><td>PactFlow</td><td class="blocked">BLOCKED_NO_ACCESS</td><td>INCONCLUSIVE</td><td class="documented">Pact and OpenAPI bi-directional contract testing; current site brands as Swagger contract testing</td><td><a href="https://pactflow.io/">pactflow.io</a></td></tr>
+      <tr><td>F6</td><td>Bump.sh</td><td>MEASURED public pair diff only</td><td>INCONCLUSIVE</td><td class="documented">OpenAPI/AsyncAPI diff and breaking-change detection</td><td><a href="https://bump.sh/">bump.sh</a></td></tr>
+      <tr><td>F7</td><td>CodeScene</td><td>FAILED_EXECUTION</td><td>INCONCLUSIVE</td><td class="documented">Code health, hotspots, PR gates</td><td><a href="https://www.codescene.com/">codescene.com</a></td></tr>
+      <tr><td>F8</td><td>Tricentis SeaLights</td><td class="blocked">BLOCKED_NO_ACCESS</td><td>INCONCLUSIVE</td><td class="documented">Test impact analysis / test optimization from code-to-test maps</td><td><a href="https://sealights-docs.tricentis.com/test-optimization/how-it-works">SeaLights TIA docs</a></td></tr>
+      <tr><td>F9</td><td>Sourcegraph</td><td>FAILED_EXECUTION</td><td>INCONCLUSIVE</td><td class="documented">Cross-repo code search and citations</td><td><a href="https://sourcegraph.com/">sourcegraph.com</a></td></tr>
+      <tr><td>F10</td><td>Atlas</td><td>NOT_APPLICABLE</td><td>INCONCLUSIVE</td><td class="documented">Database schema migration and breaking DB-change safety</td><td><a href="https://atlasgo.io/">atlasgo.io</a></td></tr>
+      <tr><td>F11</td><td>CAST Imaging</td><td class="blocked">BLOCKED_NO_ACCESS</td><td>INCONCLUSIVE</td><td class="documented">Architecture maps, callers/callees, objects affected by a code change</td><td><a href="https://www.castsoftware.com/imaging/capabilities">CAST capabilities</a></td></tr>
+      <tr><td>F12</td><td>Xray AI Hub</td><td class="blocked">BLOCKED_NO_ACCESS</td><td>INCONCLUSIVE</td><td class="documented">AI test generation, script generation, prioritization; MCP closed beta</td><td><a href="https://www.getxray.app/xrays-ai-capabilities/">Xray AI</a></td></tr>
+      <tr><td>F13</td><td>SonarQube</td><td>MEASURED public fixture only</td><td>INCONCLUSIVE</td><td class="documented">Quality gates, SAST, architecture drift</td><td><a href="https://www.sonarsource.com/products/sonarqube/">SonarQube</a></td></tr>
+      <tr><td>F14</td><td>Graphify Commercial Platform</td><td>NOT_EXECUTED</td><td>INCONCLUSIVE</td><td class="documented">Hosted graph, check-impact, PR reviews, connectors, pricing</td><td><a href="https://docs.graphify.com/concepts/check-impact">check-impact</a> · <a href="https://graphify.com/pricing">pricing</a></td></tr>
+    </table>
+    <h3>Competitor capability heatmap — OBJ-01 to OBJ-09</h3>
+    <p class="small">S = VERIFIED_SUPPORTED, P = VERIFIED_PARTIAL, U = UNKNOWN, N = VERIFIED_UNSUPPORTED, A = NOT_APPLICABLE. Documented, not measured.</p>
+    <table class="heat">
+      <tr><th>ID</th><th>01</th><th>02</th><th>03</th><th>04</th><th>05</th><th>06</th><th>07</th><th>08</th><th>09</th></tr>
+      <tr><td>F1</td><td class="p">P</td><td class="u">U</td><td class="p">P</td><td class="p">P</td><td class="u">U</td><td class="u">U</td><td class="p">P</td><td class="u">U</td><td class="p">P</td></tr>
+      <tr><td>F2</td><td class="a">A</td><td class="p">P</td><td class="u">U</td><td class="a">A</td><td class="p">P</td><td class="a">A</td><td class="a">A</td><td class="p">P</td><td class="p">P</td></tr>
+      <tr><td>F3</td><td class="s">S</td><td class="p">P</td><td class="u">U</td><td class="p">P</td><td class="u">U</td><td class="p">P</td><td class="p">P</td><td class="p">P</td><td class="p">P</td></tr>
+      <tr><td>F4</td><td class="p">P</td><td class="u">U</td><td class="u">U</td><td class="p">P</td><td class="u">U</td><td class="s">S</td><td class="p">P</td><td class="p">P</td><td class="p">P</td></tr>
+      <tr><td>F5</td><td class="a">A</td><td class="s">S</td><td class="p">P</td><td class="a">A</td><td class="p">P</td><td class="p">P</td><td class="a">A</td><td class="s">S</td><td class="p">P</td></tr>
+      <tr><td>F6</td><td class="a">A</td><td class="s">S</td><td class="p">P</td><td class="a">A</td><td class="s">S</td><td class="a">A</td><td class="p">P</td><td class="s">S</td><td class="p">P</td></tr>
+      <tr><td>F7</td><td class="u">U</td><td class="u">U</td><td class="u">U</td><td class="s">S</td><td class="u">U</td><td class="p">P</td><td class="u">U</td><td class="p">P</td><td class="p">P</td></tr>
+      <tr><td>F8</td><td class="a">A</td><td class="a">A</td><td class="u">U</td><td class="p">P</td><td class="a">A</td><td class="s">S</td><td class="u">U</td><td class="p">P</td><td class="p">P</td></tr>
+      <tr><td>F9</td><td class="u">U</td><td class="u">U</td><td class="p">P</td><td class="s">S</td><td class="u">U</td><td class="u">U</td><td class="p">P</td><td class="u">U</td><td class="p">P</td></tr>
+      <tr><td>F10</td><td class="a">A</td><td class="a">A</td><td class="a">A</td><td class="a">A</td><td class="a">A</td><td class="a">A</td><td class="a">A</td><td class="s">S</td><td class="p">P</td></tr>
+      <tr><td>F11</td><td class="u">U</td><td class="p">P</td><td class="p">P</td><td class="s">S</td><td class="p">P</td><td class="u">U</td><td class="u">U</td><td class="p">P</td><td class="p">P</td></tr>
+      <tr><td>F12</td><td class="p">P</td><td class="a">A</td><td class="a">A</td><td class="a">A</td><td class="a">A</td><td class="p">P</td><td class="p">P</td><td class="u">U</td><td class="p">P</td></tr>
+      <tr><td>F13</td><td class="a">A</td><td class="u">U</td><td class="u">U</td><td class="p">P</td><td class="u">U</td><td class="p">P</td><td class="u">U</td><td class="p">P</td><td class="p">P</td></tr>
+      <tr><td>F14</td><td class="u">U</td><td class="u">U</td><td class="p">P</td><td class="s">S</td><td class="u">U</td><td class="p">P</td><td class="p">P</td><td class="p">P</td><td class="p">P</td></tr>
+    </table>
+    <h3>F14 documentation evidence, 2026-12-30</h3>
+    <ul>
+      <li><a href="https://docs.graphify.com/concepts/check-impact">Check impact</a>: graphify_impact returns direct callers/callees; include_risk ranks hotspots by linked-test coverage; graphify_tests_for; graphify_file_neighbors. Planning-time “before you make it”. Direct connections only.</li>
+      <li><a href="https://docs.graphify.com/platform/reviews">Reviews</a>: PR review, cross-repo combined graphs, merge confidence. Vendor bug-catch claims are not Kernector-measured.</li>
+      <li><a href="https://docs.graphify.com/enterprise/connectors">Connectors</a>: Slack, Confluence, Google Drive, Jira, Linear, Sentry.</li>
+      <li><a href="https://docs.graphify.com/platform/quickstart">Quickstart</a>: hosted app, GitHub/GitLab index, hosted MCP.</li>
+      <li><a href="https://graphify.com/pricing">Pricing</a>: Free $0 (3 repos, 25k nodes, 10 PR reviews/month); Pro $10/mo yearly; Teams $20/seat yearly then $28; Enterprise custom self-host, SSO, audit.</li>
+    </ul>
+    <p>Graphify OSS remains the local AST graph used in native/integrated evaluations. It is not F14.</p>
+  </section>
+
+  <section id="objvs" class="tab">
+    <h2>8. Business Objectives vs Competitors</h2>
+    <table class="heat">
+      <tr>
+        <th>Objective</th><th>Kernector Current</th><th>Kernector Planned</th>
+        <th>Competitors addressing</th><th>Partial only</th><th>Verified?</th><th>Measurable differentiation?</th><th>Gap / uncertainty</th>
+      </tr>
+      <tr>
+        <td>OBJ-01</td><td class="p">PARTIAL</td><td class="pl">PLANNED</td>
+        <td>F3</td><td>F1, F4, F12</td><td>Documented only</td><td>No</td>
+        <td>Planning-time requirement start is the intended Kernector path and is not shipped. F3 documents this start; hands-on INCONCLUSIVE.</td>
+      </tr>
+      <tr>
+        <td>OBJ-02</td><td class="p">PARTIAL</td><td class="pl">PLANNED</td>
+        <td>F5, F6</td><td>F2, F3, F11</td><td>Documented; oasdiff measured on public pairs</td><td>No</td>
+        <td>Kernector has an internal contract-change path without a confirmed product UI.</td>
+      </tr>
+      <tr>
+        <td>OBJ-03</td><td class="ni">NOT_IMPLEMENTED</td><td class="pl">PLANNED</td>
+        <td>—</td><td>F1, F5, F6, F9, F11, F14</td><td>Documented only</td><td>No</td>
+        <td>Consumer/team impact remains planned. Downstream OpenAPI consumer impact UNKNOWN.</td>
+      </tr>
+      <tr>
+        <td>OBJ-04</td><td class="p">PARTIAL</td><td class="pl">PLANNED</td>
+        <td>F7, F9, F11, F14</td><td>F1, F3, F4, F8, F13</td><td>Kernector diagnostic only</td><td>No</td>
+        <td>Code intelligence is a crowded documented field. Graphify production adapter is not implemented.</td>
+      </tr>
+      <tr>
+        <td>OBJ-05</td><td class="p">PARTIAL</td><td class="pl">PLANNED</td>
+        <td>F6</td><td>F2, F5, F11</td><td>oasdiff diagnostic</td><td>No</td>
+        <td>Field extraction ticket <a href="https://github.com/mahmoudazaid/Kernector/issues/727">#727</a> remains open.</td>
+      </tr>
+      <tr>
+        <td>OBJ-06</td><td class="p">PARTIAL</td><td class="pl">PLANNED</td>
+        <td>F4, F8</td><td>F3, F5, F7, F12, F13, F14</td><td>Documented only</td><td>No</td>
+        <td>Xray connector exists. Affected-test identification is <a href="https://github.com/mahmoudazaid/Kernector/issues/743">#743</a>, not current product behavior.</td>
+      </tr>
+      <tr>
+        <td>OBJ-07</td><td class="p">PARTIAL</td><td class="pl">PLANNED</td>
+        <td>—</td><td>F1, F3, F4, F6, F9, F12, F14</td><td>Documented only</td><td>No</td>
+        <td>Work-item and documentation impact report is <a href="https://github.com/mahmoudazaid/Kernector/issues/742">#742</a>.</td>
+      </tr>
+      <tr>
+        <td>OBJ-08</td><td class="p">PARTIAL</td><td class="pl">PLANNED</td>
+        <td>F5, F6, F10</td><td>F2, F3, F4, F7, F8, F11, F13, F14</td><td>oasdiff diagnostic for contracts</td><td>No</td>
+        <td>Requirement contradiction detection is undocumented as current Kernector behavior.</td>
+      </tr>
+      <tr>
+        <td>OBJ-09</td><td class="p">PARTIAL</td><td class="pl">PLANNED</td>
+        <td>—</td><td>All F1–F14 partial or documented</td><td>Citation diagnostic only</td><td>No</td>
+        <td>Acceptance-grade evidence traceability 100% is unmet.</td>
+      </tr>
+    </table>
+    <h3>Business-objective coverage heatmap</h3>
+    <table class="heat">
+      <tr><th>Actor</th><th>01</th><th>02</th><th>03</th><th>04</th><th>05</th><th>06</th><th>07</th><th>08</th><th>09</th></tr>
+      <tr><td>Kernector current</td><td class="p">P</td><td class="p">P</td><td class="ni">N</td><td class="p">P</td><td class="p">P</td><td class="p">P</td><td class="p">P</td><td class="p">P</td><td class="p">P</td></tr>
+      <tr><td>Kernector planned</td><td class="pl">Y</td><td class="pl">Y</td><td class="pl">Y</td><td class="pl">Y</td><td class="pl">Y</td><td class="pl">Y</td><td class="pl">Y</td><td class="pl">Y</td><td class="pl">Y</td></tr>
+      <tr><td>F1</td><td class="p">P</td><td class="u">U</td><td class="p">P</td><td class="p">P</td><td class="u">U</td><td class="u">U</td><td class="p">P</td><td class="u">U</td><td class="p">P</td></tr>
+      <tr><td>F3</td><td class="s">S</td><td class="p">P</td><td class="u">U</td><td class="p">P</td><td class="u">U</td><td class="p">P</td><td class="p">P</td><td class="p">P</td><td class="p">P</td></tr>
+      <tr><td>F6</td><td class="a">A</td><td class="s">S</td><td class="p">P</td><td class="a">A</td><td class="s">S</td><td class="a">A</td><td class="p">P</td><td class="s">S</td><td class="p">P</td></tr>
+      <tr><td>F8</td><td class="a">A</td><td class="a">A</td><td class="u">U</td><td class="p">P</td><td class="a">A</td><td class="s">S</td><td class="u">U</td><td class="p">P</td><td class="p">P</td></tr>
+      <tr><td>F14</td><td class="u">U</td><td class="u">U</td><td class="p">P</td><td class="s">S</td><td class="u">U</td><td class="p">P</td><td class="p">P</td><td class="p">P</td><td class="p">P</td></tr>
+    </table>
+    <p class="note">Absence of a capability is not claimed where documentation is missing. Graphify Commercial documents code-change impact and linked tests; business-requirement start remains UNKNOWN. t269u keeps competitor coverage documentary. Hands-on Claude Code, Cursor, Kernector MCP, Atlassian MCP, and F1 Rovo remesure did not produce equivalent competitor accuracy scores.</p>
+  </section>
+
+  <section id="diff" class="tab">
+    <h2>9. Competitive Differentiation</h2>
+    <table>
+      <tr><th>Dimension</th><th>Finding</th><th>Label</th></tr>
+      <tr><td>Code intelligence</td><td>F7, F9, F11, F13, F14 document stronger dedicated code analysis than current Kernector product Graphify path, which is NOT_IMPLEMENTED.</td><td>DOCUMENTED_DIFFERENCE</td></tr>
+      <tr><td>Project intelligence</td><td>Kernector implements project identity and relationships. F1 documents Teamwork Graph. No measured comparison.</td><td>DOCUMENTED_DIFFERENCE</td></tr>
+      <tr><td>Requirements intelligence</td><td>F3 documents requirement-change impact. Kernector planning-time requirement impact is PLANNED.</td><td>DOCUMENTED_DIFFERENCE</td></tr>
+      <tr><td>API contract intelligence</td><td>F5 and F6 document contract testing/diff. Kernector oasdiff path is partial and diagnostic scores exist on public pairs.</td><td>NO_DEMONSTRATED_ADVANTAGE</td></tr>
+      <tr><td>Quality and test intelligence</td><td>F4 and F8 document test-gap / test-impact. F12 documents AI test generation. Kernector Xray connector exists; affected-test workflow is planned.</td><td>DOCUMENTED_DIFFERENCE</td></tr>
+      <tr><td>Planning-time decision support</td><td>Intended Kernector position. Not shipped. F14 documents code-change impact before a change. F3 documents requirement-change impact.</td><td>POTENTIAL_DIFFERENTIATION</td></tr>
+      <tr><td>BYOK / vendor independence</td><td>Kernector BYOK is implemented. Several SaaS competitors are vendor-hosted. Not a measured quality advantage.</td><td>DOCUMENTED_DIFFERENCE</td></tr>
+      <tr><td>Workspace isolation / RBAC</td><td>Implemented in Kernector. Competitor isolation details often UNKNOWN without tenant review.</td><td>UNKNOWN</td></tr>
+      <tr><td>Hands-on accuracy vs competitors</td><td>No equivalent measured competitor accuracy scores on ShopNova or Private Project.</td><td>UNKNOWN</td></tr>
+      <tr><td>K0 vs K1 on five cases</td><td>Hybrid RAG without Graphify had higher impact F1 on this subset. Not a market claim.</td><td>NO_DEMONSTRATED_ADVANTAGE</td></tr>
+    </table>
+    <h3>Strengths and weaknesses</h3>
+    <ul>
+      <li>Verified product strengths: workspace isolation, RBAC, BYOK, domain-agnostic packs, project intelligence, Xray connectors, oasdiff engine integration path.</li>
+      <li>Verified product weaknesses: no planning-time impact workflow, no production Graphify, no consumer-impact UI, Hybrid RAG default off, contract-change HTTP/UI not confirmed.</li>
+      <li>Competitive threats: F1/F3 for requirement-aware planning; F5/F6 for API contracts; F8/F4 for test impact; F9/F11/F14 for code intelligence.</li>
+      <li>Better integrated than built internally, pending evidence: Graphify Commercial for hosted code-graph impact; PactFlow/Bump.sh for contract workflows; SeaLights/Teamscale for test-gap analysis; Xray for test management. These remain integration hypotheses.</li>
+      <li>Unverified commercial opportunities: planning-time cross-source impact with explicit uncertainty. Validate through <a href="https://github.com/mahmoudazaid/Kernector/issues/725">#725</a> and <a href="https://github.com/mahmoudazaid/Kernector/issues/343">#343</a>.</li>
+    </ul>
+    <p>Kernector is not described as better than competitors because planned functionality is broader. MEASURED_ADVANTAGE is not claimed. t269u exploratory native scores: N1 0.917, N4 0.917, N5 0.510, N6 0.476. N4 did not beat Claude Code native retrieval. N6 did not beat Cursor plus Atlassian MCP plus oasdiff. Differentiation remains INCONCLUSIVE.</p>
+  </section>
+
+  <section id="arch" class="tab">
+    <h2>10. Architecture Decisions</h2>
+    <p class="note">Production architecture and accepted ADRs were not modified. ADR 0022 remains Proposed. Decision vocabulary: ADOPT, RETAIN, IMPROVE, DEFER, REJECT. t269u architecture is a recommendation. Production code was not changed.</p>
+    <table>
+      <tr><th>Component</th><th>Decision</th><th>Evidence</th><th>Dataset</th><th>Complexity</th><th>Confidence</th><th>Reassess when</th></tr>
+      <tr><td>Minimum effective architecture: Hybrid RAG + oasdiff + citations + connectors</td><td>ADOPT</td><td>K0 impact F1 0.792; oasdiff v2 controlled F1 0.800; citations exist; isolation remesured</td><td>ShopNova / OpenAPI diagnostic</td><td>Medium</td><td>Medium</td><td>After frozen dual-reviewed GT</td></tr>
+      <tr><td>Kernector Hybrid RAG</td><td>RETAIN</td><td>K0 impact F1 0.792 on 5 ShopNova cases; product retrieval exists, default off; t269u retrieve remesure 8 hits, isolation 0</td><td>ShopNova diagnostic</td><td>Medium</td><td>Medium</td><td>After frozen dual-reviewed GT</td></tr>
+      <tr><td>Native Graphify</td><td>DEFER</td><td>N1s − N0s impact F1 0; historical N1 worse; retrieval F1 low; t269u probe 127 hits is retrieval, not impact F1</td><td>ShopNova diagnostic</td><td>Medium</td><td>Low-medium</td><td>Framework relationships and freeze</td></tr>
+      <tr><td>Integrated Graphify</td><td>DEFER</td><td>t170u G7 held-out retrieval F1 0.113; K1 impact F1 fell</td><td>ShopNova diagnostic</td><td>High</td><td>Medium on this subset only</td><td>After Graphify OSS coverage of DocType/hooks/JS-Python</td></tr>
+      <tr><td>Graphify-primary retrieval</td><td>DEFER</td><td>Config C latency measured; impact P/R/F1 null; private ID coverage stays local-only</td><td>ShopNova / private</td><td>High</td><td>Low</td><td>After <a href="https://github.com/mahmoudazaid/Kernector/issues/731">#731</a> readiness and freeze</td></tr>
+      <tr><td>Graphify framework enrichment</td><td>DEFER</td><td>ShopNova graph omits DocType JSON and JS-Python edges; enrichment not rerun</td><td>ShopNova snapshots</td><td>High</td><td>Medium that graphs currently miss those relations</td><td>If OSS Graphify adds those edges</td></tr>
+      <tr><td>GraphRAG / knowledge graph</td><td>DEFER</td><td><a href="https://github.com/mahmoudazaid/Kernector/issues/656">#656</a> spike remains open; no acceptance-grade GraphRAG score</td><td>None acceptance-grade</td><td>High</td><td>Low</td><td>After MVP impact workflow</td></tr>
+      <tr><td>oasdiff engine</td><td>RETAIN</td><td>Native v2 controlled F1 0.800; identity 10/10 clean</td><td>OpenAPI public pairs</td><td>Low-medium</td><td>Medium</td><td>If a later engine outperforms on frozen pairs</td></tr>
+      <tr><td>oasdiff classification mapping</td><td>IMPROVE</td><td>Current mapping F1 0.800 with 1 unknown; proposed overlay 1.0 on n=8</td><td>OpenAPI v2 controlled</td><td>Medium</td><td>Low-medium; n=8</td><td>After owner review of ADR 0021 mapping; do not change ADR here</td></tr>
+      <tr><td>API downstream consumer detection</td><td>IMPROVE</td><td>15 downstream cases UNKNOWN</td><td>OpenAPI</td><td>High</td><td>Low</td><td>When owner supplies verified consumer evidence</td></tr>
+      <tr><td>Cross-source relationship detection</td><td>IMPROVE</td><td>Relationship retrieval ~0.98 diagnostic; impact workflow unshipped</td><td>ShopNova and private corpora separately</td><td>High</td><td>Medium for retrieval, low for impact</td><td>After <a href="https://github.com/mahmoudazaid/Kernector/issues/742">#742</a></td></tr>
+      <tr><td>Evidence and citation model</td><td>RETAIN / IMPROVE</td><td>K0 citation 0.811; ADR 0020 accepted; 100% traceability unmet</td><td>ShopNova diagnostic</td><td>Medium</td><td>Medium</td><td>After dual review</td></tr>
+    </table>
+    <h3>Graphify distinctions</h3>
+    <ul>
+      <li>OSS tool: local graph query used in evaluation. Production adapter NOT_IMPLEMENTED.</li>
+      <li>Commercial platform F14: hosted impact, reviews, connectors, pricing. Documentation-only.</li>
+      <li>Native coding-agent results: N0s/N1s and historical N0/N1.</li>
+      <li>Kernector integration results: Config B/C/H historical; K1 latest diagnostic.</li>
+      <li>Missing framework relationships: DocType JSON, hooks, JS-to-Python on ShopNova snapshot graph.</li>
+      <li>Dataset limitations: five tuning cases; no private source; no acceptance freeze.</li>
+      <li>REJECT: fabricating Ground Truth, fabricating Jira types or relationships, simulating Config G, and closing <a href="https://github.com/mahmoudazaid/Kernector/issues/733">#733</a> without owner approval.</li>
+    </ul>
+    <h3>oasdiff distinctions</h3>
+    <ul>
+      <li>Engine: retain native oasdiff behind the provider-agnostic contract-change interface.</li>
+      <li>Current mapping: matches native on v2 controlled F1; one unknown; accuracy slightly lower.</li>
+      <li>Proposed mapping: perfect on n=8 overlay; not production.</li>
+      <li>Historical vs controlled: historical eligible n=1; do not pool with controlled sets.</li>
+      <li>Downstream consumer impact: UNKNOWN.</li>
+    </ul>
+  </section>
+
+  <section id="roadmap" class="tab">
+    <h2>11. Roadmap Recommendations</h2>
+    <p class="note">No issues were created, closed, or moved. Existing tickets only. Proposed tickets listed as proposals.</p>
+    <h3>Prioritized MVP roadmap</h3>
+    <ul>
+      <li>P0: owner corpus reapproval, dual review, and Ground Truth freeze under <a href="https://github.com/mahmoudazaid/Kernector/issues/733">#733</a> / <a href="https://github.com/mahmoudazaid/Kernector/issues/734">#734</a>.</li>
+      <li>P0: keep Hybrid RAG as the retrieval baseline; ADOPT Hybrid RAG + oasdiff + citations + existing connectors as the MVP architecture.</li>
+      <li>P0: planning-time cross-source impact report (<a href="https://github.com/mahmoudazaid/Kernector/issues/742">#742</a>, <a href="https://github.com/mahmoudazaid/Kernector/issues/745">#745</a>) after freeze.</li>
+      <li>P0: OpenAPI field extraction and producer grouping (<a href="https://github.com/mahmoudazaid/Kernector/issues/727">#727</a>, <a href="https://github.com/mahmoudazaid/Kernector/issues/728">#728</a>, <a href="https://github.com/mahmoudazaid/Kernector/issues/726">#726</a>).</li>
+      <li>P0: citation navigation and original-source preview.</li>
+      <li>DEFER: production Graphify (<a href="https://github.com/mahmoudazaid/Kernector/issues/731">#731</a>), GraphRAG (<a href="https://github.com/mahmoudazaid/Kernector/issues/656">#656</a>), MCP search_knowledge (<a href="https://github.com/mahmoudazaid/Kernector/issues/677">#677</a>), attachment ingest (<a href="https://github.com/mahmoudazaid/Kernector/issues/690">#690</a>).</li>
+    </ul>
+    <h3>Commercial roadmap</h3>
+    <ul>
+      <li>Position Kernector as an evaluation and project-context layer until frozen evidence exists.</li>
+      <li>Validate hypotheses through design-partner pilots <a href="https://github.com/mahmoudazaid/Kernector/issues/725">#725</a> and market work <a href="https://github.com/mahmoudazaid/Kernector/issues/343">#343</a>.</li>
+      <li>Do not claim commercial substitution for Claude Code, Cursor, Atlassian MCP, Rovo, or oasdiff from exploratory scores.</li>
+      <li>Integrate later only if evidence appears: Graphify OSS/Commercial, Sourcegraph, PactFlow/Bump.sh, SeaLights/Teamscale.</li>
+    </ul>
+    <h3>P0 / P1 / P2 visualization</h3>
+    <div class="barwrap"><span>P0 core value</span><div class="bar"><span style="width:100%;background:#9b2335"></span></div><span>first</span></div>
+    <div class="barwrap"><span>P1 differentiation</span><div class="bar"><span style="width:70%;background:#b45309"></span></div><span>next</span></div>
+    <div class="barwrap"><span>P2 expansion</span><div class="bar"><span style="width:40%;background:#1d4f86"></span></div><span>later</span></div>
+    <div class="barwrap"><span>DEFER integrations</span><div class="bar"><span style="width:25%;background:#6b7280"></span></div><span>hold</span></div>
+    <table>
+      <tr>
+        <th>Priority</th><th>Capability</th><th>OBJ</th><th>Users</th><th>Gap</th><th>Evidence</th>
+        <th>Issues</th><th>Current milestone</th><th>Recommended</th><th>Dependencies</th>
+        <th>Value</th><th>Complexity</th><th>Decision</th><th>Confidence</th><th>Reassess</th>
+      </tr>
+      <tr>
+        <td>P0</td><td>Corpus reapproval, dual review, GT freeze</td><td>OBJ-09</td><td>Owner / evaluators</td>
+        <td>Acceptance blocked</td><td>eligible_core=0; hash drift</td>
+        <td><a href="https://github.com/mahmoudazaid/Kernector/issues/733">#733</a></td><td>Sprint 09</td><td>Sprint 09</td><td>Owner decisions U1–U3</td>
+        <td>Unblocks technical acceptance</td><td>Medium</td><td>Accelerate</td><td>High</td><td>If owner rejects freeze</td>
+      </tr>
+      <tr>
+        <td>P0</td><td>Planning-time cross-source impact report</td><td>OBJ-01 OBJ-07</td><td>Planners / leads</td>
+        <td>F3 documents requirement impact; Kernector planned</td><td>Product workflow absent</td>
+        <td><a href="https://github.com/mahmoudazaid/Kernector/issues/742">#742</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/745">#745</a></td><td>Sprint 10 / 13</td><td>Sprint 10</td><td>Citations, project graph</td>
+        <td>Core customer value</td><td>High</td><td>Accelerate</td><td>Medium</td><td>After MVP pilot <a href="https://github.com/mahmoudazaid/Kernector/issues/725">#725</a></td>
+      </tr>
+      <tr>
+        <td>P0</td><td>OpenAPI field extraction and producer grouping</td><td>OBJ-02 OBJ-05</td><td>API owners</td>
+        <td>F6 documents endpoint/field diff</td><td>oasdiff path partial; no UI</td>
+        <td><a href="https://github.com/mahmoudazaid/Kernector/issues/727">#727</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/728">#728</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/726">#726</a></td><td>Sprint 09</td><td>Sprint 09</td><td>ADR 0021 path</td>
+        <td>Makes contract evidence usable</td><td>Medium</td><td>Retain / Improve</td><td>Medium</td><td>If mapping overlay adopted</td>
+      </tr>
+      <tr>
+        <td>P0</td><td>Keep Hybrid RAG as retrieval baseline</td><td>OBJ-04 OBJ-09</td><td>All users</td>
+        <td>Needed for evidence assembly</td><td>K0 diagnostic; product default off</td>
+        <td>existing retrieval ADRs</td><td>current</td><td>MVP</td><td>BYOK profiles</td>
+        <td>Minimum retrieval architecture</td><td>Low</td><td>Retain</td><td>Medium</td><td>If frozen eval shows replacement better</td>
+      </tr>
+      <tr>
+        <td>P0</td><td>Citation navigation and original-source preview</td><td>OBJ-09</td><td>Reviewers / planners</td>
+        <td>Evidence-backed findings require navigable citations</td><td>K0 citation 0.811; 100% traceability unmet</td>
+        <td><a href="https://github.com/mahmoudazaid/Kernector/issues/696">#696</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/699">#699</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/700">#700</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/283">#283</a></td>
+        <td>Sprint 09</td><td>Sprint 09</td><td>ADR 0020 citations</td>
+        <td>Makes findings inspectable</td><td>Medium</td><td>Accelerate</td><td>Medium</td><td>After dual review</td>
+      </tr>
+      <tr>
+        <td>P1</td><td>Consumer code/test/doc matching</td><td>OBJ-03 OBJ-06</td><td>Consumer teams</td>
+        <td>F5/F6/F8 partial or supported in their niches</td><td>Downstream UNKNOWN n=15</td>
+        <td><a href="https://github.com/mahmoudazaid/Kernector/issues/729">#729</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/712">#712</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/730">#730</a></td><td>Sprint 10–11</td><td>Sprint 10</td><td><a href="https://github.com/mahmoudazaid/Kernector/issues/727">#727</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/728">#728</a></td>
+        <td>Closes cross-team gap</td><td>High</td><td>Accelerate</td><td>Medium</td><td>If consumer evidence stays unavailable</td>
+      </tr>
+      <tr>
+        <td>P1</td><td>Affected Xray tests</td><td>OBJ-06</td><td>QA / testers</td>
+        <td>F8/F4 document test impact</td><td>Xray connector exists; impact workflow planned</td>
+        <td><a href="https://github.com/mahmoudazaid/Kernector/issues/743">#743</a></td><td>Sprint 11</td><td>Sprint 11</td><td><a href="https://github.com/mahmoudazaid/Kernector/issues/729">#729</a></td>
+        <td>Test intelligence</td><td>Medium</td><td>Retain</td><td>Medium</td><td>After consumer matching</td>
+      </tr>
+      <tr>
+        <td>P1</td><td>Planning-time compatibility warnings</td><td>OBJ-08</td><td>Planners</td>
+        <td>Contract breaking-change tools exist commercially</td><td>oasdiff diagnostic only</td>
+        <td><a href="https://github.com/mahmoudazaid/Kernector/issues/714">#714</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/715">#715</a></td><td>Sprint 11–12</td><td>Sprint 11</td><td><a href="https://github.com/mahmoudazaid/Kernector/issues/726">#726</a></td>
+        <td>Decision support</td><td>Medium</td><td>Retain</td><td>Low-medium</td><td>After frozen contract GT</td>
+      </tr>
+      <tr>
+        <td>P2</td><td>Risks, inconsistencies, coverage gaps</td><td>OBJ-08</td><td>Leads</td>
+        <td>Mostly UNKNOWN across competitors</td><td>Not implemented</td>
+        <td><a href="https://github.com/mahmoudazaid/Kernector/issues/662">#662</a></td><td>Sprint 15</td><td>Sprint 15</td><td><a href="https://github.com/mahmoudazaid/Kernector/issues/742">#742</a></td>
+        <td>Later decision support</td><td>High</td><td>Retain</td><td>Low</td><td>After P0 impact report</td>
+      </tr>
+      <tr>
+        <td>P2</td><td>Onboarding simplification</td><td>workflow</td><td>New workspaces</td>
+        <td>Adoption, not accuracy</td><td>Not measured</td>
+        <td><a href="https://github.com/mahmoudazaid/Kernector/issues/744">#744</a></td><td>Sprint 12</td><td>Sprint 12</td><td>BYOK / connectors</td>
+        <td>Ease of adoption</td><td>Medium</td><td>Retain</td><td>Low</td><td>After design-partner feedback</td>
+      </tr>
+      <tr>
+        <td>DEFER</td><td>Production Graphify / Sourcegraph adapters</td><td>OBJ-04</td><td>Developers</td>
+        <td>F9/F14 document code intelligence</td><td>No demonstrated incremental value on current snapshots</td>
+        <td><a href="https://github.com/mahmoudazaid/Kernector/issues/731">#731</a></td><td>Sprint 15</td><td>DEFER</td><td>ADR 0022 acceptance</td>
+        <td>Unproven on evaluated graphs</td><td>High</td><td>Defer</td><td>Medium</td><td>If freeze + framework edges show gain</td>
+      </tr>
+      <tr>
+        <td>DEFER</td><td>GraphRAG spike delivery</td><td>OBJ-04</td><td>Platform</td>
+        <td>Unmeasured</td><td>No acceptance score</td>
+        <td><a href="https://github.com/mahmoudazaid/Kernector/issues/656">#656</a></td><td>unscheduled spike</td><td>DEFER</td><td>MVP impact workflow</td>
+        <td>Unproven incremental value</td><td>High</td><td>Defer</td><td>Low</td><td>After Hybrid RAG frozen eval</td>
+      </tr>
+      <tr>
+        <td>P1</td><td>Design-partner pilots</td><td>commercial</td><td>Design partners</td>
+        <td>Commercial claims unverified</td><td>Hands-on competitor INCONCLUSIVE</td>
+        <td><a href="https://github.com/mahmoudazaid/Kernector/issues/725">#725</a></td><td>Sprint 13</td><td>Sprint 13</td><td>P0 workflow</td>
+        <td>Validates hypotheses</td><td>Medium</td><td>Retain</td><td>High that validation is required</td><td>After P0 ship</td>
+      </tr>
+    </table>
+    <h3>Ticket actions</h3>
+    <ul>
+      <li>Accelerate: <a href="https://github.com/mahmoudazaid/Kernector/issues/733">#733</a> owner review, <a href="https://github.com/mahmoudazaid/Kernector/issues/727">#727</a>, <a href="https://github.com/mahmoudazaid/Kernector/issues/728">#728</a>, <a href="https://github.com/mahmoudazaid/Kernector/issues/742">#742</a>, <a href="https://github.com/mahmoudazaid/Kernector/issues/729">#729</a>, <a href="https://github.com/mahmoudazaid/Kernector/issues/745">#745</a>, <a href="https://github.com/mahmoudazaid/Kernector/issues/696">#696</a>, <a href="https://github.com/mahmoudazaid/Kernector/issues/699">#699</a>, <a href="https://github.com/mahmoudazaid/Kernector/issues/700">#700</a>, <a href="https://github.com/mahmoudazaid/Kernector/issues/283">#283</a>.</li>
+      <li>Retain: Hybrid RAG, oasdiff engine, <a href="https://github.com/mahmoudazaid/Kernector/issues/726">#726</a>, <a href="https://github.com/mahmoudazaid/Kernector/issues/743">#743</a>, <a href="https://github.com/mahmoudazaid/Kernector/issues/714">#714</a>, <a href="https://github.com/mahmoudazaid/Kernector/issues/715">#715</a>, <a href="https://github.com/mahmoudazaid/Kernector/issues/725">#725</a>.</li>
+      <li>Improve: classification mapping evaluation; citation grounding; consumer evidence capture.</li>
+      <li>Integrate later, if evidence appears: Graphify OSS/Commercial, Sourcegraph, PactFlow/Bump.sh, SeaLights/Teamscale — hypotheses only.</li>
+      <li>Defer: <a href="https://github.com/mahmoudazaid/Kernector/issues/731">#731</a>, <a href="https://github.com/mahmoudazaid/Kernector/issues/656">#656</a>, Graphify framework enrichment.</li>
+      <li>Reassess: Graphify after freeze and framework-relationship coverage.</li>
+      <li>Consolidate overlapping competitor/config work inside <a href="https://github.com/mahmoudazaid/Kernector/issues/733">#733</a>; do not open a new benchmark ticket.</li>
+    </ul>
+    <h3>Proposed tickets only — not created</h3>
+    <ul>
+      <li>Proposed: planning-time snapshot freeze method and dual-reviewer assignment, if not already covered by owner decisions on <a href="https://github.com/mahmoudazaid/Kernector/issues/733">#733</a>.</li>
+      <li>Proposed: owner-supplied verified API consumer evidence pack for downstream impact, currently UNKNOWN.</li>
+    </ul>
+    <p>Deliver first: evidence freeze plus planning-time impact over existing Jira/project/contract evidence. That creates customer value because planners can see affected requirements, APIs, and explicit uncertainty. Competitor gaps addressed: requirement-start impact versus code-only tools, and cross-source evidence versus single-surface products. Safe to defer: Graphify production, GraphRAG, and commercial code-intelligence replacements. MVP architecture: Hybrid RAG + oasdiff contract path + citations + existing connectors. Reopen deferred integrations only after frozen eval shows incremental value the current graphs do not provide.</p>
+  </section>
+
+  <section id="accept" class="tab">
+    <h2>12. Evidence and Acceptance Status</h2>
+    <table>
+      <tr><th>#733 criterion</th><th>Status</th><th>Evidence</th><th>Limitation</th></tr>
+      <tr><td>All required dependencies verified</td><td>PARTIALLY_MET</td><td><a href="https://github.com/mahmoudazaid/Kernector/issues/734">#734</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/735">#735</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/736">#736</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/737">#737</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/738">#738</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/608">#608</a> closed</td><td>Graphify production readiness remains <a href="https://github.com/mahmoudazaid/Kernector/issues/731">#731</a>; Config G live session missing</td></tr>
+      <tr><td>All eligible configurations executed</td><td>PARTIALLY_MET</td><td>A–E and H1/H2 exploratory; later K0/K1 and N0s/N1s diagnostic</td><td>G and G+oasdiff blocked; private A/B/E blocked</td></tr>
+      <tr><td>Blocked configurations documented</td><td>MET</td><td>Manifest, blockers, this dashboard</td><td>None for documentation of known blockers</td></tr>
+      <tr><td>Results reproducible from pinned inputs</td><td>PARTIALLY_MET</td><td>Hashes, run folders, snapshot pins recorded</td><td>Models unfrozen; corpus reapproval pending; branch artifacts partly uncommitted</td></tr>
+      <tr><td>#734 statistical gates applied without relaxation</td><td>UNMET</td><td>thresholds_relaxed false; CI null</td><td>eligible_core=0; no dual-reviewed freeze</td></tr>
+      <tr><td>Competitor evidence matrix updated</td><td>PARTIALLY_MET</td><td>Dashboard and feature_matrix.json F1–F14 revalidated 2026-12-30</td><td>Hands-on mostly blocked; performance remains INCONCLUSIVE</td></tr>
+      <tr><td>Hands-on and documentation-based results separated</td><td>MET</td><td>This dashboard labels both</td><td>Hands-on accuracy still INCONCLUSIVE</td></tr>
+      <tr><td>Graphify incremental value quantified</td><td>PARTIALLY_MET</td><td>K1−K0, N1s−N0s, historical N1−N0, t170u retrieval</td><td>Diagnostic subsets only; not acceptance-grade</td></tr>
+      <tr><td>oasdiff incremental value quantified</td><td>PARTIALLY_MET</td><td>Native vs mapping vs proposed overlay on public pairs</td><td>Historical eligible n=1; downstream UNKNOWN</td></tr>
+      <tr><td>RAG retention or replacement justified</td><td>PARTIALLY_MET</td><td>RETAIN Hybrid RAG recommended from K0 diagnostic</td><td>Not owner-approved; no frozen GT</td></tr>
+      <tr><td>Competitive differentiation supported by evidence</td><td>UNMET</td><td>Documentation comparison only</td><td>No equivalent measured competitor accuracy</td></tr>
+      <tr><td>Minimum effective architecture identified</td><td>PARTIALLY_MET</td><td>Hybrid RAG + oasdiff + citations + connectors</td><td>Recommendation only; architecture unchanged</td></tr>
+      <tr><td>Consolidated dashboard and executive summary delivered</td><td>MET</td><td>This 12-tab dashboard is the one active comparative report</td><td>Exploratory, not acceptance</td></tr>
+      <tr><td>Roadmap linked to existing backlog items</td><td>MET</td><td>P0/P1/P2 table cites existing issues</td><td>Owner has not approved priorities</td></tr>
+      <tr><td>No duplicate benchmark tickets or PRs</td><td>MET</td><td>No new tickets or PRs created by this consolidation</td><td>Existing dirty eval artifacts remain uncommitted</td></tr>
+      <tr><td>Owner reviews and approves final conclusions</td><td>UNMET</td><td>Ready for owner review: YES</td><td>Approval not recorded</td></tr>
+    </table>
+    <h3>#734 technical gates</h3>
+    <table>
+      <tr><th>Gate</th><th>Status</th><th>Notes</th></tr>
+      <tr><td>Frozen methodology</td><td>UNMET</td><td>model_prompt_freeze_status unfrozen</td></tr>
+      <tr><td>≥30 dual-reviewed core cases</td><td>UNMET</td><td>eligible_core=0; dual_review_capacity false</td></tr>
+      <tr><td>Precision ≥90% lower 95% CI</td><td>BLOCKED</td><td>CI null; gate not relaxed</td></tr>
+      <tr><td>Recall ≥80% lower 95% CI</td><td>BLOCKED</td><td>CI null; gate not relaxed</td></tr>
+      <tr><td>Evidence traceability 100%</td><td>UNMET</td><td>Diagnostic citation grounding below 1.0; acceptance not scored</td></tr>
+      <tr><td>Dataset freeze</td><td>BLOCKED</td><td>ShopNova and private hash drift awaiting reapproval</td></tr>
+      <tr><td>Privacy and authorization</td><td>MET for this consolidation</td><td>Private bodies omitted; no competitor upload; no new private processing</td></tr>
+    </table>
+    <h3>Technical acceptance versus exploratory findings</h3>
+    <table>
+      <tr><th>Class</th><th>Status</th><th>Finding</th></tr>
+      <tr><td>Technical acceptance</td><td>UNMET</td><td>eligible_core=0; corpus hash drift; dual review false; Ground Truth remains draft. Gates were not relaxed.</td></tr>
+      <tr><td>Exploratory findings</td><td>READY</td><td>Phase 1 readiness remesured. N1–N6, K0/K1, Graphify, oasdiff, and competitor notes consolidated. Scores remain diagnostic.</td></tr>
+      <tr><td>Evaluation limitations</td><td>RECORDED</td><td>#677 search_knowledge unavailable. #690 attachment ingest deferred. Config G unwired. AskKnowledge blocked by workspace_ai_profiles=0. N4/N6 partially supported.</td></tr>
+    </table>
+    <h3>Decision block</h3>
+    <ul>
+      <li>Ready for owner review: <strong>YES</strong></li>
+      <li>Technical acceptance achieved: <strong>NO</strong></li>
+      <li>Commercial differentiation demonstrated: <strong>INCONCLUSIVE</strong></li>
+      <li>Architecture recommendation supported: <strong>PARTIALLY</strong></li>
+      <li>Recommendation: keep <a href="https://github.com/mahmoudazaid/Kernector/issues/733">#733</a> <strong>open</strong>. #733 remains open under its original acceptance criteria. Exploratory consolidation is ready for owner review. Do not close as an accepted spike. Draft Ground Truth is not approved.</li>
+      <li>ADOPT MVP Hybrid RAG + oasdiff + citations + connectors. RETAIN Hybrid RAG and native oasdiff. IMPROVE classification mapping. DEFER Graphify, GraphRAG, #677, and #690. REJECT fabricating Ground Truth or closing #733 without owner approval.</li>
+    </ul>
+    <h3>Source artifacts</h3>
+    <ul>
+      <li><code>results/configuration_comparison.json</code>, <code>results/benchmark_manifest.json</code>, <code>results/statistical_analysis.json</code></li>
+      <li><code>runs/exploratory/t170u/</code>, <code>t177u/</code>, <code>t185u/</code>, <code>t190u/</code></li>
+      <li><code>competitors/feature_matrix.json</code>, <code>competitors/EVIDENCE.md</code></li>
+      <li>Issues <a href="https://github.com/mahmoudazaid/Kernector/issues/733">#733</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/734">#734</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/726">#726</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/727">#727</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/728">#728</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/729">#729</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/730">#730</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/731">#731</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/742">#742</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/743">#743</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/745">#745</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/712">#712</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/714">#714</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/715">#715</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/656">#656</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/662">#662</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/725">#725</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/696">#696</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/699">#699</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/700">#700</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/283">#283</a></li>
+    </ul>
+  </section>
+
+  </main>
+  <script>
+    (function () {
+      var links = document.querySelectorAll("#tabs a");
+      var sections = document.querySelectorAll("section.tab");
+      function show(id) {
+        sections.forEach(function (el) {
+          el.style.display = (el.id === id) ? "block" : "none";
+        });
+        links.forEach(function (a) {
+          a.style.fontWeight = (a.getAttribute("href") === "#" + id) ? "700" : "400";
+        });
+      }
+      links.forEach(function (a) {
+        a.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          var id = a.getAttribute("href").slice(1);
+          show(id);
+          history.replaceState(null, "", "#" + id);
+        });
+      });
+      var start = (location.hash || "#exec").slice(1);
+      if (!document.getElementById(start)) start = "exec";
+      show(start);
+
+      var buttons = document.querySelectorAll("#filters button");
+      buttons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var ds = btn.getAttribute("data-ds");
+          buttons.forEach(function (b) { b.classList.toggle("active", b === btn); });
+          document.querySelectorAll("[data-ds]").forEach(function (el) {
+            if (el.tagName === "BUTTON") return;
+            el.style.display = (ds === "all" || el.getAttribute("data-ds") === ds) ? "" : "none";
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

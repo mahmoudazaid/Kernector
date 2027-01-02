@@ -74,7 +74,9 @@ Like-for-like F1–F10 improvement: −7 UNKNOWN cells (−3.0 pp). Remaining UN
 
 ## Files
 
+- `capability_taxonomy.json`
 - `feature_matrix.json`
+- `business_objective_matrix.json`
 - `market_presence_matrix.json`
 - `customer_matrix.json`
 - `pricing_matrix.json`

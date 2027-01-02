@@ -1,0 +1,14 @@
+{
+  "acceptance_grade": false,
+  "budget": 400,
+  "cli_text": "Graph: data/eval/spikes/734/.run/graphify/shopnova_source/graphify-out/graph.json (186 nodes) | Traversal: BFS depth=2 | Start: ['SHN-185 summary cards mapped to native SRE statuses.', 'Install-time ShopNova workspace, roles, and custom fields.', 'Variants for SHN-1012/1013/1014 missing summary bugs + happy path SHN-901/559.'] | 18 nodes found\n\n[!] TRUNCATED: showing 15 of 18 nodes (~400-token budget). The answer may be among the 3 cut nodes \u2014 raise the token budget to 438 to get all 18 (CLI: --budget 438, MCP: token_budget=438). To narrow the result, lower the traversal depth or get_node for a specific symbol.\n\nNODE SHN-185 summary cards mapped to native SRE statuses. [src=shopnova/api.py loc=L10 community=]\nNODE Install-time ShopNova workspace, roles, and custom fields. [src=shopnova/setup.py loc=L1 community=]\nNODE Variants for SHN-1012/1013/1014 missing summary bugs + happy path SHN-901/559. [src=shopnova/scripts/seed_phase3.py loc=L361 community=]\nNODE setup.py [src=shopnova/setup.py loc=L1 community=]\nNODE ensure_fulfillment_variants() [src=shopnova/scripts/seed_phase3.py loc=L360 community=]\nNODE reservation_counters() [src=shopnova/api.py loc=L9 community=]\nNODE frappe [src= loc= community=]\nNODE seed_phase3.py [src=shopnova/scripts/seed_phase3.py loc=L1 community=]\nNODE run() [src=shopnova/scripts/seed_phase3.py loc=L19 community=]\nNODE _wh() [src=shopnova/scripts/seed_phase3.py loc=L55 community=]\nNODE after_install() [src=shopnova/setup.py loc=L6 community=]\nNODE after_migrate() [src=shopnova/setup.py loc=L13 community=]\nNODE _drop_superseded_doctypes() [src=shopnova/setup.py loc=L196 community=]\nNODE api.py [src=shopnova/api.py loc=L1 community=]\nNODE _ensure_item_custom_fields() [src=shopnova/setup.py loc=L30 community=]\n... (truncated \u2014 3 more nodes cut by ~400-token budget)\n",
+  "config": "native_graphify_query_smoke",
+  "graph_nodes": 186,
+  "impact_f1": null,
+  "json_output": false,
+  "mode": "exploratory",
+  "nodes_found": 18,
+  "notes": "Retrieval probe only. CLI wrote text rather than JSON. Truncated at budget 400. No impact F1 invented.",
+  "query": "Planning-time change impact for SHN-187",
+  "truncated": true
+}

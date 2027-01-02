@@ -1,0 +1,20 @@
+Graph: data/eval/spikes/734/.run/graphify/shopnova_source/graphify-out/graph.json (186 nodes) | Traversal: BFS depth=2 | Start: ['SHN-185 summary cards mapped to native SRE statuses.', 'Install-time ShopNova workspace, roles, and custom fields.', 'Variants for SHN-1012/1013/1014 missing summary bugs + happy path SHN-901/559.'] | 18 nodes found
+
+[!] TRUNCATED: showing 15 of 18 nodes (~400-token budget). The answer may be among the 3 cut nodes — raise the token budget to 438 to get all 18 (CLI: --budget 438, MCP: token_budget=438). To narrow the result, lower the traversal depth or get_node for a specific symbol.
+
+NODE SHN-185 summary cards mapped to native SRE statuses. [src=shopnova/api.py loc=L10 community=]
+NODE Install-time ShopNova workspace, roles, and custom fields. [src=shopnova/setup.py loc=L1 community=]
+NODE Variants for SHN-1012/1013/1014 missing summary bugs + happy path SHN-901/559. [src=shopnova/scripts/seed_phase3.py loc=L361 community=]
+NODE setup.py [src=shopnova/setup.py loc=L1 community=]
+NODE ensure_fulfillment_variants() [src=shopnova/scripts/seed_phase3.py loc=L360 community=]
+NODE reservation_counters() [src=shopnova/api.py loc=L9 community=]
+NODE frappe [src= loc= community=]
+NODE seed_phase3.py [src=shopnova/scripts/seed_phase3.py loc=L1 community=]
+NODE run() [src=shopnova/scripts/seed_phase3.py loc=L19 community=]
+NODE _wh() [src=shopnova/scripts/seed_phase3.py loc=L55 community=]
+NODE after_install() [src=shopnova/setup.py loc=L6 community=]
+NODE after_migrate() [src=shopnova/setup.py loc=L13 community=]
+NODE _drop_superseded_doctypes() [src=shopnova/setup.py loc=L196 community=]
+NODE api.py [src=shopnova/api.py loc=L1 community=]
+NODE _ensure_item_custom_fields() [src=shopnova/setup.py loc=L30 community=]
+... (truncated — 3 more nodes cut by ~400-token budget)

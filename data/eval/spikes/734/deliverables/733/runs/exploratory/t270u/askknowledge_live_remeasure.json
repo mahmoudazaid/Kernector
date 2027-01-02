@@ -1,0 +1,1765 @@
+{
+  "acceptance_grade": false,
+  "case_count": 30,
+  "cases": [
+    {
+      "answer_chars": 2322,
+      "case_id": "SHN-187",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-187",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-b0ee1079017536e7-P0056",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0045",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0032",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": true,
+      "latency_ms": 5013.8,
+      "live_key": "SHN-55",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-187",
+      "status": "ok",
+      "token_total": 2654
+    },
+    {
+      "answer_chars": 4179,
+      "case_id": "SHN-533",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-533",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "mahmoudazaid/ShopNova:docs/feature_mapping.md",
+          "source_type": "github",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0010",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0010",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "mahmoudazaid/ShopNova:scenarios/phase2.json",
+          "source_type": "github",
+          "title": null
+        },
+        {
+          "source_id": "SNAP-SHN-05fa01ccd7cce6d0",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SNAP-SHN-f2dd272879003c4f",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0020",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": true,
+      "latency_ms": 8465.9,
+      "live_key": "SHN-119",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-533",
+      "status": "ok",
+      "token_total": 3225
+    },
+    {
+      "answer_chars": 2454,
+      "case_id": "SHN-337",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-337",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-b0ee1079017536e7-P0056",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0045",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": true,
+      "latency_ms": 7855.8,
+      "live_key": "SHN-19",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-337",
+      "status": "ok",
+      "token_total": 2726
+    },
+    {
+      "answer_chars": 2772,
+      "case_id": "SHN-738",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0010",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0010",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-882",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-806",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-500",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-468",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0003",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0003",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": true,
+      "hit_original": false,
+      "latency_ms": 5847.3,
+      "live_key": "SHN-468",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-738",
+      "status": "ok",
+      "token_total": 2380
+    },
+    {
+      "answer_chars": 1864,
+      "case_id": "SHN-508",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-508",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0045",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-b0ee1079017536e7-P0056",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0032",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": true,
+      "latency_ms": 4900.4,
+      "live_key": "SHN-145",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-508",
+      "status": "ok",
+      "token_total": 2528
+    },
+    {
+      "answer_chars": 2382,
+      "case_id": "SHN-1012",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-882",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-806",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-500",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-b0ee1079017536e7-P0056",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 6557.1,
+      "live_key": "SHN-452",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1012",
+      "status": "ok",
+      "token_total": 2399
+    },
+    {
+      "answer_chars": 1661,
+      "case_id": "SHN-1013",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-321",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "SHN-897",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-304",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0003",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0003",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0003",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0003",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-b0ee1079017536e7-P0003",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 4296.5,
+      "live_key": "SHN-536",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1013",
+      "status": "ok",
+      "token_total": 1910
+    },
+    {
+      "answer_chars": 2292,
+      "case_id": "SHN-1014",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "mahmoudazaid/ShopNova:scenarios/phase3.json",
+          "source_type": "github",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0012",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0012",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SNAP-SHN-1dd27033ca22019c",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0045",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0010",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0010",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 4840.8,
+      "live_key": "SHN-305",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1014",
+      "status": "ok",
+      "token_total": 2656
+    },
+    {
+      "answer_chars": 1755,
+      "case_id": "SHN-1023",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-321",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "SHN-897",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-304",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0003",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0003",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0003",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0003",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-b0ee1079017536e7-P0003",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 4170.4,
+      "live_key": "SHN-449",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1023",
+      "status": "ok",
+      "token_total": 2013
+    },
+    {
+      "answer_chars": 992,
+      "case_id": "SHN-1024",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-897",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-250",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0045",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-b0ee1079017536e7-P0056",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0053",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 4748.6,
+      "live_key": "SHN-428",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1024",
+      "status": "ok",
+      "token_total": 2048
+    },
+    {
+      "answer_chars": 2599,
+      "case_id": "SHN-1025",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "mahmoudazaid/ShopNova:scenarios/phase3.json",
+          "source_type": "github",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SNAP-SHN-1dd27033ca22019c",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-882",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-806",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-500",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 4816.3,
+      "live_key": "SHN-293",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1025",
+      "status": "ok",
+      "token_total": 2583
+    },
+    {
+      "answer_chars": 2156,
+      "case_id": "SHN-1026",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "mahmoudazaid/ShopNova:scenarios/phase3.json",
+          "source_type": "github",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0032",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SNAP-SHN-1dd27033ca22019c",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-882",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-806",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0010",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0010",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 10300.6,
+      "live_key": "SHN-537",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1026",
+      "status": "ok",
+      "token_total": 2496
+    },
+    {
+      "answer_chars": 2221,
+      "case_id": "SHN-1027",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "mahmoudazaid/ShopNova:scenarios/phase3.json",
+          "source_type": "github",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SNAP-SHN-1dd27033ca22019c",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0045",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-882",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-806",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 5291.0,
+      "live_key": "SHN-538",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1027",
+      "status": "ok",
+      "token_total": 2399
+    },
+    {
+      "answer_chars": 2811,
+      "case_id": "SHN-1028",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-321",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0048",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-b0ee1079017536e7-P0049",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0048",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "mahmoudazaid/ShopNova:scenarios/phase3.json",
+          "source_type": "github",
+          "title": null
+        },
+        {
+          "source_id": "SNAP-SHN-1dd27033ca22019c",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0046",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-304",
+          "source_type": "jira",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 6884.1,
+      "live_key": "SHN-464",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1028",
+      "status": "ok",
+      "token_total": 2602
+    },
+    {
+      "answer_chars": 1396,
+      "case_id": "SHN-1030",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0010",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0010",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-882",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-806",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-500",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0045",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 4200.4,
+      "live_key": "SHN-539",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1030",
+      "status": "ok",
+      "token_total": 1876
+    },
+    {
+      "answer_chars": 1759,
+      "case_id": "SHN-1031",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-321",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "SHN-882",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-311",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "SHN-806",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-500",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "SHN-595",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-663",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-304",
+          "source_type": "jira",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": true,
+      "hit_original": false,
+      "latency_ms": 3580.5,
+      "live_key": "SHN-311",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1031",
+      "status": "ok",
+      "token_total": 1724
+    },
+    {
+      "answer_chars": 1914,
+      "case_id": "SHN-1032",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0045",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-882",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-806",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-500",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-451",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": true,
+      "hit_original": false,
+      "latency_ms": 6985.9,
+      "live_key": "SHN-451",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1032",
+      "status": "ok",
+      "token_total": 2232
+    },
+    {
+      "answer_chars": 1382,
+      "case_id": "SHN-1033",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-321",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-b0ee1079017536e7-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-304",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "SHN-882",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0023",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 5737.0,
+      "live_key": "SHN-429",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1033",
+      "status": "ok",
+      "token_total": 1922
+    },
+    {
+      "answer_chars": 1814,
+      "case_id": "SHN-1034",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-882",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-806",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-500",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-294",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "OAS-b0ee1079017536e7-P0056",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0041",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": true,
+      "hit_original": false,
+      "latency_ms": 6626.7,
+      "live_key": "SHN-294",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1034",
+      "status": "ok",
+      "token_total": 2312
+    },
+    {
+      "answer_chars": 2174,
+      "case_id": "SHN-1036",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "mahmoudazaid/ShopNova:scenarios/phase3.json",
+          "source_type": "github",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0045",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SNAP-SHN-1dd27033ca22019c",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-882",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-806",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-500",
+          "source_type": "jira",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 9314.2,
+      "live_key": "SHN-540",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1036",
+      "status": "ok",
+      "token_total": 2396
+    },
+    {
+      "answer_chars": 1939,
+      "case_id": "SHN-1037",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "mahmoudazaid/ShopNova:scenarios/phase3.json",
+          "source_type": "github",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0010",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SNAP-SHN-1dd27033ca22019c",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0010",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-882",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-806",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0032",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 4911.5,
+      "live_key": "SHN-541",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1037",
+      "status": "ok",
+      "token_total": 2308
+    },
+    {
+      "answer_chars": 1466,
+      "case_id": "SHN-1038",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-321",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "SHN-897",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-304",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0003",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0003",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0003",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0003",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-b0ee1079017536e7-P0003",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 4317.2,
+      "live_key": "SHN-473",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1038",
+      "status": "ok",
+      "token_total": 1895
+    },
+    {
+      "answer_chars": 1747,
+      "case_id": "SHN-1039",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-897",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0045",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-b0ee1079017536e7-P0056",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-250",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 4756.8,
+      "live_key": "SHN-542",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1039",
+      "status": "ok",
+      "token_total": 2250
+    },
+    {
+      "answer_chars": 1994,
+      "case_id": "SHN-1040",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "mahmoudazaid/ShopNova:scenarios/phase3.json",
+          "source_type": "github",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SNAP-SHN-1dd27033ca22019c",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-882",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-806",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0012",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0012",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 5416.2,
+      "live_key": "SHN-314",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1040",
+      "status": "ok",
+      "token_total": 2378
+    },
+    {
+      "answer_chars": 2538,
+      "case_id": "SHN-1041",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "mahmoudazaid/ShopNova:scenarios/phase3.json",
+          "source_type": "github",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0010",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0010",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SNAP-SHN-1dd27033ca22019c",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-882",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-806",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0012",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0012",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 5420.2,
+      "live_key": "SHN-458",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1041",
+      "status": "ok",
+      "token_total": 2501
+    },
+    {
+      "answer_chars": 1988,
+      "case_id": "SHN-1042",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-432",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0032",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0012",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0012",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-882",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0023",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0020",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": true,
+      "hit_original": false,
+      "latency_ms": 7198.4,
+      "live_key": "SHN-432",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1042",
+      "status": "ok",
+      "token_total": 2385
+    },
+    {
+      "answer_chars": 1161,
+      "case_id": "SHN-1043",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0020",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0048",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-b0ee1079017536e7-P0049",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0010",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0010",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0048",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0046",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-b0ee1079017536e7-P0035",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 4009.7,
+      "live_key": "SHN-295",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1043",
+      "status": "ok",
+      "token_total": 2080
+    },
+    {
+      "answer_chars": 3076,
+      "case_id": "SHN-1044",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-882",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SHN-806",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-500",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "mahmoudazaid/ShopNova:scenarios/phase3.json",
+          "source_type": "github",
+          "title": null
+        },
+        {
+          "source_id": "SNAP-SHN-1dd27033ca22019c",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0041",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-b0ee1079017536e7-P0056",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 7141.3,
+      "live_key": "SHN-543",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1044",
+      "status": "ok",
+      "token_total": 3261
+    },
+    {
+      "answer_chars": 1921,
+      "case_id": "SHN-1052",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "mahmoudazaid/ShopNova:playwright/recapture_banners.py",
+          "source_type": "github",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "SNAP-SHN-25530f1ac9ad25f7",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0010",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0010",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0045",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0032",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": false,
+      "hit_original": false,
+      "latency_ms": 4887.9,
+      "live_key": "SHN-433",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1052",
+      "status": "ok",
+      "token_total": 2585
+    },
+    {
+      "answer_chars": 3031,
+      "case_id": "SHN-1056",
+      "citation_count": 8,
+      "citations": [
+        {
+          "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-304",
+          "source_type": "jira",
+          "title": null
+        },
+        {
+          "source_id": "OAS-6108bfa97b86ecbb-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0032",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-b0ee1079017536e7-P0056",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-10a01cc8e041545f-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-9f883014d0e05c1a-P0027",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0052",
+          "source_type": "knowledge_document",
+          "title": null
+        },
+        {
+          "source_id": "OAS-1406f0e571c64bcb-P0041",
+          "source_type": "knowledge_document",
+          "title": null
+        }
+      ],
+      "cost": null,
+      "hit_count": 8,
+      "hit_live": true,
+      "hit_original": false,
+      "latency_ms": 7212.9,
+      "live_key": "SHN-304",
+      "mapped": true,
+      "model": "deepseek/deepseek-v4.1-flash",
+      "query": "Planning-time change impact for SHN-1056",
+      "status": "ok",
+      "token_total": 2589
+    }
+  ],
+  "config": "A_live_shopnova_eval",
+  "cost_total": null,
+  "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "error": 0,
+  "f1": null,
+  "identity_citation_hits": 10,
+  "identity_citation_rate": 0.3333333333333333,
+  "latency_avg_ms": 5856.8,
+  "latency_p50_ms": 5416.2,
+  "latency_p95_ms": 8465.9,
+  "mode": "exploratory",
+  "notes": "Live shopnova-eval AskKnowledge remesure after System AI defaults. Original-to-live mapping verified before scoring. P/R/F1 remain null because Ground Truth is unfrozen.",
+  "ok": 30,
+  "precision": null,
+  "query_pattern": "Planning-time change impact for {case_id}",
+  "recall": null,
+  "total_tokens": 71313,
+  "wall_ms": 175760.8,
+  "workspace": "shopnova-eval"
+}

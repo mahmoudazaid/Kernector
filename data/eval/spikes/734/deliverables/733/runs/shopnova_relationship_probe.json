@@ -2,7 +2,7 @@
   "generated_at": "2026-12-21T19:41:48.447216+00:00",
   "commit_sha": "5a56a9bca31ca5c36527a02c261949910edb2a6f",
   "dataset_id": "kernector.datasets.shopnova.v1",
-  "ticket_count": 589,
+  "document_count": 589,
   "integrity": {
     "corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
     "expected_observed_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",

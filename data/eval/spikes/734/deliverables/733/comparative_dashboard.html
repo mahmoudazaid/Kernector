@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>#733 t269u comparative dashboard — final owner-review consolidation</title>
+  <title>#733 t270u comparative dashboard — final owner-review consolidation</title>
   <style>
     :root {
       --ink: #1b1f24;
@@ -135,20 +135,20 @@
 </head>
 <body>
   <header>
-    <h1>#733 comparative dashboard — t269u final owner-review consolidation</h1>
+    <h1>#733 comparative dashboard — t270u final owner-review consolidation</h1>
     <div class="banner">
       <span class="pill exploratory">EXPLORATORY</span>
       <span class="pill blocked">ACCEPTANCE INCONCLUSIVE</span>
       <span class="pill">eligible_core = 0</span>
       <span class="pill">Verification date 2027-01-01</span>
-      <span class="pill">t269u</span>
+      <span class="pill">t270u</span>
     </div>
     <p class="note">
       Labels remain draft / unapproved / not dual-reviewed. Diagnostic and acceptance-grade results stay separate.
       ShopNova, Private Project, and OpenAPI results stay in separate blocks.
       N0/N1, N1–N6, and K0/K1 stay separately identified. Historical A–H scores are not mixed with later subset means.
       Private corpus bodies, source, API specifications, credentials, and sensitive identifiers are omitted.
-      Previous t191u canonical dashboard and the dirty native-agent dashboard are archived as superseded snapshots.
+      Previous t269u canonical dashboard and the native-agent dashboard are archived as 733-t270u-prearchive-20270101T234103Z.
       This file is the one active comparative dashboard. Results are Not acceptance-grade.
     </p>
     <p class="small">
@@ -227,33 +227,40 @@
       not Kernector-equivalent accuracy scores. F14 Graphify Commercial is documentation-only.
       Commercial recommendations stay hypotheses until <a href="https://github.com/mahmoudazaid/Kernector/issues/725">#725</a> and <a href="https://github.com/mahmoudazaid/Kernector/issues/343">#343</a>.
     </p>
-    <h3>t269u remesure — technical readiness versus exploratory findings</h3>
+    <h3>t270u remesure — technical readiness versus exploratory findings</h3>
     <p>
-      Technical acceptance remains NO. Owner decisions recorded 2027-01-01: PRs #768, #770, and #772 merged;
-      <a href="https://github.com/mahmoudazaid/Kernector/issues/677">#677</a> and
-      <a href="https://github.com/mahmoudazaid/Kernector/issues/690">#690</a> stay deferred.
-      Unsupported capabilities are evaluation limitations. Docker api/mcp/web healthy with OOMKilled=false.
-      Xray Cloud authentication HTTP 200. Canonical corpus 589 items; original types Test 303, Test Plan 2, Test Execution 1
-      recovered from descriptions after Jira Cloud remapped those issues to Task. Jira resync unchanged 589; GitHub unchanged 51.
-      Hybrid RAG 8 ShopNova hits; local isolation 0; code identifier capture_phase2.py score 1.0; openapi.yaml top hit; citations 8/8 retrieve-level.
+      Technical acceptance remains NO. Ground Truth remains unfrozen. Owner decisions recorded 2027-01-01: PRs #768, #770, and #772 merged;
+      <a href="https://github.com/mahmoudazaid/Kernector/issues/677">#677</a>,
+      <a href="https://github.com/mahmoudazaid/Kernector/issues/690">#690</a>,
+      <a href="https://github.com/mahmoudazaid/Kernector/issues/731">#731</a> and
+      <a href="https://github.com/mahmoudazaid/Kernector/issues/656">#656</a> stay deferred.
+      Docker api/mcp/web healthy with OOMKilled=false and restarts=0.
+      ShopNova corpus hash 216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195 matches dataset_meta; integrity remains corpus_hash_drift_awaiting_reapproval.
+      GitHub live OAuth is AVAILABLE. Original-to-live mapping verified before scoring: unique 585, unmatched 0, ambiguous 4, type_mismatch 304.
     </p>
     <p>
-      Exploratory native scores against draft Ground Truth, five tuning cases, held-out 0:
-      N1 impact F1 0.917; N2 0.850; N3 0.917; N4 0.917 partially supported where #677 search_knowledge is required;
-      N5 0.510; N6 0.476 partially supported where #677 search_knowledge is required.
-      Config D remesure finding_count 2, elapsed_ms 1280; historical overlay 652 preserved.
-      Graphify retrieval probe SHN-187 ok, 127 hits; this is retrieval, not a new impact F1.
-      Config G live adapter remains unwired and was not simulated.
-      Claude Code 2.1.358 and Cursor agent 2026.12.29-c9d2c23 have Kernector and Atlassian MCP connected.
-      F1 Rovo Chat remains BLOCKED_NO_ACCESS.
-      Chat AskKnowledge remesure was not run: workspace_ai_profiles=0; no profile was fabricated.
-      Attachment-dependent scenarios were excluded because #690 remains deferred.
+      Xray Cloud authentication HTTP 200. GraphQL getTests, getTestPlans, and getTestExecutions totals remain 0.
+      Live SHN types after remap: Epic 12, Story 169, Bug 55, Task 350, Sub-task 3. Genuine Test/Plan/Execution records were not restored.
+      Write conversion is BLOCKED by read-only OAuth (PUT 401). Duplicate create was not used.
+      Requirements-to-test retrieval of genuine Xray records remains BLOCKED. Catalog source_type is jira.
+    </p>
+    <p>
+      System AI defaults now supply chat deepseek/deepseek-v4.1-flash and embedding qwen/qwen3-embedding-8b.
+      workspace_ai_profiles remains 0; runtime source is system defaults. Hybrid RAG 8 hits.
+      AskKnowledge smoke on mapped SHN-187→SHN-55 ok, 8 citations, 3153 tokens, 8503 ms.
+      Live 30-case AskKnowledge remesure: ok 30, error 0, identity_citation_rate 0.333, latency p50 5416.2 ms, 71313 tokens, cost N/A, P/R/F1 null.
+      This identity rate is not comparable to historical isolated Config A citation_accuracy 0.283.
+      MCP test_design_start reached coverage_review for live ticket SHN-91.
+      t270u Graphify query smoke on SHN-187 found 18 nodes, truncated; retrieval only, not a new impact F1.
+      Historical B/C/E/H and N1–N6 scores were reused; they were not newly unblocked as live shopnova-eval paths.
+      Config G remains unwired. Attachment-dependent scenarios were excluded because #690 remains deferred.
+      Remaining regression: historical run 734-t162u-20261227T113613Z is unrecovered and was not fabricated.
     </p>
   </section>
 
   <section id="objectives" class="tab">
     <h2>2. Kernector Product Objectives</h2>
-    <p class="note">Statuses verified against current repository code, accepted ADRs, and the GitHub backlog on 2027-01-01. Planned tickets are not treated as existing functionality. PRs #768, #770, and #772 are merged. #677 and #690 remain deferred.</p>
+    <p class="note">Statuses verified against current repository code, accepted ADRs, and the GitHub backlog on 2027-01-01. Planned tickets are not treated as existing functionality. PRs #768, #770, and #772 are merged. #677, #690, #731 and #656 remain deferred.</p>
     <table>
       <tr>
         <th>Objective</th><th>Kernector current</th><th>Kernector planned</th><th>Repository / backlog evidence</th>
@@ -338,11 +345,11 @@
         <tr><td>ShopNova Jira corpus</td><td>AVAILABLE / EXECUTED diagnostic</td><td>589 tickets. Observed hash differs from approved hash. Integrity: corpus_hash_drift_awaiting_reapproval.</td></tr>
         <tr><td>ShopNova source snapshot</td><td>AVAILABLE / EXECUTED diagnostic</td><td>65 files. Snapshot tree is the evaluated source. Recorded HEAD does not identify the evaluated snapshot.</td></tr>
         <tr><td>ERPNext and Frappe source snapshots / pins</td><td>AVAILABLE / PARTIALLY_EXECUTED</td><td>ERPNext pin dirty on islands/yarn.lock; Frappe pin clean. GT cites no Frappe source. K0/K1 indexed ShopNova only.</td></tr>
-        <tr><td>Requirements, bugs, linked tests</td><td>AVAILABLE</td><td>Corpus type counts include 55 bugs, 131 user stories, 303 tests. Acceptance criteria present on ShopNova baseline. t269u original-key map 589/589. Original Test Plan SHN-595 now live SHN-397; SHN-663 now live SHN-276; original Test Execution SHN-627 now live SHN-421. Live Jira types after remap: Epic 12, Story 169, Bug 55, Task 350, Sub-task 3. Types were not fabricated.</td></tr>
-        <tr><td>t269u Xray and relationship reconcile</td><td>EXECUTED diagnostic</td><td>Xray Cloud authenticate HTTP 200. GraphQL getTests total 0 after remap. Live unique issuelinks 395: Test 295, Relates 96, Blocks 2, Duplicate 2. Xray containment is not live Jira issuelinks. Remaining gaps are evaluation limitations.</td></tr>
+        <tr><td>Requirements, bugs, linked tests</td><td>AVAILABLE</td><td>Corpus type counts include 55 bugs, 131 user stories, 303 tests. Acceptance criteria present on ShopNova baseline. t270u original-to-live map unique 585, unmatched 0, ambiguous 4, type_mismatch 304. Original Test Plan SHN-595 now live SHN-397; SHN-663 now live SHN-276; original Test Execution SHN-627 now live SHN-421. Live Jira types after remap: Epic 12, Story 169, Bug 55, Task 350, Sub-task 3. Types were not fabricated. Mapping verified before scoring.</td></tr>
+        <tr><td>t270u Xray and relationship reconcile</td><td class="blocked">BLOCKED</td><td>Xray Cloud authenticate HTTP 200. GraphQL getTests, getTestPlans, and getTestExecutions totals remain 0. Write restore BLOCKED by read-only OAuth. Genuine Xray records were not restored. Live unique issuelinks from t269u remain relationship evidence, not Xray API records. Requirements-to-test retrieval of genuine Xray records remains BLOCKED.</td></tr>
         <tr><td>Shared Ground Truth v1</td><td>AVAILABLE / BLOCKED for acceptance</td><td>Unfrozen. Code-dependency and change-impact candidates exist. eligible_core=0.</td></tr>
         <tr><td>Prospective Ground Truth v2</td><td>AVAILABLE / BLOCKED for acceptance</td><td>Draft PROS-001..030 plus 3 replacement change-impact candidates. Independent dual review missing.</td></tr>
-        <tr><td>Graphify and RAG execution results</td><td>EXECUTED diagnostic</td><td>t170u retrieval, t177u N0/N1, t185u N0s/N1s, t190u K0/K1. Not acceptance-grade.</td></tr>
+        <tr><td>Graphify and RAG execution results</td><td>EXECUTED diagnostic</td><td>t170u retrieval, t177u N0/N1, t185u N0s/N1s, t190u K0/K1. t270u live AskKnowledge remesure 30/30 ok. t270u Graphify query smoke 18 nodes, retrieval only. Not acceptance-grade.</td></tr>
         <tr><td>Competitor results</td><td>PARTIALLY_EXECUTED</td><td>Hands-on F6/F13 public probes only. Other competitors BLOCKED or FAILED_EXECUTION. No ShopNova competitor accuracy scores.</td></tr>
       </table>
       <p>ShopNova relationship-retrieval coverage 0.9801 on 589 tickets is exploratory corpus coverage, not impact Precision/Recall.</p>
@@ -358,7 +365,7 @@
         <tr><td>Test cases and associated evidence</td><td>AVAILABLE</td><td>Local test inventory exists. Field-population counts stay local-only.</td></tr>
         <tr><td>Source code</td><td class="blocked">BLOCKED</td><td>source_repo_present=false. No source reconstruction.</td></tr>
         <tr><td>API specifications</td><td>AVAILABLE local-only</td><td>Two distinct private specifications plus controlled mutation files. Same-contract historical revision pairs = 0.</td></tr>
-        <tr><td>Kernector evaluation results</td><td>PARTIALLY_EXECUTED diagnostic</td><td>Impact P/R/F1 null. Config A/B/E/F/G blocked. Config C Graphify ID probe measured; F1 null. Retrieval coverage scores stay local-only. t269u kept Private Project results separate; private bodies omitted; no competitor upload. AskKnowledge remesure was not run.</td></tr>
+        <tr><td>Kernector evaluation results</td><td>PARTIALLY_EXECUTED diagnostic</td><td>Impact P/R/F1 null. Config A/B/E/F/G blocked. Config C Graphify ID probe measured; F1 null. Retrieval coverage scores stay local-only. t270u kept Private Project results separate; private bodies omitted; no competitor upload. Private AskKnowledge remesure was not run.</td></tr>
         <tr><td>Competitor evaluation results</td><td class="blocked">BLOCKED</td><td>Private content must not be transmitted to competitor services.</td></tr>
         <tr><td>Private change-impact candidates</td><td>NOT_EXECUTED</td><td>0 approved change-impact cases. Unknown impacts are not scored as negatives.</td></tr>
       </table>
@@ -391,7 +398,7 @@
         <tr>
           <th>Config</th><th>n</th><th>P</th><th>R</th><th>F1</th><th>Citation</th><th>Latency p50/p95 ms</th><th>Cost</th><th>Status</th>
         </tr>
-        <tr><td>A Baseline RAG</td><td>30</td><td>N/A</td><td>N/A</td><td>N/A</td><td>0.283</td><td>1362.5 / 2990.8</td><td>N/A</td><td>exploratory_partial</td></tr>
+        <tr><td>A Baseline RAG</td><td>30</td><td>N/A</td><td>N/A</td><td>N/A</td><td>0.283</td><td>1362.5 / 2990.8</td><td>N/A</td><td>exploratory_partial; t270u reused; live remesure is a separate table</td></tr>
         <tr><td>B Graphify-assisted RAG</td><td>30</td><td>N/A</td><td>N/A</td><td>N/A</td><td>0.491</td><td>1542.5 / 2815.8</td><td>N/A</td><td>exploratory_partial</td></tr>
         <tr><td>C Graphify-primary</td><td>30</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>1689.5 / 3311.4</td><td>N/A</td><td>exploratory_partial</td></tr>
         <tr><td>D oasdiff standalone</td><td>1</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>652 / 652</td><td>N/A</td><td>pets fixture runtime; corpus pairs 0; t269u remesure elapsed_ms 1280 finding_count 2; overlay D.json still 652</td></tr>
@@ -443,18 +450,24 @@
       <div class="barwrap"><span>K0</span><div class="bar"><span style="width:79%"></span></div><span>0.792</span></div>
       <div class="barwrap"><span>K1</span><div class="bar"><span style="width:56%"></span></div><span>0.558</span></div>
       <p>PROS-004 empty required-impact gold is unscored. Mean impact F1 is over four scored cases. n=5 is insufficient for statistical superiority.</p>
-      <h3>t269u native-agent exploratory scores N1–N6 <span class="measured">MEASURED diagnostic</span></h3>
-      <p>Draft Ground Truth. Five tuning cases. Held-out n=0. Not acceptance-grade. Identical cases and evidence access. N4 and N6 are partially supported where #677 search_knowledge is required.</p>
+      <h3>t269u native-agent exploratory scores N1–N6 <span class="historical">HISTORICAL reused</span></h3>
+      <p>Draft Ground Truth. Five tuning cases. Held-out n=0. Not acceptance-grade. Identical cases and evidence access. N4 and N6 are partially supported where #677 search_knowledge is required. t270u did not rerun N1–N6; provenance is the t269u diagnostic run.</p>
       <table>
         <tr><th>Config</th><th>n</th><th>Impact F1</th><th>File-pair F1</th><th>Citation</th><th>Latency ms</th><th>Cost USD</th><th>Status</th></tr>
-        <tr><td>N1 Claude Code native retrieval</td><td>5</td><td>0.917</td><td>0.315</td><td>0.915</td><td>41850</td><td>0.385</td><td>exploratory; not rerun</td></tr>
-        <tr><td>N2 Claude Code + Jira MCP + oasdiff</td><td>5</td><td>0.850</td><td>0.276</td><td>0.896</td><td>64937</td><td>0.489</td><td>exploratory; not rerun</td></tr>
-        <tr><td>N3 Claude Code + Graphify + Jira MCP + oasdiff</td><td>5</td><td>0.917</td><td>0.277</td><td>0.910</td><td>45866</td><td>0.438</td><td>exploratory; not rerun</td></tr>
-        <tr><td>N4 Claude Code + Kernector MCP</td><td>5</td><td>0.917</td><td>0.326</td><td>0.915</td><td>37564</td><td>0.354</td><td>exploratory; partially supported; #677</td></tr>
-        <tr><td>N5 Cursor + Jira MCP + oasdiff</td><td>5</td><td>0.510</td><td>0.245</td><td>0.899</td><td>169428</td><td>N/A</td><td>exploratory; cost NOT_MEASURABLE</td></tr>
-        <tr><td>N6 Cursor + Kernector MCP</td><td>5</td><td>0.476</td><td>0.203</td><td>0.891</td><td>142157</td><td>N/A</td><td>exploratory; partially supported; #677</td></tr>
+        <tr><td>N1 Claude Code native retrieval</td><td>5</td><td>0.917</td><td>0.315</td><td>0.915</td><td>41850</td><td>0.385</td><td>exploratory; t269u reused</td></tr>
+        <tr><td>N2 Claude Code + Jira MCP + oasdiff</td><td>5</td><td>0.850</td><td>0.276</td><td>0.896</td><td>64937</td><td>0.489</td><td>exploratory; t269u reused</td></tr>
+        <tr><td>N3 Claude Code + Graphify + Jira MCP + oasdiff</td><td>5</td><td>0.917</td><td>0.277</td><td>0.910</td><td>45866</td><td>0.438</td><td>exploratory; t269u reused</td></tr>
+        <tr><td>N4 Claude Code + Kernector MCP</td><td>5</td><td>0.917</td><td>0.326</td><td>0.915</td><td>37564</td><td>0.354</td><td>exploratory; partially supported; #677; t269u reused</td></tr>
+        <tr><td>N5 Cursor + Jira MCP + oasdiff</td><td>5</td><td>0.510</td><td>0.245</td><td>0.899</td><td>169428</td><td>N/A</td><td>exploratory; cost NOT_MEASURABLE; t269u reused</td></tr>
+        <tr><td>N6 Cursor + Kernector MCP</td><td>5</td><td>0.476</td><td>0.203</td><td>0.891</td><td>142157</td><td>N/A</td><td>exploratory; partially supported; #677; t269u reused</td></tr>
       </table>
-      <p>AskKnowledge A/B/C/E/H remesure was not run because workspace_ai_profiles=0. Historical overlay scores remain. Config G was not simulated.</p>
+      <h3>t270u live AskKnowledge remesure — shopnova-eval <span class="measured">MEASURED diagnostic</span></h3>
+      <p>Newly unblocked after System AI defaults. Query identical to historical Config A: Planning-time change impact for original case_id. Mapping verified before scoring. P/R/F1 remain null because Ground Truth is unfrozen. Identity citation rate counts original or live key in citation source_ids and is not historical Config A citation_accuracy.</p>
+      <table>
+        <tr><th>Config</th><th>n</th><th>P</th><th>R</th><th>F1</th><th>Identity citation</th><th>Latency p50/p95 ms</th><th>Tokens</th><th>Cost</th><th>Status</th></tr>
+        <tr><td>A live AskKnowledge shopnova-eval</td><td>30</td><td>N/A</td><td>N/A</td><td>N/A</td><td>0.333</td><td>5416.2 / 8465.9</td><td>71313</td><td>N/A</td><td>exploratory; 30/30 ok</td></tr>
+      </table>
+      <p>Smoke mapped SHN-187→SHN-55: 8 citations, 3153 tokens, 8503 ms, model deepseek/deepseek-v4.1-flash. Historical isolated Config A latency p50 1362.5 and citation 0.283 remain historical. B/C/E/H were not remesured on this live path. Config G was not simulated.</p>
     </div>
 
     <div data-ds="private">
@@ -508,8 +521,8 @@
         <tr><td>Frappe snapshot</td><td>62306</td><td>1</td><td>4</td><td>144</td></tr>
       </table>
       <p>K0/K1 did not retrieve <code>hooks.py</code>. ShopNova graph has 0 DocType JSON nodes. Native merge produced 0 file-tagged cross-repository edges. Custom framework enrichment was not rerun.</p>
-      <h3>t269u native Graphify versus integrated Graphify</h3>
-      <p>Native Graphify is the OSS CLI used by coding agents. Integrated Graphify is the Kernector evaluation overlay. Production Graphify adapter remains unimplemented (<a href="https://github.com/mahmoudazaid/Kernector/issues/731">#731</a>). N1s minus N0s impact F1 is 0.000. K1 minus K0 impact F1 is −0.233. t170u G1 native held-out retrieval F1 is 0.057 versus G7 integrated 0.113. t269u Graphify retrieval probe SHN-187 ok, 127 hits, 19626.6 ms. The probe is retrieval evidence. No new impact F1 was invented from it. Native N3 exploratory impact F1 remains 0.917 on the five tuning cases. Decision: DEFER native and integrated production Graphify until frozen evaluation shows incremental value.</p>
+      <h3>t270u native Graphify versus integrated Graphify</h3>
+      <p>Native Graphify is the OSS CLI used by coding agents. Integrated Graphify is the Kernector evaluation overlay. Production Graphify adapter remains unimplemented (<a href="https://github.com/mahmoudazaid/Kernector/issues/731">#731</a>). N1s minus N0s impact F1 is 0.000. K1 minus K0 impact F1 is −0.233. t170u G1 native held-out retrieval F1 is 0.057 versus G7 integrated 0.113. t269u Graphify retrieval probe SHN-187 ok, 127 hits, 19626.6 ms remains historical. t270u Graphify query smoke on SHN-187 found 18 nodes, truncated at budget 400; CLI text, not JSON. The probe is retrieval evidence. No new impact F1 was invented from it. Full 30-case B remesure was not started because Graphify-assisted RAG was not newly unblocked as a live shopnova-eval path. Native N3 exploratory impact F1 remains 0.917 on the five tuning cases. Decision: DEFER native and integrated production Graphify until frozen evaluation shows incremental value. Graphify-primary and GraphRAG remain DEFER.</p>
     </div>
     <p>Official Graphify ERPNext six-question benchmark remains a methodology-inspired replication. Published vendor scores are not Kernector-measured results.</p>
   </section>
@@ -551,7 +564,7 @@
   <section id="competitors" class="tab">
     <h2>7. Competitor Matrix</h2>
     <p class="note">Official documentation revalidated 2027-01-01. Missing documentation is UNKNOWN, not VERIFIED_UNSUPPORTED. Hands-on gaps remain INCONCLUSIVE. No paid competitor services were purchased.</p>
-    <p class="note">t269u remesure used identical ShopNova cases and evidence access. Claude Code 2.1.358 and Cursor agent 2026.12.29-c9d2c23 have Kernector MCP and Atlassian MCP connected. Cursor jira MCP is disabled. Kernector MCP profile allowlist is 19 tools; search_knowledge remains tool_unavailable because <a href="https://github.com/mahmoudazaid/Kernector/issues/677">#677</a> is deferred. F1 Rovo Chat remains BLOCKED_NO_ACCESS after Home HTTP 200, no Chat launcher, and absent twg/rovo CLIs. Exploratory N1–N6 scores are on the configs tab. No competitor hands-on accuracy score was fabricated. Private Project content was not uploaded.</p>
+    <p class="note">t270u reused t269u N1–N6 exploratory scores with explicit provenance. Claude Code 2.1.358 and Cursor agent 2026.12.29-c9d2c23 have Kernector MCP and Atlassian MCP connected. Cursor jira MCP is disabled. Kernector MCP profile allowlist is 19 tools; search_knowledge remains tool_unavailable because <a href="https://github.com/mahmoudazaid/Kernector/issues/677">#677</a> is deferred. F1 Rovo Chat remains BLOCKED_NO_ACCESS after Home HTTP 200, no Chat launcher, and absent twg/rovo CLIs. Exploratory N1–N6 scores are on the configs tab. No competitor hands-on accuracy score was fabricated. Private Project content was not uploaded.</p>
     <table>
       <tr><th>ID</th><th>Competitor</th><th>Hands-on</th><th>Performance</th><th>Primary documented surface</th><th>Official source</th></tr>
       <tr><td>F1</td><td>Atlassian Jira Planner / Rovo / Teamwork Graph</td><td class="blocked">BLOCKED_NO_ACCESS</td><td>INCONCLUSIVE</td><td class="documented">Cross-source search, chat, agents over Teamwork Graph</td><td><a href="https://www.atlassian.com/software/rovo">rovo</a></td></tr>
@@ -663,7 +676,7 @@
       <tr><td>F8</td><td class="a">A</td><td class="a">A</td><td class="u">U</td><td class="p">P</td><td class="a">A</td><td class="s">S</td><td class="u">U</td><td class="p">P</td><td class="p">P</td></tr>
       <tr><td>F14</td><td class="u">U</td><td class="u">U</td><td class="p">P</td><td class="s">S</td><td class="u">U</td><td class="p">P</td><td class="p">P</td><td class="p">P</td><td class="p">P</td></tr>
     </table>
-    <p class="note">Absence of a capability is not claimed where documentation is missing. Graphify Commercial documents code-change impact and linked tests; business-requirement start remains UNKNOWN. t269u keeps competitor coverage documentary. Hands-on Claude Code, Cursor, Kernector MCP, Atlassian MCP, and F1 Rovo remesure did not produce equivalent competitor accuracy scores.</p>
+    <p class="note">Absence of a capability is not claimed where documentation is missing. Graphify Commercial documents code-change impact and linked tests; business-requirement start remains UNKNOWN. t270u keeps competitor coverage documentary. Hands-on Claude Code, Cursor, Kernector MCP, Atlassian MCP, and F1 Rovo remesure did not produce equivalent competitor accuracy scores.</p>
   </section>
 
   <section id="diff" class="tab">
@@ -689,26 +702,34 @@
       <li>Better integrated than built internally, pending evidence: Graphify Commercial for hosted code-graph impact; PactFlow/Bump.sh for contract workflows; SeaLights/Teamscale for test-gap analysis; Xray for test management. These remain integration hypotheses.</li>
       <li>Unverified commercial opportunities: planning-time cross-source impact with explicit uncertainty. Validate through <a href="https://github.com/mahmoudazaid/Kernector/issues/725">#725</a> and <a href="https://github.com/mahmoudazaid/Kernector/issues/343">#343</a>.</li>
     </ul>
-    <p>Kernector is not described as better than competitors because planned functionality is broader. MEASURED_ADVANTAGE is not claimed. t269u exploratory native scores: N1 0.917, N4 0.917, N5 0.510, N6 0.476. N4 did not beat Claude Code native retrieval. N6 did not beat Cursor plus Atlassian MCP plus oasdiff. Differentiation remains INCONCLUSIVE.</p>
+    <p>Kernector is not described as better than competitors because planned functionality is broader. MEASURED_ADVANTAGE is not claimed. t269u exploratory native scores reused in t270u: N1 0.917, N4 0.917, N5 0.510, N6 0.476. N4 did not beat Claude Code native retrieval. N6 did not beat Cursor plus Atlassian MCP plus oasdiff. Live AskKnowledge remesure is Kernector runtime evidence, not a competitor score. Differentiation remains INCONCLUSIVE.</p>
+    <h3>t270u competitive position against product objectives</h3>
+    <ul>
+      <li>Demonstrated advantages: workspace isolation, RBAC, BYOK, domain packs, project intelligence, Hybrid RAG retrieval, citation model, oasdiff engine integration path, and live shopnova-eval AskKnowledge plus test_design_start.</li>
+      <li>Demonstrated weaknesses: planning-time impact workflow unshipped; production Graphify absent; consumer-impact UI absent; Hybrid RAG product default off; genuine Xray Test records absent after remap; downstream consumer impact UNKNOWN.</li>
+      <li>Potential differentiation: planning-time cross-source impact with explicit uncertainty. Unvalidated.</li>
+      <li>Unvalidated commercial claims: competitor substitution, Graphify incremental value, and commercial Xray-affected-test workflows.</li>
+    </ul>
   </section>
 
   <section id="arch" class="tab">
     <h2>10. Architecture Decisions</h2>
-    <p class="note">Production architecture and accepted ADRs were not modified. ADR 0022 remains Proposed. Decision vocabulary: ADOPT, RETAIN, IMPROVE, DEFER, REJECT. t269u architecture is a recommendation. Production code was not changed.</p>
+    <p class="note">Production architecture and accepted ADRs were not modified. ADR 0022 remains Proposed. Decision vocabulary: ADOPT, RETAIN, IMPROVE, DEFER, REJECT. t270u architecture is a recommendation. Production code was not changed.</p>
     <table>
       <tr><th>Component</th><th>Decision</th><th>Evidence</th><th>Dataset</th><th>Complexity</th><th>Confidence</th><th>Reassess when</th></tr>
-      <tr><td>Minimum effective architecture: Hybrid RAG + oasdiff + citations + connectors</td><td>ADOPT</td><td>K0 impact F1 0.792; oasdiff v2 controlled F1 0.800; citations exist; isolation remesured</td><td>ShopNova / OpenAPI diagnostic</td><td>Medium</td><td>Medium</td><td>After frozen dual-reviewed GT</td></tr>
-      <tr><td>Kernector Hybrid RAG</td><td>RETAIN</td><td>K0 impact F1 0.792 on 5 ShopNova cases; product retrieval exists, default off; t269u retrieve remesure 8 hits, isolation 0</td><td>ShopNova diagnostic</td><td>Medium</td><td>Medium</td><td>After frozen dual-reviewed GT</td></tr>
-      <tr><td>Native Graphify</td><td>DEFER</td><td>N1s − N0s impact F1 0; historical N1 worse; retrieval F1 low; t269u probe 127 hits is retrieval, not impact F1</td><td>ShopNova diagnostic</td><td>Medium</td><td>Low-medium</td><td>Framework relationships and freeze</td></tr>
+      <tr><td>Minimum effective architecture: Hybrid RAG + oasdiff + citations + connectors</td><td>ADOPT</td><td>K0 impact F1 0.792; oasdiff v2 controlled F1 0.800; citations exist; live AskKnowledge 30/30 ok</td><td>ShopNova / OpenAPI diagnostic</td><td>Medium</td><td>Medium</td><td>After frozen dual-reviewed GT</td></tr>
+      <tr><td>Kernector Hybrid RAG</td><td>RETAIN</td><td>K0 impact F1 0.792 on 5 ShopNova cases; t270u live AskKnowledge remesure 30/30 ok; identity citation 0.333; P/R/F1 null</td><td>ShopNova diagnostic</td><td>Medium</td><td>Medium</td><td>After frozen dual-reviewed GT</td></tr>
+      <tr><td>Native Graphify</td><td>DEFER</td><td>N1s − N0s impact F1 0; historical N1 worse; retrieval F1 low; t270u smoke 18 nodes is retrieval, not impact F1</td><td>ShopNova diagnostic</td><td>Medium</td><td>Low-medium</td><td>Framework relationships and freeze</td></tr>
       <tr><td>Integrated Graphify</td><td>DEFER</td><td>t170u G7 held-out retrieval F1 0.113; K1 impact F1 fell</td><td>ShopNova diagnostic</td><td>High</td><td>Medium on this subset only</td><td>After Graphify OSS coverage of DocType/hooks/JS-Python</td></tr>
       <tr><td>Graphify-primary retrieval</td><td>DEFER</td><td>Config C latency measured; impact P/R/F1 null; private ID coverage stays local-only</td><td>ShopNova / private</td><td>High</td><td>Low</td><td>After <a href="https://github.com/mahmoudazaid/Kernector/issues/731">#731</a> readiness and freeze</td></tr>
       <tr><td>Graphify framework enrichment</td><td>DEFER</td><td>ShopNova graph omits DocType JSON and JS-Python edges; enrichment not rerun</td><td>ShopNova snapshots</td><td>High</td><td>Medium that graphs currently miss those relations</td><td>If OSS Graphify adds those edges</td></tr>
-      <tr><td>GraphRAG / knowledge graph</td><td>DEFER</td><td><a href="https://github.com/mahmoudazaid/Kernector/issues/656">#656</a> spike remains open; no acceptance-grade GraphRAG score</td><td>None acceptance-grade</td><td>High</td><td>Low</td><td>After MVP impact workflow</td></tr>
-      <tr><td>oasdiff engine</td><td>RETAIN</td><td>Native v2 controlled F1 0.800; identity 10/10 clean</td><td>OpenAPI public pairs</td><td>Low-medium</td><td>Medium</td><td>If a later engine outperforms on frozen pairs</td></tr>
-      <tr><td>oasdiff classification mapping</td><td>IMPROVE</td><td>Current mapping F1 0.800 with 1 unknown; proposed overlay 1.0 on n=8</td><td>OpenAPI v2 controlled</td><td>Medium</td><td>Low-medium; n=8</td><td>After owner review of ADR 0021 mapping; do not change ADR here</td></tr>
+      <tr><td>GraphRAG / knowledge graph</td><td>DEFER</td><td><a href="https://github.com/mahmoudazaid/Kernector/issues/656">#656</a> spike remains deferred; no acceptance-grade GraphRAG score</td><td>None acceptance-grade</td><td>High</td><td>Low</td><td>After MVP impact workflow</td></tr>
+      <tr><td>oasdiff engine</td><td>RETAIN</td><td>Native v2 controlled F1 0.800; identity 10/10 clean; t269u Config D remesure reused</td><td>OpenAPI public pairs</td><td>Low-medium</td><td>Medium</td><td>If a later engine outperforms on frozen pairs</td></tr>
+      <tr><td>Kernector API classification</td><td>IMPROVE</td><td>Current mapping F1 0.800 with 1 unknown; proposed overlay 1.0 on n=8</td><td>OpenAPI v2 controlled</td><td>Medium</td><td>Low-medium; n=8</td><td>After owner review of ADR 0021 mapping; do not change ADR here</td></tr>
       <tr><td>API downstream consumer detection</td><td>IMPROVE</td><td>15 downstream cases UNKNOWN</td><td>OpenAPI</td><td>High</td><td>Low</td><td>When owner supplies verified consumer evidence</td></tr>
-      <tr><td>Cross-source relationship detection</td><td>IMPROVE</td><td>Relationship retrieval ~0.98 diagnostic; impact workflow unshipped</td><td>ShopNova and private corpora separately</td><td>High</td><td>Medium for retrieval, low for impact</td><td>After <a href="https://github.com/mahmoudazaid/Kernector/issues/742">#742</a></td></tr>
-      <tr><td>Evidence and citation model</td><td>RETAIN / IMPROVE</td><td>K0 citation 0.811; ADR 0020 accepted; 100% traceability unmet</td><td>ShopNova diagnostic</td><td>Medium</td><td>Medium</td><td>After dual review</td></tr>
+      <tr><td>Cross-source change-impact intelligence</td><td>IMPROVE</td><td>Relationship retrieval ~0.98 diagnostic; impact workflow unshipped; live AskKnowledge identity citation 0.333</td><td>ShopNova and private corpora separately</td><td>High</td><td>Medium for retrieval, low for impact</td><td>After <a href="https://github.com/mahmoudazaid/Kernector/issues/742">#742</a></td></tr>
+      <tr><td>Kernector MCP versus native agent workflows</td><td>RETAIN</td><td>N4 0.917 matched N1; N6 0.476 below N5 0.510; #677 search_knowledge unavailable. MCP is complementary, not a demonstrated substitute</td><td>ShopNova diagnostic</td><td>Medium</td><td>Low-medium</td><td>After #677 and frozen GT</td></tr>
+      <tr><td>Evidence and citation model</td><td>RETAIN / IMPROVE</td><td>K0 citation 0.811; live AskKnowledge 8 citations/case; ADR 0020 accepted; 100% traceability unmet</td><td>ShopNova diagnostic</td><td>Medium</td><td>Medium</td><td>After dual review</td></tr>
     </table>
     <h3>Graphify distinctions</h3>
     <ul>
@@ -799,7 +820,7 @@
       </tr>
       <tr>
         <td>P1</td><td>Affected Xray tests</td><td>OBJ-06</td><td>QA / testers</td>
-        <td>F8/F4 document test impact</td><td>Xray connector exists; impact workflow planned</td>
+        <td>F8/F4 document test impact</td><td>Xray connector exists; live SHN Test records BLOCKED after remap; impact workflow planned</td>
         <td><a href="https://github.com/mahmoudazaid/Kernector/issues/743">#743</a></td><td>Sprint 11</td><td>Sprint 11</td><td><a href="https://github.com/mahmoudazaid/Kernector/issues/729">#729</a></td>
         <td>Test intelligence</td><td>Medium</td><td>Retain</td><td>Medium</td><td>After consumer matching</td>
       </tr>
@@ -863,7 +884,7 @@
     <table>
       <tr><th>#733 criterion</th><th>Status</th><th>Evidence</th><th>Limitation</th></tr>
       <tr><td>All required dependencies verified</td><td>PARTIALLY_MET</td><td><a href="https://github.com/mahmoudazaid/Kernector/issues/734">#734</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/735">#735</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/736">#736</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/737">#737</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/738">#738</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/608">#608</a> closed</td><td>Graphify production readiness remains <a href="https://github.com/mahmoudazaid/Kernector/issues/731">#731</a>; Config G live session missing</td></tr>
-      <tr><td>All eligible configurations executed</td><td>PARTIALLY_MET</td><td>A–E and H1/H2 exploratory; later K0/K1 and N0s/N1s diagnostic</td><td>G and G+oasdiff blocked; private A/B/E blocked</td></tr>
+      <tr><td>All eligible configurations executed</td><td>PARTIALLY_MET</td><td>A–E and H1/H2 historical exploratory; t270u live AskKnowledge remesure; later K0/K1 and N0s/N1s diagnostic reused</td><td>G and G+oasdiff blocked; private A/B/E blocked; Xray restore BLOCKED; B/C/E/H live remesure not newly unblocked</td></tr>
       <tr><td>Blocked configurations documented</td><td>MET</td><td>Manifest, blockers, this dashboard</td><td>None for documentation of known blockers</td></tr>
       <tr><td>Results reproducible from pinned inputs</td><td>PARTIALLY_MET</td><td>Hashes, run folders, snapshot pins recorded</td><td>Models unfrozen; corpus reapproval pending; branch artifacts partly uncommitted</td></tr>
       <tr><td>#734 statistical gates applied without relaxation</td><td>UNMET</td><td>thresholds_relaxed false; CI null</td><td>eligible_core=0; no dual-reviewed freeze</td></tr>
@@ -894,8 +915,8 @@
     <table>
       <tr><th>Class</th><th>Status</th><th>Finding</th></tr>
       <tr><td>Technical acceptance</td><td>UNMET</td><td>eligible_core=0; corpus hash drift; dual review false; Ground Truth remains draft. Gates were not relaxed.</td></tr>
-      <tr><td>Exploratory findings</td><td>READY</td><td>Phase 1 readiness remesured. N1–N6, K0/K1, Graphify, oasdiff, and competitor notes consolidated. Scores remain diagnostic.</td></tr>
-      <tr><td>Evaluation limitations</td><td>RECORDED</td><td>#677 search_knowledge unavailable. #690 attachment ingest deferred. Config G unwired. AskKnowledge blocked by workspace_ai_profiles=0. N4/N6 partially supported.</td></tr>
+      <tr><td>Exploratory findings</td><td>READY</td><td>Phase 1 readiness remesured. Live AskKnowledge 30/30 ok. N1–N6, K0/K1, Graphify, oasdiff, and competitor notes consolidated. Scores remain diagnostic.</td></tr>
+      <tr><td>Evaluation limitations</td><td>RECORDED</td><td>#677 search_knowledge unavailable. #690 attachment ingest deferred. Config G unwired. Xray restore BLOCKED. Historical run 734-t162u-20261227T113613Z unrecovered. N4/N6 partially supported. Ground Truth unfrozen.</td></tr>
     </table>
     <h3>Decision block</h3>
     <ul>
@@ -903,13 +924,13 @@
       <li>Technical acceptance achieved: <strong>NO</strong></li>
       <li>Commercial differentiation demonstrated: <strong>INCONCLUSIVE</strong></li>
       <li>Architecture recommendation supported: <strong>PARTIALLY</strong></li>
-      <li>Recommendation: keep <a href="https://github.com/mahmoudazaid/Kernector/issues/733">#733</a> <strong>open</strong>. #733 remains open under its original acceptance criteria. Exploratory consolidation is ready for owner review. Do not close as an accepted spike. Draft Ground Truth is not approved.</li>
-      <li>ADOPT MVP Hybrid RAG + oasdiff + citations + connectors. RETAIN Hybrid RAG and native oasdiff. IMPROVE classification mapping. DEFER Graphify, GraphRAG, #677, and #690. REJECT fabricating Ground Truth or closing #733 without owner approval.</li>
+      <li>Recommendation: keep <a href="https://github.com/mahmoudazaid/Kernector/issues/733">#733</a> <strong>open</strong>. #733 remains open under its original acceptance criteria. Exploratory consolidation is ready for owner review. Close #733 as an exploratory spike only if the owner explicitly approves the revised acceptance scope. Draft Ground Truth is not approved. Technical acceptance remains INCONCLUSIVE.</li>
+      <li>ADOPT MVP Hybrid RAG + oasdiff + citations + connectors. RETAIN Hybrid RAG, native oasdiff, and Kernector MCP as complementary to native agents. IMPROVE classification mapping, downstream consumer detection, and cross-source change-impact. DEFER Graphify, Graphify-primary, GraphRAG, #677, #690, and #731. REJECT fabricating Ground Truth, fabricating Xray records, or closing #733 without owner approval.</li>
     </ul>
     <h3>Source artifacts</h3>
     <ul>
       <li><code>results/configuration_comparison.json</code>, <code>results/benchmark_manifest.json</code>, <code>results/statistical_analysis.json</code></li>
-      <li><code>runs/exploratory/t170u/</code>, <code>t177u/</code>, <code>t185u/</code>, <code>t190u/</code></li>
+      <li><code>runs/exploratory/t170u/</code>, <code>t177u/</code>, <code>t185u/</code>, <code>t190u/</code>, <code>t269u/</code>, <code>t270u/</code></li>
       <li><code>competitors/feature_matrix.json</code>, <code>competitors/EVIDENCE.md</code></li>
       <li>Issues <a href="https://github.com/mahmoudazaid/Kernector/issues/733">#733</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/734">#734</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/726">#726</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/727">#727</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/728">#728</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/729">#729</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/730">#730</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/731">#731</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/742">#742</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/743">#743</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/745">#745</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/712">#712</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/714">#714</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/715">#715</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/656">#656</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/662">#662</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/725">#725</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/696">#696</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/699">#699</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/700">#700</a> <a href="https://github.com/mahmoudazaid/Kernector/issues/283">#283</a></li>
     </ul>

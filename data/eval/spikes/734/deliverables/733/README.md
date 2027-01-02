@@ -2,9 +2,7 @@
 
 Canonical dashboard: `comparative_dashboard.html`.
 
-The active t269u owner-review dashboard is `comparative_dashboard.html`.
-The native-agent supporting report is `native_agent_comparative_dashboard.html`.
-Superseded snapshots, including `733-t269u-prearchive-20270101T195100Z`, live under `history/previous_runs/`.
+The active t270u owner-review dashboard is `comparative_dashboard.html`. The native-agent supporting report is `native_agent_comparative_dashboard.html`. Superseded snapshots, including `733-t270u-prearchive-20270101T234103Z`, live under `history/previous_runs/`.
 
 ## Directory structure
 

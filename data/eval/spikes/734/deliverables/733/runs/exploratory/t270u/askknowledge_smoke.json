@@ -1,0 +1,55 @@
+{
+  "answer_chars": 2789,
+  "case_id": "SHN-187",
+  "citation_count": 8,
+  "citations": [
+    {
+      "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-187",
+      "source_type": "jira",
+      "title": null
+    },
+    {
+      "source_id": "0081f1de-9100-4865-b86c-435c313892e4/SHN:SHN-55",
+      "source_type": "jira",
+      "title": null
+    },
+    {
+      "source_id": "OAS-1406f0e571c64bcb-P0041",
+      "source_type": "knowledge_document",
+      "title": null
+    },
+    {
+      "source_id": "OAS-10a01cc8e041545f-P0052",
+      "source_type": "knowledge_document",
+      "title": null
+    },
+    {
+      "source_id": "OAS-9f883014d0e05c1a-P0045",
+      "source_type": "knowledge_document",
+      "title": null
+    },
+    {
+      "source_id": "OAS-9f883014d0e05c1a-P0027",
+      "source_type": "knowledge_document",
+      "title": null
+    },
+    {
+      "source_id": "OAS-6108bfa97b86ecbb-P0027",
+      "source_type": "knowledge_document",
+      "title": null
+    },
+    {
+      "source_id": "OAS-b0ee1079017536e7-P0056",
+      "source_type": "knowledge_document",
+      "title": null
+    }
+  ],
+  "cost": null,
+  "hit_count": 8,
+  "latency_ms": 8503.0,
+  "live_key": "SHN-55",
+  "model": "deepseek/deepseek-v4.1-flash",
+  "ok": true,
+  "query": "Planning-time change impact for SHN-187 live Jira SHN-55",
+  "token_total": 3153
+}
